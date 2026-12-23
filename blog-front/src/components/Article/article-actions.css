@@ -1,0 +1,28 @@
+.articleActions {
+  margin-top: clamp(24px, 5vw, 52px);
+  padding: 22px 0;
+  border-block: 1px solid var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.articleActions .journalChip {
+  font-size: 15px;
+  min-height: 44px;
+  gap: 9px;
+}
+.articleActions .journalChip:last-child {
+  margin-left: auto;
+}
+@media (max-width: 430px) {
+  .articleActions {
+    padding-block: 18px;
+    gap: 6px;
+  }
+  .articleActions .journalChip {
+    font-size: 14px;
+    padding: 7px 12px;
+    gap: 5px;
+  }
+}

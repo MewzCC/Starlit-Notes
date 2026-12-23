@@ -1,0 +1,300 @@
+@import '@fontsource-variable/fraunces/wght-italic.css';
+
+.journal {
+  --text-primary: #f0f8ff;
+  --text-secondary: #afc5db;
+  --accent: #89f5db;
+  --accent-soft: #87f5dd17;
+  --accent-strong: #9dfbe4;
+  --bg-primary: #07162b;
+  --bg-station: #0d233b;
+  --line: #a7d3ff2b;
+  --border-color: var(--line);
+  --input-bg: #b7ddff0c;
+  --code-bg: #0e2541;
+  --wash: #0f6e8738;
+  --paper: #07162b;
+  --glow: #0f456e50;
+  min-height: 100dvh;
+  background: radial-gradient(ellipse at 85% 5%, var(--wash), transparent 40rem), var(--paper);
+  font:
+    450 16px/1.7 'Outfit Variable',
+    'PingFang SC',
+    'Microsoft YaHei',
+    sans-serif;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+  padding-bottom: clamp(44px, 10dvh, 155px);
+}
+[data-theme='light'] .journal {
+  --text-primary: #0b2f41;
+  --text-secondary: #436174;
+  --accent: #007467;
+  --accent-soft: #02857912;
+  --accent-strong: #056254;
+  --bg-primary: #f7fcfd;
+  --bg-station: #fff;
+  --line: #204c6026;
+  --input-bg: #12698d0a;
+  --code-bg: #e4f2f3;
+  --paper: #f7fcfd;
+  --wash: #83eae845;
+  --glow: #7eddda40;
+}
+.journal .navAuthBtnRegister {
+  background: var(--accent);
+  color: var(--bg-primary);
+}
+.journal .navRoot .navWriteBtn {
+  background: none;
+  backdrop-filter: none !important;
+  color: var(--text-primary);
+}
+.journal .navMenuItem[aria-current] {
+  color: var(--accent);
+}
+.journal .ant-btn-primary:not(.actionBtn) {
+  color: var(--bg-primary) !important;
+  background: var(--accent) !important;
+  border-color: var(--accent) !important;
+}
+.journal .ant-btn-primary:hover {
+  box-shadow: none !important;
+}
+.journal :where(a, button, input, textarea):focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+.journalMain {
+  width: min(1040px, calc(100% - clamp(36px, 10vw, 124px)));
+  margin-inline: auto;
+}
+.journalMain button:not(.ant-btn) {
+  font-family: inherit;
+  cursor: pointer;
+}
+.islandHeader {
+  display: grid;
+  grid-template-columns: 1fr minmax(0, 37%);
+  align-items: center;
+  gap: 32px;
+  min-height: clamp(268px, 34dvh, 420px);
+  padding-block: clamp(24px, 5vh, 74px);
+  position: relative;
+}
+.islandHeader h1 {
+  font-size: clamp(40px, 5vw, 76px);
+  font-weight: 720;
+  line-height: 1.16;
+  letter-spacing: -0.055em;
+  margin: 20px 0;
+  text-wrap: balance;
+}
+.islandHeader em {
+  font:
+    italic 540 1.1em/1.1 'Fraunces Variable',
+    serif;
+  color: var(--accent);
+}
+.islandHeader p {
+  margin: 10px 0;
+  font-size: clamp(15px, 1.2vw, 19px);
+  max-width: 32em;
+  line-height: 1.95;
+  color: var(--text-secondary);
+}
+.islandKicker {
+  font-size: 13px;
+  font-weight: 570;
+  letter-spacing: 0.12em;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--accent);
+}
+.islandKicker .anticon {
+  font-size: 21px;
+}
+.islandFigure {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+.islandFigure::before {
+  content: '';
+  position: absolute;
+  width: 90%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, var(--glow), transparent 70%);
+}
+.islandFigure .drift__station-art {
+  display: block;
+  width: 100%;
+  height: clamp(210px, 29dvh, 323px);
+  object-fit: contain;
+  position: relative;
+  filter: drop-shadow(0 18px 21px #04283d26);
+}
+.islandOrbit {
+  position: absolute;
+  inset: 20% 1%;
+  border-radius: 100%;
+  transform: rotate(-18deg);
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+}
+.islandOrbit::before,
+.islandOrbit::after {
+  content: '';
+  width: 9px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--accent);
+  position: absolute;
+  top: 50%;
+  left: 0;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 0 6px var(--accent-soft);
+}
+.islandOrbit::after {
+  left: 100%;
+  width: 6px;
+}
+@keyframes bobbingIsland {
+  0%,
+  100% {
+    translate: 0 -4px;
+  }
+  50% {
+    translate: 0 5px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .islandFigure .drift__station-art {
+    animation: bobbingIsland 6s ease-in-out infinite;
+  }
+}
+.journalTools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 24px;
+}
+.journalChip,
+.journalAction {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 40px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+  padding: 8px 17px;
+  color: var(--text-secondary);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  transition:
+    color 0.2s,
+    background 0.2s,
+    border-color 0.2s;
+}
+.journalChip[aria-pressed='true'],
+.journalAction {
+  color: var(--bg-primary);
+  background: var(--accent);
+  border-color: transparent;
+}
+.journalChip small {
+  font-size: 12px;
+  opacity: 0.84;
+}
+.journalChip:hover,
+.journalAction:hover {
+  border-color: var(--accent);
+}
+.journalChip:not([aria-pressed='true']):hover {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.journalStatus {
+  font-size: 15px;
+  color: var(--text-secondary);
+  text-align: center;
+  padding: 44px 10px;
+  border-top: 1px solid var(--line);
+}
+.journalStatus .journalAction {
+  margin: 0 auto;
+  display: flex;
+}
+.journalStatus h2 {
+  color: var(--text-primary);
+  font-size: 24px;
+}
+.journalMore {
+  display: flex;
+  justify-content: center;
+  margin-top: 32px;
+}
+.journalSub {
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+@media (max-width: 760px) {
+  .islandHeader {
+    gap: 6px;
+    min-height: 0;
+    padding: 36px 0 28px;
+  }
+  .islandHeader h1 {
+    font-size: clamp(28px, 6vw, 44px);
+    margin: 13px 0;
+  }
+  .islandHeader p {
+    font-size: 14px;
+    line-height: 1.7;
+  }
+  .islandFigure .drift__station-art {
+    height: auto;
+    aspect-ratio: 1;
+  }
+  .islandKicker {
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    gap: 6px;
+  }
+  .islandKicker .anticon {
+    font-size: 16px;
+  }
+  .journalTools {
+    gap: 7px;
+    margin-bottom: 18px;
+  }
+  .journalChip {
+    font-size: 13px;
+    padding: 6px 12px;
+    min-height: 36px;
+  }
+  .islandOrbit {
+    inset: 28% 2%;
+  }
+  .islandOrbit::before,
+  .islandOrbit::after {
+    width: 5px;
+  }
+}
+@media (max-width: 355px) {
+  .journalMain {
+    width: calc(100% - 28px);
+  }
+  .islandHeader {
+    grid-template-columns: 1fr minmax(0, 32%);
+  }
+  .islandKicker {
+    font-size: 10px;
+    letter-spacing: 0;
+  }
+}

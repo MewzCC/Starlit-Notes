@@ -1,0 +1,88 @@
+package blog
+
+import (
+	"encoding/json"
+	"strings"
+	"time"
+
+	"github.com/gin-gonic/gin"
+)
+
+func review(r *request) (any, error) {
+	var rows []struct {
+		ID, Title, Author, Content, Status string
+		PublishDate                        time.Time
+	}
+	q := r.db.Table("articles a").Joins("JOIN users u ON u.id=a.author_id").Select("a.id,a.title,a.content,a.status,a.publish_date,u.name author")
+	if k := strings.ToLower(r.Query("keyword")); strings.TrimSpace(k) != "" {
+		q = q.Where("LOCATE(?,LOWER(a.title))>0 OR LOCATE(?,LOWER(u.name))>0", k, k)
+	}
+	if err := q.Order("a.publish_date DESC").Scan(&rows).Error; err != nil {
+		return nil, err
+	}
+	result := make([]gin.H, 0, len(rows))
+	for _, a := range rows {
+		result = append(result, gin.H{"id": a.ID, "title": a.Title, "content": a.Content, "status": strings.ToLower(a.Status), "author": a.Author, "date": a.PublishDate.Local().Format("2006-01-02 15:04")})
+	}
+	return result, nil
+}
+
+func moderate(status string) endpoint {
+	return func(r *request) (any, error) {
+		res := r.db.Exec("UPDATE articles SET status=?,updated_at=? WHERE id=?", status, now(), r.Param("id"))
+		if res.Error != nil {
+			return nil, res.Error
+		}
+		if res.RowsAffected == 0 {
+			return nil, notFound("文章不存在")
+		}
+		r.invalidateMeta()
+		if status == "APPROVED" {
+			r.message = "文章审核已通过"
+		} else {
+			r.message = "文章已驳回"
+		}
+		return nil, nil
+	}
+}
+
+type metaItem struct {
+	ID    string `json:"id"`
+	Name  string `json:"name"`
+	Count int64  `json:"count"`
+}
+
+func (r *request) invalidateMeta() { r.cache.Del(r.ctx, "blog:meta:categories", "blog:meta:tags") }
+func metadata(kind string) endpoint {
+	return func(r *request) (any, error) {
+		key := "blog:meta:" + kind
+		rows := []metaItem{}
+		if data, err := r.cache.Get(r.ctx, key).Bytes(); err == nil && json.Unmarshal(data, &rows) == nil && len(rows) > 0 {
+			return rows, nil
+		}
+		query := `SELECT MIN(category) name,COUNT(*) count FROM articles WHERE status='APPROVED'
+ GROUP BY BINARY category ORDER BY count DESC,name`
+		if kind == "tags" {
+			query = `SELECT MIN(t.tag_name) name,COUNT(DISTINCT a.id) count FROM articles a
+ JOIN article_tags t ON a.id=t.article_id WHERE a.status='APPROVED' AND t.tag_name IS NOT NULL
+ GROUP BY BINARY t.tag_name ORDER BY count DESC,name`
+		}
+		if err := r.db.Raw(query).Scan(&rows).Error; err != nil {
+			return nil, err
+		}
+		for i := range rows {
+			v := &rows[i]
+			v.ID = v.Name
+			if kind == "tags" {
+				v.ID = strings.ToLower(strings.Join(strings.Fields(v.Name), "-"))
+				if v.ID == "" {
+					v.ID = "untitled"
+				}
+			} else if strings.TrimSpace(v.Name) == "" {
+				v.Name = "未分类"
+			}
+		}
+		r.cache.Set(r.ctx, key, jsonString(rows), 10*time.Minute)
+		return rows, nil
+	}
+}

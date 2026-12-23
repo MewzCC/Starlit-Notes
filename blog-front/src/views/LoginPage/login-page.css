@@ -1,0 +1,85 @@
+.journal:has(.loginPageRoot) {
+  padding: 0;
+  background: radial-gradient(ellipse at 15% 48%, var(--wash), transparent 52%), var(--paper);
+}
+.loginPageRoot {
+  width: min(1120px, 90%);
+  margin: auto;
+  display: grid;
+  min-height: 100dvh;
+  grid-template-rows: auto 1fr;
+  padding-block: clamp(18px, 4dvh, 38px);
+}
+.loginHome {
+  justify-self: start;
+  cursor: pointer;
+  font-family: inherit;
+}
+.loginPageStage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(360px, 420px);
+  align-items: center;
+  gap: clamp(46px, 8vw, 144px);
+  margin-block: 24px 54px;
+}
+.loginIsland {
+  text-align: center;
+}
+.loginIsland .islandFigure .drift__station-art {
+  height: auto;
+  max-height: min(44dvh, 520px);
+}
+.loginIsland .islandOrbit {
+  inset: 23% 0;
+}
+.loginIsland strong {
+  display: block;
+  font-size: clamp(48px, 6vw, 92px);
+  font-weight: 560;
+  line-height: 1.1;
+  letter-spacing: -0.06em;
+}
+.loginIsland em {
+  font:
+    italic 550 1em 'Fraunces Variable',
+    serif;
+  color: var(--accent);
+}
+.loginDemoNotice {
+  margin: 0 0 22px;
+  line-height: 1.65;
+  font-size: 13px;
+  color: var(--text-secondary);
+  padding: 10px 14px;
+  background: var(--accent-soft);
+  border-radius: 10px;
+}
+@media (max-width: 820px) {
+  .loginPageRoot {
+    width: min(90%, 480px);
+  }
+  .loginPageStage {
+    display: block;
+    margin-block: 18px 24px;
+    align-self: center;
+  }
+  .loginIsland {
+    display: none;
+  }
+  .loginHome::before {
+    content: '';
+    position: absolute;
+    right: max(5%, calc(50% - 240px));
+    top: 16px;
+    width: 54px;
+    height: 74px;
+    background: center/contain no-repeat url('/starlit-180.png');
+    pointer-events: none;
+  }
+}
+@media (max-width: 820px) and (max-height: 750px) {
+  .loginHome::before {
+    top: 5px;
+    height: 65px;
+  }
+}

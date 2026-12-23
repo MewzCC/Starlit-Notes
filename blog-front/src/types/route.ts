@@ -1,0 +1,17 @@
+export type Route =
+  | { name: 'home' }
+  | { name: 'plaza' }
+  | { name: 'library' }
+  | { name: 'experiments' }
+  | { name: 'article'; params: { id: string } }
+  | { name: 'category'; params: { id: string; name: string } }
+  | { name: 'tag'; params: { id: string; name: string } }
+  | { name: 'search'; params: { query: string } }
+  | { name: 'archive' }
+  | { name: 'guestbook' }
+  | { name: 'about' }
+  | { name: 'editor' }
+  | { name: 'auth' }
+  | { name: 'user'; params?: { tab: 'profile' | 'history' | 'favorites' | 'settings' } }
+  | { name: 'admin' }
+  | { name: '404' }

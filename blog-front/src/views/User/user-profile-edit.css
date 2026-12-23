@@ -1,0 +1,76 @@
+.profileEditRoot {
+  display: grid;
+  gap: 24px;
+  max-width: 635px;
+}
+.profileLabel {
+  display: block;
+  font-size: 15px;
+  font-weight: 550;
+  margin-bottom: 9px;
+}
+.profileAvatars {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.profileAvatars button[aria-pressed] {
+  width: 60px;
+  height: 60px;
+  padding: 4px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: var(--bg-station);
+  border: 1px solid var(--line);
+  border-radius: 50%;
+}
+.profileAvatars button:is([aria-pressed='true'], :hover) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.profileAvatars img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.profileField {
+  display: block;
+  width: 100%;
+  border: 1px solid var(--line);
+  background: var(--bg-station);
+  font: inherit;
+  padding: 10px 15px;
+  border-radius: 13px;
+  resize: vertical;
+  color: var(--text-primary);
+}
+.profileField::placeholder {
+  color: var(--text-secondary);
+}
+.profileStatus {
+  font-size: 14px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  color: var(--accent);
+  min-height: 24px;
+}
+.profileEditRoot #profileError {
+  color: #f18765;
+  font-size: 13px;
+}
+.profileAvatars + .journalSub {
+  margin: 10px 0 0;
+  font-size: 13px;
+}
+@media (max-width: 430px) {
+  .profileAvatars button[aria-pressed] {
+    width: 48px;
+    height: 48px;
+  }
+  .profileAvatars {
+    gap: 8px;
+  }
+}

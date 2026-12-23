@@ -1,0 +1,457 @@
+@import '@fontsource-variable/outfit';
+
+/* The menu mounts before the lazy island view and its entrance animation. */
+.appViewport--home:has(.appView > .journalStatus):not(:has(.drift)) .navRoot {
+  visibility: hidden;
+}
+
+.navRoot {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  padding: 12px clamp(18px, 4vw, 80px);
+  color: var(--text-primary);
+  background: color-mix(in srgb, var(--bg-primary) 86%, transparent);
+  border-bottom: 1px solid var(--border-color);
+  backdrop-filter: blur(20px);
+  font-family: 'Outfit Variable', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+}
+.navRoot :where(button:not(.ant-btn)) {
+  font-family: inherit;
+  cursor: pointer;
+  color: inherit;
+}
+.navBrand,
+.navUser,
+.navBurger,
+.navMenuItem,
+.navMobileMenuItem,
+.navAuthBtn {
+  border: 0;
+  background: transparent;
+  font-size: 14px;
+  font-weight: 550;
+  padding: 0;
+}
+.navBrand,
+.navUser,
+.navActions,
+.navAuthActions,
+.navBurger,
+.navMenuItem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.navBrand {
+  width: fit-content;
+  max-width: 100%;
+  min-height: 42px;
+}
+.navLogo {
+  width: 41px;
+  height: auto;
+  flex: none;
+  color: var(--accent);
+  transition: transform 0.45s;
+}
+.navBrand:hover .navLogo {
+  transform: rotate(-9deg);
+}
+.navName {
+  white-space: nowrap;
+  font-weight: 590;
+  font-size: 23px;
+  letter-spacing: -0.045em;
+}
+.navMenu,
+.navSearch,
+.navMobileRegister {
+  display: none;
+}
+.navMenuItem {
+  position: relative;
+  padding: 0 15px;
+  height: 42px;
+  justify-content: center;
+}
+.navMenuItem::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  background: var(--accent);
+  height: 2px;
+  border-radius: 3px;
+  width: 16px;
+  transform: translateX(-50%) scaleX(0);
+  transition: transform 0.2s;
+}
+.navMenuItem:hover::after,
+.navMenuItem[aria-current]::after {
+  transform: translateX(-50%);
+}
+.navActions {
+  justify-self: end;
+  gap: 14px;
+}
+.navSearch {
+  position: relative;
+  color: var(--text-secondary);
+}
+.navSearchSubmit {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 39px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  font-size: 16px;
+}
+.navSearchSubmit:hover {
+  background: var(--accent-soft);
+}
+.navSearchInput {
+  width: clamp(134px, 11vw, 192px);
+  height: 40px;
+  background: var(--input-bg);
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+  border-radius: 99px;
+  font: inherit;
+  font-size: 13px;
+  padding: 0 14px 0 38px;
+}
+.navSearchInput::placeholder {
+  color: var(--text-secondary);
+}
+.navRoot :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.navRoot .navWriteBtn.ant-btn,
+.navBurger {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  justify-content: center;
+  border: none;
+  border-radius: 50%;
+  font-size: 18px;
+  color: inherit;
+}
+.navBurgerBar,
+.navBurgerBar::before {
+  display: block;
+  width: 20px;
+  height: 1.8px;
+  background: currentColor;
+  transition: transform 0.2s;
+}
+.navBurgerBar {
+  transform: translateY(-3px);
+}
+.navBurgerBar::before {
+  content: '';
+  transform: translateY(7px);
+}
+.navBurger[aria-expanded='true'] .navBurgerBar {
+  transform: rotate(45deg);
+}
+.navBurger[aria-expanded='true'] .navBurgerBar::before {
+  transform: rotate(90deg);
+}
+.navUserAvatar {
+  width: 36px;
+  height: 36px;
+  object-fit: cover;
+  border-radius: 50%;
+}
+.navUserName {
+  max-width: 9ch;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.navAuthBtn {
+  height: 40px;
+  padding: 0 12px;
+}
+.navAuthBtnRegister {
+  padding: 0 20px;
+  background: var(--text-primary);
+  border-radius: 99px;
+}
+.navRoot .navAuthBtnRegister {
+  color: var(--bg-primary);
+}
+.navAuthBtn:hover,
+.navUser:hover {
+  opacity: 0.8;
+}
+.navMobileMenu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: clamp(12px, 3vw, 48px);
+  padding: 14px;
+  width: min(360px, calc(100% - 24px));
+  display: grid;
+  gap: 6px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border: 1px solid var(--border-color);
+  border-radius: 22px;
+  background: var(--bg-primary);
+  box-shadow: 0 14px 54px #020f283b;
+  overflow: auto;
+  max-height: calc(100dvh - 92px);
+  overscroll-behavior: contain;
+}
+.navMobileMenu .navSearch {
+  grid-column: 1/-1;
+  display: block;
+  margin-bottom: 6px;
+}
+.navMobileMenu .navSearchInput {
+  width: 100%;
+  font-size: 16px;
+}
+.navMobileMenuItem {
+  height: 44px;
+  border-radius: 12px;
+}
+.navMobileMenuItem[aria-current],
+.navMobileMenuItem:hover,
+.navBurger:hover {
+  background: var(--accent-soft);
+}
+@media (min-width: 1100px) {
+  .navRoot {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  }
+  .navMenu,
+  .navSearch {
+    display: flex;
+  }
+  .navBurger,
+  .navMobileMenu {
+    display: none;
+  }
+}
+@media (min-width: 1100px) and (max-width: 1360px) {
+  .navRoot {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+  .navMenuItem {
+    padding-inline: 12px;
+  }
+  .navActions {
+    gap: 8px;
+  }
+}
+@media (max-width: 760px) {
+  .navUserName {
+    display: none;
+  }
+  .navName {
+    font-size: 20px;
+  }
+  .navLogo {
+    width: 34px;
+    height: auto;
+  }
+  .navBrand {
+    gap: 7px;
+  }
+  .navActions,
+  .navAuthActions {
+    gap: 4px;
+  }
+  .navAuthBtn {
+    padding-inline: 10px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 520px) {
+  .navAuthBtnRegister {
+    display: none;
+  }
+  .navMobileRegister {
+    display: block;
+    grid-column: 1/-1;
+    border-top: 1px solid var(--border-color);
+  }
+  .navRoot {
+    padding: 9px 12px;
+    gap: 4px;
+  }
+}
+@media (max-width: 370px) {
+  .navName {
+    font-size: 17px;
+  }
+  .navRoot .navWriteBtn.ant-btn,
+  .navBurger {
+    width: 34px;
+  }
+  .navAuthBtn {
+    padding-inline: 5px;
+  }
+  .navBrand {
+    gap: 4px;
+  }
+  .navLogo {
+    width: 27px;
+  }
+  .navRoot:has(.navUser) .navName {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .navLogo,
+  .navMenuItem::after,
+  .navBurgerBar,
+  .navBurgerBar::before {
+    transition: none;
+  }
+}
+
+.modeSwitch {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  color: var(--text-primary);
+  white-space: nowrap;
+  background: var(--input-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 99px;
+  padding: 0 14px;
+  font:
+    550 13px/1.1 'Outfit Variable',
+    'Microsoft YaHei',
+    sans-serif;
+  height: 40px;
+  cursor: pointer;
+  transition:
+    color 0.22s,
+    background 0.22s;
+}
+.modeSwitch .anticon {
+  font-size: 17px;
+}
+.modeSwitch:hover {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.navRoot .modeSwitch {
+  order: 1;
+}
+.navRoot .navBurger {
+  order: 2;
+}
+@media (min-width: 1100px) and (max-width: 1550px) {
+  .navRoot {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+  .navMenuItem {
+    padding-inline: 12px;
+  }
+  .navActions {
+    gap: 8px;
+  }
+}
+@media (min-width: 1100px) and (max-width: 1200px) {
+  .navMenuItem {
+    padding-inline: 9px;
+  }
+  .navRoot .navUserName {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .modeSwitch {
+    font-size: 12px;
+    height: 36px;
+    padding: 0 10px;
+  }
+}
+@media (max-width: 550px) {
+  .navRoot .modeSwitch {
+    order: 0;
+  }
+  .navRoot .navActions {
+    gap: 4px;
+  }
+  .navRoot .navLogo {
+    width: 30px;
+  }
+  .navRoot .modeSwitch .anticon {
+    display: none;
+  }
+  .navRoot .navName {
+    font-size: 18px;
+  }
+}
+@media (max-width: 410px) {
+  .navRoot .navAuthBtn {
+    padding-inline: 5px;
+  }
+  .navRoot .navName {
+    font-size: 16px;
+  }
+  .navRoot .modeSwitch {
+    padding-inline: 9px;
+    font-size: 12px;
+  }
+  .navRoot .navWriteBtn.ant-btn,
+  .navRoot .navBurger {
+    width: 34px;
+  }
+}
+@media (max-width: 365px) {
+  .navRoot .navName {
+    display: none;
+  }
+  .navRoot .navActions {
+    gap: 1px;
+  }
+}
+@media (max-width: 300px) {
+  .navRoot .modeSwitch {
+    font-size: 11px;
+    padding-inline: 6px;
+  }
+  .navRoot .navLogo {
+    width: 25px;
+  }
+}
+
+@media (min-width: 1100px) and (max-width: 1270px) {
+  .appViewport--home .navRoot {
+    gap: 10px;
+  }
+  .appViewport--home .navMenuItem {
+    padding-inline: 8px;
+    font-size: 14px;
+  }
+  .appViewport--home .navActions {
+    gap: 5px;
+  }
+  .appViewport--home .navLogo {
+    width: 33px;
+  }
+  .appViewport--home .navName {
+    font-size: 20px;
+  }
+  .appViewport--home .navAuthBtnRegister {
+    padding-inline: 15px;
+  }
+}

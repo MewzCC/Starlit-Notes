@@ -1,0 +1,13 @@
+@media (max-width: 450px) {
+  .searchRoot .islandHeader h1 {
+    font-size: 24px;
+  }
+  .searchRoot .journalTools {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+  .searchRoot .journalChip {
+    padding-inline: 3px;
+  }
+}

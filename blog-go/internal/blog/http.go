@@ -1,0 +1,138 @@
+package blog
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"log/slog"
+	"net/http"
+	"strings"
+
+	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
+)
+
+type request struct {
+	*gin.Context
+	*App
+	db                      *gorm.DB
+	ctx                     context.Context
+	user                    *account
+	visitor, token, message string
+}
+
+type endpoint func(*request) (any, error)
+type access int
+
+const (
+	public access = iota
+	signedIn
+	admin
+)
+
+type apiError struct {
+	code int
+	msg  string
+}
+
+func (e *apiError) Error() string     { return e.msg }
+func fail(code int, msg string) error { return &apiError{code, msg} }
+func bad(msg string) error            { return fail(400, msg) }
+func notFound(msg string) error       { return fail(404, msg) }
+
+func (r *request) bind(v any) error {
+	r.Request.Body = http.MaxBytesReader(r.Writer, r.Request.Body, 16<<20)
+	if err := r.ShouldBindJSON(v); err != nil {
+		return bad("请求参数不合法")
+	}
+	return nil
+}
+
+func jsonString(v any) string { b, _ := json.Marshal(v); return string(b) }
+func write(c *gin.Context, data any, message string, err error) {
+	code := 200
+	if err != nil {
+		var e *apiError
+		if errors.As(err, &e) {
+			code, message = e.code, e.msg
+		} else {
+			slog.Error("request failed", "path", c.FullPath(), "error", err)
+			code, message = 500, "服务器内部错误"
+		}
+		data = nil
+	}
+	c.JSON(code, gin.H{"code": code, "message": message, "data": data})
+}
+
+func (a *App) handle(level access, fn endpoint) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		ctx := c.Request.Context()
+		r := &request{Context: c, App: a, ctx: ctx, db: a.db.WithContext(ctx), visitor: c.GetHeader("X-Visitor-Id"), message: "成功"}
+		if strings.TrimSpace(r.visitor) == "" {
+			r.visitor = "anonymous"
+		}
+		if token, ok := strings.CutPrefix(c.GetHeader("Authorization"), "Bearer "); ok {
+			if err := r.authenticate(token); err != nil {
+				write(c, nil, "", err)
+				return
+			}
+		}
+		if (level != public && r.user == nil) || (level == admin && !r.user.admin()) {
+			write(c, nil, "", fail(403, "禁止访问"))
+			return
+		}
+		data, err := fn(r)
+		write(c, data, r.message, err)
+	}
+}
+
+func (a *App) Router() *gin.Engine {
+	g := gin.New()
+	g.Use(gin.CustomRecovery(func(c *gin.Context, _ any) { write(c, nil, "", fail(500, "服务器内部错误")) }), func(c *gin.Context) {
+		c.Header("Access-Control-Allow-Origin", "*")
+		c.Header("Access-Control-Allow-Methods", "GET, HEAD, POST, PUT, DELETE, OPTIONS")
+		c.Header("Access-Control-Allow-Headers", "Authorization, Content-Type, X-Visitor-Id, Range")
+		c.Header("Access-Control-Expose-Headers", "*")
+		if c.Request.Method == http.MethodOptions {
+			c.AbortWithStatus(204)
+		}
+	})
+	api := g.Group("/api")
+	api.POST("/auth/login", a.handle(public, login))
+	api.POST("/auth/logout", a.handle(signedIn, logout))
+	api.GET("/auth/me", a.handle(signedIn, me))
+	api.PUT("/auth/me", a.handle(signedIn, updateMe))
+	api.POST("/auth/register/code", a.handle(public, sendCode("register")))
+	api.POST("/auth/password/code", a.handle(public, sendCode("password")))
+	api.POST("/auth/register", a.handle(public, changePassword("register")))
+	api.POST("/auth/password/reset", a.handle(public, changePassword("password")))
+	api.GET("/blogger/profile", a.handle(public, blogger))
+	api.GET("/site/settings", a.handle(public, settings))
+	api.GET("/admin/settings", a.handle(admin, settings))
+	api.PUT("/admin/settings", a.handle(admin, updateSettings))
+	api.GET("/articles", a.handle(public, articles))
+	api.POST("/articles", a.handle(admin, createArticle))
+	api.GET("/articles/:id", a.handle(public, detail))
+	api.POST("/articles/:id/like", a.handle(public, reaction("like")))
+	api.POST("/articles/:id/favorite", a.handle(public, reaction("favorite")))
+	api.GET("/admin/articles", a.handle(admin, review))
+	api.POST("/admin/articles/:id/approve", a.handle(admin, moderate("APPROVED")))
+	api.POST("/admin/articles/:id/reject", a.handle(admin, moderate("REJECTED")))
+	api.GET("/meta/categories", a.handle(public, metadata("categories")))
+	api.GET("/meta/tags", a.handle(public, metadata("tags")))
+	api.GET("/articles/:id/comments", a.handle(public, comments))
+	api.POST("/articles/:id/comments", a.handle(public, addComment))
+	api.POST("/comments/:id/like", a.handle(public, commentAction("like")))
+	api.POST("/comments/:id/report", a.handle(public, commentAction("report")))
+	api.DELETE("/comments/:id", a.handle(public, commentAction("delete")))
+	api.GET("/guestbook/messages", a.handle(public, guestbook))
+	api.POST("/guestbook/messages", a.handle(public, addGuest))
+	api.POST("/upload/video", a.handle(admin, upload))
+	api.GET("/videos/:videoKey/danmaku", a.handle(public, danmaku))
+	api.POST("/videos/:videoKey/danmaku", a.handle(public, addDanmaku))
+	api.POST("/videos/:videoKey/events", a.handle(public, videoEvent))
+	api.GET("/analytics/videos", a.handle(public, analytics))
+	g.GET("/uploads/:file", a.serveVideo)
+	g.HEAD("/uploads/:file", a.serveVideo)
+	return g
+}

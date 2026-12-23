@@ -1,0 +1,148 @@
+.drift .drift__clock:has(.islandClock__sheet) {
+  z-index: 7;
+}
+.drift .drift__clock > button:first-child {
+  padding-right: 6px;
+}
+.drift .drift__clock .islandClock__toggle {
+  padding: 0;
+  min-width: 32px;
+  min-height: 32px;
+  font-size: 16px;
+}
+.drift .drift__clock .islandClock__toggle .anticon {
+  font-size: 16px;
+}
+.islandClock__sheet {
+  width: min(265px, calc(100vw - var(--gutter) * 2));
+  max-height: calc(100dvh - var(--nav-height) - 135px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  position: absolute;
+  top: calc(100% + 9px);
+  right: 0;
+  padding: 18px;
+  background: #fffaf0;
+  color: #123c4d;
+  box-shadow: 0 16px 40px #00172a35;
+  border-radius: 21px;
+}
+.islandClock__row,
+.islandClock__presets {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 14px;
+}
+.islandClock__row > span {
+  font-size: 12px;
+}
+.islandClock__row > time {
+  font-weight: 650;
+  color: #0a6867;
+}
+.islandClock__presets {
+  margin: 3px 0 17px;
+  gap: 4px;
+}
+.drift .islandClock__presets button {
+  flex: 1;
+  padding: 0;
+  background: #dfede5;
+  min-width: 0;
+  font-size: 12px;
+}
+.drift .islandClock__presets button[aria-pressed='true'],
+.drift .islandClock__presets button:hover {
+  color: #10394b;
+  background: #ffce74;
+}
+.islandClock__sheet input {
+  width: 100%;
+  cursor: ew-resize;
+  margin: 4px 0;
+  height: 27px;
+  accent-color: #13847d;
+  display: block;
+}
+.islandClock__sheet .islandClock__day {
+  appearance: none;
+  background: linear-gradient(
+      90deg,
+      #1b4059,
+      #a481a9 19%,
+      #ffb463 27%,
+      #73dcf1 50%,
+      #ff9859 73%,
+      #9075ab 81%,
+      #1a3b5c
+    )
+    no-repeat center/100% 8px;
+}
+.islandClock__day::-webkit-slider-thumb {
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border: 3px solid white;
+  box-shadow:
+    0 0 0 1px #15344399,
+    0 2px 4px #15344355;
+  background: #13847d;
+  border-radius: 50%;
+}
+.drift .islandClock__sheet .islandClock__camera {
+  width: 100%;
+  padding: 0 12px;
+  color: white;
+  background: #115961;
+  margin-top: 10px;
+  min-height: 38px;
+}
+.drift .islandClock__sheet .islandClock__camera:hover {
+  background: #0e7672;
+  color: white;
+}
+@media (max-aspect-ratio: 116/100) {
+  .drift:not(.drift--driving) .islandClock__sheet {
+    right: auto;
+    left: 0;
+  }
+}
+@media (max-width: 360px) {
+  .drift .drift__clock > button:first-child {
+    gap: 3px;
+    padding-inline: 5px 1px;
+  }
+  .drift .drift__clock > button:first-child > span:last-child {
+    display: none;
+  }
+}
+@media (max-height: 490px) {
+  .drift .drift__clock:has(.islandClock__sheet) {
+    backdrop-filter: none;
+    background: #123449;
+    color: white;
+  }
+  .drift .drift__clock:has(.islandClock__sheet) .islandClock__sheet {
+    position: fixed;
+    top: calc(var(--nav-height) + 4px);
+    right: max(var(--gutter), calc(50% - 132px));
+    left: auto;
+    padding: 12px 15px;
+    max-height: calc(100dvh - var(--nav-height) - 15px);
+  }
+  .drift .islandClock__presets {
+    margin: 1px 0 9px;
+  }
+  .drift .islandClock__sheet input {
+    height: 24px;
+    margin: 5px auto;
+  }
+  .drift .islandClock__sheet .islandClock__camera {
+    margin-top: 3px;
+    min-height: 31px;
+  }
+  .drift .islandClock__row {
+    font-size: 13px;
+  }
+}

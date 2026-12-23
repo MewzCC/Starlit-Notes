@@ -1,0 +1,138 @@
+.messageHost {
+  position: fixed;
+  z-index: 9999;
+  top: max(16px, env(safe-area-inset-top));
+  left: 16px;
+  right: 16px;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  pointer-events: none;
+}
+
+@media (min-width: 640px) {
+  .messageHost {
+    justify-items: end;
+  }
+}
+
+.messageToast {
+  width: min(420px, calc(100vw - 32px));
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: #0c2941f2;
+  backdrop-filter: blur(14px);
+  box-shadow: 0 12px 48px #01152c30;
+  pointer-events: none;
+  overflow: hidden;
+  animation: messageIn 180ms ease-out both;
+}
+
+@keyframes messageIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -10px, 0) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.messageRow {
+  display: grid;
+  grid-template-columns: 4px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+}
+
+.messageBar {
+  align-self: stretch;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.messageText {
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.92);
+  font-weight: 700;
+}
+
+.messageClose {
+  pointer-events: auto;
+  appearance: none;
+  border: 0;
+  background: transparent;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  cursor: pointer;
+  color: rgba(255, 255, 255, 0.78);
+  display: grid;
+  place-items: center;
+  transition:
+    background 160ms ease,
+    color 160ms ease,
+    transform 160ms ease;
+}
+
+.messageClose:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.95);
+}
+
+.messageClose:active {
+  transform: translate3d(0, 1px, 0);
+}
+
+.messageCloseIcon {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  position: relative;
+}
+
+.messageCloseIcon::before,
+.messageCloseIcon::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 16px;
+  height: 2px;
+  border-radius: 999px;
+  background: currentColor;
+}
+
+.messageCloseIcon::before {
+  transform: rotate(45deg);
+}
+
+.messageCloseIcon::after {
+  transform: rotate(-45deg);
+}
+
+.messageToastInfo .messageBar {
+  background: #74d6ff;
+}
+.messageToastSuccess .messageBar {
+  background: #86f7da;
+}
+.messageToastWarning .messageBar {
+  background: #ffcb64;
+}
+.messageToastError .messageBar {
+  background: #ff926f;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .messageToast {
+    animation: none;
+  }
+  .messageClose {
+    transition: none;
+  }
+}

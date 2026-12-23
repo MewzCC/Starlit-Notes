@@ -1,0 +1,1307 @@
+.appViewport--home {
+  --signal-bg: #091b22;
+  --signal-panel: #10272e;
+  --signal-ink: #e9f0e9;
+  --signal-muted: #8da9ad;
+  --signal-line: #29454b;
+  --signal-lime: #dbff92;
+  --signal-cyan: #74dec8;
+  --signal-orange: #ff956d;
+  --signal-deep: #102429;
+  --signal-gutter: clamp(14px, 3.2vw, 64px);
+  --signal-width: 1520px;
+  --garden-line: var(--signal-line);
+  --garden-panel: var(--signal-panel);
+  --garden-muted: var(--signal-muted);
+  --garden-orange: var(--signal-orange);
+  --garden-mint: var(--signal-lime);
+  --garden-dark: var(--signal-deep);
+  --text-primary: var(--signal-ink);
+  --text-secondary: var(--signal-muted);
+  --border-color: var(--signal-line);
+  --glass-bg: var(--signal-panel);
+  --accent: var(--signal-lime);
+  --accent-soft: #dbff9218;
+  background: var(--signal-bg);
+  color: var(--signal-ink);
+  transition:
+    background 0.5s,
+    color 0.5s;
+}
+[data-theme='light'] .appViewport--home {
+  --signal-bg: #f2f0e7;
+  --signal-panel: #e8e9de;
+  --signal-ink: #163a40;
+  --signal-muted: #59777b;
+  --signal-line: #c5d0c4;
+  --signal-lime: #a0c947;
+  --signal-cyan: #207d80;
+  --signal-orange: #d45432;
+  --signal-deep: #153139;
+}
+.appViewport--home .videoBackground {
+  visibility: hidden;
+}
+.appViewport--home .appView {
+  animation: none;
+}
+.appViewport--home .navRoot {
+  padding: 14px max(var(--signal-gutter), calc((100% - var(--signal-width)) / 2));
+  background: color-mix(in srgb, var(--signal-bg) 92%, transparent);
+  box-shadow: none;
+  gap: 18px;
+}
+.appViewport--home .navLogo {
+  width: 34px;
+  height: auto;
+}
+.appViewport--home .navName {
+  font:
+    700 13px 'Space Grotesk',
+    'Manrope',
+    sans-serif;
+  letter-spacing: 0.07em;
+}
+.appViewport--home .navMenu {
+  gap: 0;
+}
+.appViewport--home .navMenuItem {
+  font-size: 12px;
+  padding-inline: 13px;
+}
+.appViewport--home .navSearchInput {
+  width: 150px;
+  background: transparent;
+  border-radius: 6px;
+}
+.appViewport--home .navAuthBtn {
+  border-radius: 6px;
+}
+.appViewport--home .navAuthBtnRegister {
+  background: var(--signal-lime);
+  color: var(--signal-deep);
+  border: 0;
+}
+.appViewport--home .navWriteBtn.ant-btn {
+  border-radius: 6px;
+  background: transparent;
+}
+.appViewport--home .homeRoot::before {
+  display: none;
+}
+.appViewport--home .homeMain {
+  width: min(var(--signal-width), calc(100% - 2 * var(--signal-gutter)));
+  margin: 0 auto;
+  padding-bottom: 20px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 28px;
+}
+.signal {
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  font-family: 'Manrope', 'Zen Maru Gothic', sans-serif;
+}
+.signal::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent 0px,
+    transparent 3px,
+    color-mix(in srgb, var(--signal-cyan) 4%, transparent) 4px
+  );
+  mask-image: linear-gradient(#000, transparent 85%);
+}
+.signal__field {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: -1;
+  opacity: 0.7;
+}
+.signal button,
+.signal input {
+  font: inherit;
+}
+.signal button {
+  cursor: pointer;
+}
+.signal__masthead {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 26px 0;
+  border-bottom: 1px solid var(--signal-line);
+  font-family: 'Space Grotesk', monospace;
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  color: var(--signal-muted);
+}
+.signal__masthead > span:first-child {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.signal__masthead i {
+  width: 6px;
+  height: 6px;
+  flex-shrink: 0;
+  background: var(--signal-lime);
+  border-radius: 50%;
+  box-shadow: 0 0 10px var(--signal-lime);
+}
+.signal__coordinates {
+  margin-left: auto;
+  white-space: nowrap;
+}
+.signal__theme {
+  display: flex;
+  gap: 11px;
+  align-items: center;
+  border: 1px solid var(--signal-line);
+  border-radius: 30px;
+  background: transparent;
+  color: var(--signal-ink);
+  padding: 9px 14px;
+  white-space: nowrap;
+  font-size: 9px;
+}
+.signal__theme > .anticon {
+  color: var(--signal-orange);
+  font-size: 14px;
+}
+.signal__theme b {
+  font-size: 15px;
+  line-height: 1;
+  font-weight: 400;
+  color: var(--signal-lime);
+}
+.signal__hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+  gap: clamp(16px, 3vw, 48px);
+  align-items: center;
+  padding: 36px 0 30px;
+}
+.signal__intro {
+  min-width: 0;
+  animation: signal-enter 0.65s both;
+  padding: 20px 0 30px;
+}
+.signal__greeting {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--signal-ink);
+  overflow-wrap: anywhere;
+}
+.signal__greeting > span:nth-child(2) {
+  min-width: 0;
+}
+.signal__greeting small {
+  display: block;
+  margin-top: 4px;
+  font-size: 10px;
+  color: var(--signal-muted);
+}
+.signal__avatar {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  font:
+    500 22px 'Fraunces',
+    serif;
+  border: 1px solid var(--signal-line);
+  border-radius: 50%;
+  color: var(--signal-lime);
+}
+.signal__avatar img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.signal__hello {
+  color: var(--signal-orange);
+  font-size: 30px;
+  margin-left: 8px;
+  animation: signal-emblem 20s linear infinite;
+}
+.signal h1 {
+  font-family: 'Space Grotesk', 'Zen Maru Gothic', sans-serif;
+  font-size: clamp(40px, 5.5vw, 88px);
+  line-height: 1.22;
+  letter-spacing: -0.065em;
+  margin: 32px 0 22px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.signal__headline {
+  color: var(--signal-lime);
+  position: relative;
+}
+.signal__headline svg {
+  width: 0.8em;
+  height: 0.8em;
+  vertical-align: middle;
+  margin-left: 0.18em;
+  overflow: visible;
+}
+.signal__headline path {
+  stroke: var(--signal-orange);
+  fill: none;
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  animation: signal-arrow 3s ease-in-out infinite;
+}
+.signal__title-dot {
+  color: var(--signal-orange);
+}
+[data-theme='light'] .signal__headline {
+  color: var(--signal-orange);
+}
+.signal__bio {
+  color: var(--signal-muted);
+  font-size: 14px;
+  line-height: 1.95;
+  max-width: 400px;
+  overflow-wrap: anywhere;
+}
+.signal__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 28px;
+  align-items: center;
+  margin-top: 28px;
+}
+.signal__primary {
+  display: flex;
+  align-items: center;
+  gap: 26px;
+  background: var(--signal-lime);
+  color: var(--signal-deep);
+  border: 0;
+  border-radius: 5px;
+  padding: 16px 22px;
+  font-weight: 700;
+  font-size: 12px;
+  box-shadow: 5px 5px 0 color-mix(in srgb, var(--signal-lime) 15%, transparent);
+  transition:
+    translate 0.2s,
+    box-shadow 0.2s;
+}
+.signal__primary:hover {
+  translate: -2px -2px;
+  box-shadow: 8px 8px 0 color-mix(in srgb, var(--signal-lime) 20%, transparent);
+}
+.signal__about {
+  display: flex;
+  gap: 24px;
+  align-items: center;
+  background: transparent;
+  color: var(--signal-ink);
+  border: 0;
+  padding: 12px 0;
+  font-size: 12px;
+}
+.signal__about span {
+  font-size: 20px;
+  color: var(--signal-orange);
+}
+.signal__intro-note {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 25px;
+  margin-top: 42px;
+  color: var(--signal-muted);
+  font-size: 9px;
+}
+.signal__intro-note span:first-child {
+  font-family: 'Space Grotesk', monospace;
+  font-size: 8px;
+  letter-spacing: 0.1em;
+}
+.signal__visual {
+  overflow: clip;
+  position: relative;
+  min-width: 0;
+  aspect-ratio: 1.08;
+  width: min(100%, 720px);
+  justify-self: center;
+  perspective: 1000px;
+  --tilt-x: 0deg;
+  --tilt-y: 0deg;
+  animation: signal-enter 0.9s both;
+  background: radial-gradient(
+    ellipse at 50% 48%,
+    color-mix(in srgb, var(--signal-cyan) 9%, transparent),
+    transparent 70%
+  );
+}
+.signal__visual::before,
+.signal__visual::after {
+  position: absolute;
+  content: '+';
+  font:
+    18px 'Space Grotesk',
+    monospace;
+  color: var(--signal-muted);
+  top: 18%;
+  left: 3%;
+  opacity: 0.6;
+}
+.signal__visual::after {
+  left: auto;
+  right: 3%;
+  top: auto;
+  bottom: 17%;
+}
+.signal__visual-label {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  position: absolute;
+  inset: 0 0 auto;
+  font:
+    8px 'Space Grotesk',
+    monospace;
+  letter-spacing: 0.14em;
+  color: var(--signal-muted);
+}
+.signal__visual-label > span {
+  font-size: 7px;
+  opacity: 0.65;
+}
+.signal__core-space {
+  position: absolute;
+  inset: -3% -2%;
+  transform: rotateX(var(--tilt-x)) rotateY(var(--tilt-y));
+  transition: transform 0.25s ease-out;
+  pointer-events: none;
+}
+.signal__core {
+  width: 100%;
+  height: 100%;
+  filter: hue-rotate(var(--frequency-hue));
+  overflow: visible;
+}
+.signal__geometry {
+  transform-origin: 320px 300px;
+  animation: signal-geometry 20s ease-in-out infinite;
+}
+.signal__wire {
+  fill: none;
+  stroke: var(--signal-cyan);
+  stroke-width: 0.7;
+  opacity: 0.6;
+}
+.signal__wire--bright {
+  stroke: var(--signal-lime);
+  stroke-width: 1;
+  opacity: 0.9;
+}
+.signal__nucleus {
+  fill: var(--signal-orange);
+  filter: drop-shadow(0 0 22px var(--signal-orange));
+  animation: signal-heartbeat 4s ease-in-out infinite;
+  transform-origin: center;
+}
+.signal__nucleus-inner {
+  fill: var(--signal-bg);
+  opacity: 0.88;
+}
+.signal__crosshair {
+  fill: none;
+  stroke: var(--signal-orange);
+  stroke-width: 1;
+  opacity: 0.85;
+}
+.signal__orbital-track {
+  position: absolute;
+  inset: 15% 10%;
+  border: 1px solid var(--signal-line);
+  border-radius: 50%;
+  rotate: -27deg;
+  opacity: 0.7;
+  pointer-events: none;
+}
+.signal__orbital-track::after {
+  content: '';
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--signal-lime);
+  top: 14%;
+  left: 14%;
+  box-shadow: 0 0 14px var(--signal-lime);
+}
+.signal__orbital-track--outer {
+  inset: 9% 4%;
+  border-style: dashed;
+  opacity: 0.35;
+  rotate: 30deg;
+  animation: signal-orbit 40s linear infinite;
+}
+.signal__object-id {
+  position: absolute;
+  left: 50%;
+  top: 76%;
+  transform: translateX(-50%);
+  display: grid;
+  gap: 5px;
+  text-align: center;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.signal__object-id > span {
+  font-size: 12px;
+  letter-spacing: 0.2em;
+}
+.signal__object-id small {
+  font:
+    7px 'Space Grotesk',
+    monospace;
+  letter-spacing: 0.14em;
+  color: var(--signal-muted);
+}
+.signal__annotation {
+  position: absolute;
+  color: var(--signal-muted);
+  font-size: 9px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.signal__annotation--left {
+  top: 52%;
+  left: 0;
+  rotate: -90deg;
+  transform-origin: left center;
+}
+.signal__annotation--left i {
+  width: 30px;
+  height: 1px;
+  background: var(--signal-orange);
+}
+.signal__annotation--right {
+  right: 0;
+  top: 32%;
+  display: grid;
+  text-align: center;
+  color: var(--signal-orange);
+  font:
+    45px 'Fraunces',
+    serif;
+}
+.signal__annotation small {
+  color: var(--signal-muted);
+  font:
+    6px 'Space Grotesk',
+    monospace;
+  letter-spacing: 0.1em;
+}
+.signal__launch {
+  position: absolute;
+  right: 2%;
+  bottom: 9%;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  border: 1px solid var(--signal-line);
+  background: var(--signal-panel);
+  color: var(--signal-ink);
+  padding: 11px 16px;
+  border-radius: 8px;
+  rotate: -5deg;
+  transition:
+    rotate 0.2s,
+    box-shadow 0.2s;
+  z-index: 2;
+}
+.signal__launch:hover {
+  rotate: 0deg;
+  box-shadow: 0 0 25px color-mix(in srgb, var(--signal-orange) 18%, transparent);
+}
+.signal__launch > span {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--signal-orange);
+  color: var(--signal-deep);
+  font-size: 20px;
+}
+.signal__launch > div {
+  font-size: 11px;
+  text-align: left;
+}
+.signal__launch small {
+  display: block;
+  margin-top: 3px;
+  font:
+    6px 'Space Grotesk',
+    monospace;
+  color: var(--signal-muted);
+  letter-spacing: 0.1em;
+}
+.signal__visual-footer {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--signal-muted);
+  font-size: 8px;
+}
+.signal__visual-footer > span:last-child {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font:
+    7px 'Space Grotesk',
+    monospace;
+  letter-spacing: 0.1em;
+}
+.signal__visual-footer i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--signal-lime);
+  box-shadow: 0 0 6px var(--signal-lime);
+}
+.signal__pulse {
+  position: absolute;
+  inset: 20%;
+  border: 2px solid var(--signal-orange);
+  border-radius: 50%;
+  pointer-events: none;
+  animation: signal-burst 1.2s both;
+}
+.signal__console {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr) minmax(0, 1.2fr);
+  border: 1px solid var(--signal-line);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--signal-panel) 86%, transparent);
+  position: relative;
+  box-shadow: 0 18px 60px #00000012;
+  margin-top: 10px;
+}
+.signal__console::before {
+  position: absolute;
+  content: 'CONTROL DECK / 控制舱';
+  top: -8px;
+  left: 24px;
+  padding: 0 10px;
+  font:
+    8px 'Space Grotesk',
+    monospace;
+  letter-spacing: 0.12em;
+  color: var(--signal-orange);
+  background: var(--signal-bg);
+}
+.signal__console > div {
+  min-width: 0;
+  padding: 27px clamp(18px, 2vw, 30px);
+  border-right: 1px solid var(--signal-line);
+}
+.signal__console > div:last-child {
+  border: 0;
+}
+.signal__console-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  color: var(--signal-muted);
+  font-size: 9px;
+  font-family: 'Space Grotesk', 'Zen Maru Gothic', monospace;
+  letter-spacing: 0.05em;
+}
+.signal__console-label > span:last-child {
+  font-size: 7px;
+}
+.signal__frequency {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-top: 14px;
+}
+.signal__frequency output {
+  font:
+    500 clamp(35px, 3.4vw, 52px) 'Space Grotesk',
+    monospace;
+  letter-spacing: -0.07em;
+  font-variant-numeric: tabular-nums;
+  color: var(--signal-lime);
+}
+[data-theme='light'] .signal__frequency output {
+  color: var(--signal-ink);
+}
+.signal__frequency > span {
+  font:
+    9px 'Space Grotesk',
+    monospace;
+  color: var(--signal-muted);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex: 1;
+  gap: 8px;
+}
+.signal__frequency b {
+  font-size: 22px;
+  color: var(--signal-orange);
+  font-weight: 400;
+}
+.signal__range-label {
+  display: block;
+  font-size: 9px;
+  color: var(--signal-muted);
+  margin: 8px 0 14px;
+}
+.signal__range {
+  display: block;
+  width: 100%;
+  accent-color: var(--signal-lime);
+  height: 12px;
+  cursor: ew-resize;
+  margin: 0;
+}
+.signal__ticks {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 7px;
+  color: var(--signal-muted);
+  font:
+    7px 'Space Grotesk',
+    monospace;
+}
+.signal__channel-buttons {
+  display: flex;
+  gap: 7px;
+  margin-top: 20px;
+}
+.signal__channel-buttons button {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+  display: grid;
+  gap: 6px;
+  padding: 12px;
+  background: transparent;
+  border: 1px solid var(--signal-line);
+  border-radius: 4px;
+  color: var(--signal-muted);
+  text-align: left;
+}
+.signal__channel-buttons button > span {
+  font-size: 13px;
+}
+.signal__channel-buttons small {
+  font:
+    7px 'Space Grotesk',
+    monospace;
+  letter-spacing: 0.08em;
+}
+.signal__channel-buttons b {
+  position: absolute;
+  top: 7px;
+  right: 8px;
+  font-size: 13px;
+  font-weight: 400;
+}
+.signal__channel-buttons .signal__channel-active {
+  background: var(--signal-lime);
+  color: var(--signal-deep);
+  border-color: transparent;
+}
+.signal__channel > p {
+  color: var(--signal-muted);
+  font-size: 10px;
+  line-height: 1.6;
+  margin: 18px 0 0;
+  animation: signal-enter 0.3s both;
+}
+.signal__log {
+  min-height: 40px;
+  margin: 22px 0 12px;
+  color: var(--signal-cyan);
+  font-size: 11px;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+.signal__terminal form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid var(--signal-line);
+  padding-bottom: 10px;
+  min-width: 0;
+}
+.signal__terminal label {
+  white-space: nowrap;
+  font:
+    8px 'Space Grotesk',
+    monospace;
+  color: var(--signal-orange);
+}
+.signal__terminal input {
+  width: 0;
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--signal-ink);
+  outline: none;
+  font-size: 10px;
+  padding: 5px 0;
+}
+.signal__terminal input::placeholder {
+  color: var(--signal-muted);
+  opacity: 0.6;
+}
+.signal__terminal form button {
+  background: transparent;
+  border: 0;
+  color: var(--signal-lime);
+  font-size: 17px;
+  padding: 0 4px;
+  flex-shrink: 0;
+}
+.signal__terminal-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 10px;
+  color: var(--signal-muted);
+  font:
+    6px 'Space Grotesk',
+    monospace;
+}
+.signal__terminal-foot button {
+  background: transparent;
+  border: 0;
+  color: var(--signal-muted);
+  font-size: 8px;
+  padding: 4px 0;
+  white-space: nowrap;
+}
+.signal__strip {
+  overflow: hidden;
+  min-width: 0;
+  margin: 36px 0 42px;
+  border-block: 1px solid var(--signal-line);
+  padding: 14px 0;
+}
+.signal__strip > div {
+  display: flex;
+  width: max-content;
+  animation: signal-marquee 45s linear infinite;
+}
+.signal__strip span {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  padding-right: 32px;
+  color: var(--signal-muted);
+  font:
+    10px 'Space Grotesk',
+    monospace;
+  letter-spacing: 0.12em;
+}
+.signal__strip b {
+  color: var(--signal-orange);
+  font-size: 19px;
+  font-weight: 400;
+}
+.signal__writing-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 20px;
+  flex-wrap: wrap;
+  scroll-margin-top: 100px;
+}
+.signal__section-label {
+  font:
+    9px 'Space Grotesk',
+    monospace;
+  letter-spacing: 0.1em;
+  color: var(--signal-orange);
+}
+.signal__writing-head h2 {
+  font:
+    500 clamp(20px, 2.5vw, 32px) 'Zen Maru Gothic',
+    sans-serif;
+  margin: 12px 0 0;
+  letter-spacing: -0.04em;
+}
+.signal__writing-head em {
+  color: var(--signal-muted);
+  font-style: normal;
+}
+.signal__writing-head button {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  background: transparent;
+  border: 0;
+  color: var(--signal-ink);
+  font-size: 11px;
+  padding: 8px 0;
+  white-space: nowrap;
+}
+.signal__writing-head button span {
+  font-size: 20px;
+  color: var(--signal-orange);
+}
+.signal__dock {
+  position: fixed;
+  left: 50%;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: max-content;
+  max-width: calc(100% - 28px);
+  padding: 8px 14px;
+  border: 1px solid var(--signal-line);
+  border-radius: 30px;
+  background: color-mix(in srgb, var(--signal-bg) 90%, transparent);
+  backdrop-filter: blur(18px);
+  z-index: 45;
+  box-shadow: 0 10px 30px #00000020;
+}
+.signal__dock > span {
+  font:
+    7px 'Space Grotesk',
+    monospace;
+  color: var(--signal-muted);
+  white-space: nowrap;
+}
+.signal__dock button,
+.signal__dock a {
+  color: var(--signal-ink);
+  padding: 7px 4px;
+  font-size: 9px;
+  background: transparent;
+  border: 0;
+  white-space: nowrap;
+}
+.signal__dock button:hover {
+  color: var(--signal-orange);
+}
+.signal button:focus-visible,
+.signal input:focus-visible,
+.signal a:focus-visible {
+  outline: 2px solid var(--signal-orange);
+  outline-offset: 4px;
+}
+.signal--paused *,
+.signal--paused *::after {
+  animation-play-state: paused;
+}
+.appViewport--home .homeBody {
+  grid-template-columns: minmax(0, 1fr);
+}
+.appViewport--home .homeSidebar {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+  align-items: start;
+}
+.appViewport--home .homeTop,
+.appViewport--home .sidebarCard,
+.appViewport--home .cardRoot {
+  border-radius: 8px;
+  background: var(--signal-panel);
+  box-shadow: none;
+}
+.appViewport--home .homeH1 {
+  font:
+    500 14px 'Zen Maru Gothic',
+    sans-serif;
+}
+.appViewport--home .homeH1 span,
+.homeWritingTitle span {
+  font:
+    7px 'Space Grotesk',
+    monospace;
+  letter-spacing: 0.1em;
+  color: var(--signal-muted);
+  margin-left: 12px;
+}
+.appViewport--home .homeSlideBg {
+  background-color: var(--signal-deep);
+}
+.appViewport--home .homeSlideOverlay {
+  background: linear-gradient(90deg, #071a24e8, #071a2460);
+}
+.appViewport--home .homeSlideContent {
+  max-width: 100%;
+  padding: clamp(18px, 3vw, 42px) clamp(18px, 3vw, 42px) 58px;
+}
+.appViewport--home .homeSlideTitle,
+.appViewport--home .profileName,
+.appViewport--home .profileBio {
+  overflow-wrap: anywhere;
+}
+.appViewport--home .homeSlide {
+  min-height: clamp(250px, 27vw, 420px);
+}
+.appViewport--home .homeDotActive {
+  background: var(--signal-lime);
+}
+.appViewport--home .homeList {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+}
+.appViewport--home .cardMeta,
+.appViewport--home .socialLinks {
+  flex-wrap: wrap;
+}
+.appViewport--home .homeContent,
+.appViewport--home .cardContent {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.homeWritingTitle {
+  font-size: 15px;
+  font-weight: 500;
+  margin: 0 0 20px;
+}
+.homeEmpty {
+  grid-column: 1/-1;
+  padding: clamp(24px, 4vw, 48px);
+  text-align: center;
+  border: 1px dashed var(--signal-line);
+  border-radius: 8px;
+  background: var(--signal-panel);
+}
+.homeEmpty > span {
+  font-size: 40px;
+  color: var(--signal-orange);
+}
+.homeEmpty h3 {
+  font-size: 20px;
+  font-weight: 500;
+}
+.homeEmpty p {
+  font-size: 13px;
+  color: var(--signal-muted);
+}
+.homeEmpty button {
+  background: transparent;
+  color: var(--signal-cyan);
+  border: 0;
+  cursor: pointer;
+  padding: 10px;
+}
+.homeFooter {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  border-top: 1px solid var(--signal-line);
+  margin-top: 24px;
+  padding: 26px 0 75px;
+  color: var(--signal-muted);
+  font:
+    8px 'Space Grotesk',
+    monospace;
+  letter-spacing: 0.08em;
+}
+@keyframes signal-enter {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes signal-emblem {
+  to {
+    rotate: 360deg;
+  }
+}
+@keyframes signal-arrow {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 4px -4px;
+  }
+}
+@keyframes signal-geometry {
+  0%,
+  100% {
+    rotate: -10deg;
+    scale: 0.98;
+  }
+  50% {
+    rotate: 14deg;
+    scale: 1.03;
+  }
+}
+@keyframes signal-heartbeat {
+  0%,
+  100% {
+    opacity: 0.6;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes signal-orbit {
+  to {
+    rotate: 390deg;
+  }
+}
+@keyframes signal-burst {
+  from {
+    scale: 0.2;
+    opacity: 1;
+  }
+  to {
+    scale: 1.55;
+    opacity: 0;
+  }
+}
+@keyframes signal-marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+@media (min-width: 1100px) {
+  .appViewport--home .homeBody {
+    grid-template-columns: minmax(0, 1fr) minmax(250px, 25%);
+  }
+  .appViewport--home .homeSidebar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 1279px) {
+  .appViewport--home .navActions > .navSearch {
+    display: none;
+  }
+  .signal__coordinates {
+    display: none;
+  }
+}
+@media (max-width: 1099px) {
+  .appViewport--home .navRoot {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .signal__console {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .signal__terminal {
+    grid-column: 1/-1;
+    border-top: 1px solid var(--signal-line);
+  }
+  .signal__console > .signal__channel {
+    border-right: 0;
+  }
+  .signal__console > .signal__terminal {
+    border-top: 1px solid var(--signal-line);
+  }
+  .signal__log {
+    min-height: 0;
+  }
+  .signal__hero {
+    gap: 24px;
+  }
+  .signal__visual-label > span {
+    display: none;
+  }
+  .signal__annotation--right {
+    font-size: 30px;
+  }
+  .signal h1 {
+    font-size: clamp(37px, 5.4vw, 66px);
+  }
+}
+@media (max-width: 759px) {
+  .signal__hero {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 22px 0 30px;
+    gap: 10px;
+  }
+  .signal__visual {
+    width: min(100%, 530px);
+  }
+  .signal__masthead {
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 18px 0;
+    font-size: 8px;
+  }
+  .signal__theme {
+    margin-left: auto;
+  }
+  .signal__intro {
+    padding: 12px 0;
+  }
+  .signal h1 {
+    font-size: clamp(38px, 9vw, 66px);
+    margin-top: 26px;
+  }
+  .signal__intro-note {
+    margin-top: 30px;
+  }
+  .signal__console > div {
+    padding: 24px 18px;
+  }
+  .signal__dock > span {
+    display: none;
+  }
+  .signal__visual-footer {
+    font-size: 7px;
+  }
+  .signal__visual-footer > span:last-child {
+    font-size: 6px;
+  }
+  .signal__strip {
+    margin-top: 28px;
+  }
+  .signal__annotation--left {
+    left: 3%;
+  }
+  .signal__masthead > span:first-child {
+    letter-spacing: 0.07em;
+  }
+  .signal__greeting {
+    font-size: 12px;
+  }
+  .signal__terminal input {
+    font-size: 16px;
+  }
+}
+@media (max-width: 479px) {
+  .appViewport--home .navRoot {
+    padding-block: 10px;
+    gap: 10px;
+  }
+  .appViewport--home .navName {
+    font-size: 10px;
+  }
+  .signal__console {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .signal__console > div {
+    border: 0;
+    border-bottom: 1px solid var(--signal-line);
+  }
+  .signal__console > .signal__channel {
+    border-bottom: 1px solid var(--signal-line);
+  }
+  .signal__console > .signal__terminal {
+    border-top: 0;
+  }
+  .signal__terminal {
+    grid-column: auto;
+  }
+  .signal__theme {
+    font-size: 8px;
+  }
+  .signal__bio {
+    font-size: 13px;
+  }
+  .signal__launch {
+    padding: 9px 11px;
+    bottom: 7%;
+  }
+  .signal__launch > div {
+    font-size: 10px;
+  }
+  .signal__launch small {
+    font-size: 5px;
+  }
+  .signal__object-id > span {
+    font-size: 10px;
+  }
+  .signal__object-id small {
+    font-size: 6px;
+  }
+  .signal__writing-head button {
+    margin-left: auto;
+  }
+  .signal__writing-head h2 {
+    font-size: 22px;
+  }
+  .signal__visual {
+    aspect-ratio: 1;
+  }
+  .signal__headline svg {
+    width: 0.65em;
+    height: 0.65em;
+  }
+  .signal__console-label {
+    font-size: 10px;
+  }
+  .signal__annotation--right {
+    right: 2%;
+    font-size: 26px;
+  }
+}
+@media (max-height: 600px) and (min-width: 760px) {
+  .signal__hero {
+    padding-block: 18px;
+  }
+  .signal__visual {
+    width: min(100%, 420px);
+  }
+  .signal__intro-note {
+    margin-top: 24px;
+  }
+  .signal h1 {
+    margin-top: 20px;
+  }
+  .signal__masthead {
+    padding-block: 18px;
+  }
+}
+@media (hover: none) {
+  .signal__primary:hover {
+    translate: 0 0;
+    box-shadow: none;
+  }
+  .signal__launch:hover {
+    rotate: -5deg;
+    box-shadow: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .signal *,
+  .signal *::after,
+  .appViewport--home .navLogo {
+    animation: none;
+    transition: none;
+  }
+  .signal__pulse {
+    display: none;
+  }
+}

@@ -1,0 +1,1455 @@
+.islandBook__menu {
+  display: none;
+}
+.islandBook__tabs button {
+  padding-block: 6px;
+}
+.islandBook .chapterScenery {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.islandBook__signature {
+  font-size: 14px;
+}
+.islandBook .islandBook__bar .modeSwitch {
+  color: var(--text-primary);
+}
+.islandBook__tabs button:last-child:nth-child(odd) {
+  grid-column: 1/-1;
+  justify-content: center;
+}
+.islandBook__tabs button:last-child:nth-child(odd) .anticon:last-child {
+  display: none;
+}
+@media (max-width: 815px), (max-height: 525px) {
+  .islandBook__menu {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    min-height: 41px;
+    padding: 4px var(--book-gutter);
+    color: var(--accent);
+    background: none;
+    border: none;
+    width: 100%;
+    font:
+      600 14px/1.4 'Outfit Variable',
+      sans-serif;
+  }
+  .islandBook__menu span:not(.anticon) {
+    padding-left: 14px;
+    margin-left: 5px;
+    border-left: 1px solid var(--line);
+    color: var(--text-primary);
+  }
+  .islandBook__menu em {
+    margin-left: auto;
+    font-size: 12px;
+    letter-spacing: 0.1em;
+  }
+  .islandBook__index {
+    overflow: visible;
+    z-index: 6;
+  }
+  .islandBook__tabs {
+    display: none;
+  }
+  .is-index-open .islandBook__tabs {
+    position: absolute;
+    inset: 100% 0 auto;
+    background: var(--sheet);
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    padding: 10px;
+    grid-auto-rows: minmax(54px, 1fr);
+    box-shadow: 0 12px 24px #00121944;
+    border-radius: 0 0 10px 10px;
+    max-height: calc(100dvh - 95px);
+  }
+  .islandBook__tabs button {
+    flex-direction: column;
+    justify-content: center;
+    font-size: 13px;
+    gap: 6px;
+    padding: 8px 1px;
+  }
+  .islandBook__tabs button:last-child:nth-child(odd) {
+    grid-column: auto;
+  }
+  .islandBook__tabs .anticon:first-child {
+    font-size: 19px;
+  }
+  .islandBook__tabs button[aria-current] .anticon:last-child {
+    display: none;
+  }
+}
+
+/* The edge of each chapter is a different object found on the island. */
+.islandBook[data-station] .islandBook__binding,
+.drift__panel[data-station],
+.drift__passing[data-station] {
+  --chapter-ink: #145e58;
+  --chapter-dark: #95edd4;
+  --chapter-tint: #e4efe4;
+  --chapter-shadow: #113b40;
+}
+.islandBook[data-station='home'] .islandBook__binding,
+.drift__panel[data-station='home'],
+.drift__passing[data-station='home'] {
+  --chapter-ink: #25654b;
+  --chapter-dark: #aeeeac;
+  --chapter-tint: #f9edcc;
+  --chapter-shadow: #274a3a;
+}
+.islandBook[data-station='category'] .islandBook__binding,
+.drift__panel[data-station='category'],
+.drift__passing[data-station='category'] {
+  --chapter-ink: #126c76;
+  --chapter-dark: #8fe1e7;
+  --chapter-tint: #d7f0ea;
+  --chapter-shadow: #133f51;
+}
+.islandBook[data-station='tag'] .islandBook__binding,
+.drift__panel[data-station='tag'],
+.drift__passing[data-station='tag'] {
+  --chapter-ink: #ab482c;
+  --chapter-dark: #ffb595;
+  --chapter-tint: #f9e2c4;
+  --chapter-shadow: #45303a;
+}
+.islandBook[data-station='archive'] .islandBook__binding,
+.drift__panel[data-station='archive'],
+.drift__passing[data-station='archive'] {
+  --chapter-ink: #984e20;
+  --chapter-dark: #ffc283;
+  --chapter-tint: #f7e3c6;
+  --chapter-shadow: #422f34;
+}
+.islandBook[data-station='guestbook'] .islandBook__binding,
+.drift__panel[data-station='guestbook'],
+.drift__passing[data-station='guestbook'] {
+  --chapter-ink: #365aa0;
+  --chapter-dark: #abceff;
+  --chapter-tint: #dce7f4;
+  --chapter-shadow: #1c3655;
+}
+.islandBook[data-station='about'] .islandBook__binding,
+.drift__panel[data-station='about'],
+.drift__passing[data-station='about'] {
+  --chapter-ink: #714838;
+  --chapter-dark: #efcc97;
+  --chapter-tint: #f0e0be;
+  --chapter-shadow: #423636;
+}
+.islandBook[data-station='work'] .islandBook__binding,
+.drift__panel[data-station='work'],
+.drift__passing[data-station='work'] {
+  --chapter-ink: #186184;
+  --chapter-dark: #93dbff;
+  --chapter-tint: #d5e7f1;
+  --chapter-shadow: #14334c;
+}
+.islandBook[data-station='search'] .islandBook__binding,
+.drift__panel[data-station='search'],
+.drift__passing[data-station='search'] {
+  --chapter-ink: #325e87;
+  --chapter-dark: #a5d7ff;
+  --chapter-tint: #d7e9ec;
+  --chapter-shadow: #1f3350;
+}
+.islandBook[data-station]:not([data-station='notes']) .islandBook__binding.journal {
+  --accent: var(--chapter-ink);
+  --accent-strong: color-mix(in srgb, var(--accent) 84%, black);
+  --sheet: var(--chapter-tint);
+  --binding: var(--chapter-ink);
+  --accent-soft: color-mix(in srgb, var(--accent) 10%, transparent);
+  --grid: color-mix(in srgb, var(--accent) 8%, transparent);
+  --text-primary: color-mix(in srgb, var(--accent) 30%, #1f2626);
+}
+.islandBook[data-night='true'][data-station]:not([data-station='notes'])
+  .islandBook__binding.journal {
+  --accent: var(--chapter-dark);
+  --accent-strong: color-mix(in srgb, var(--accent) 82%, white);
+  --sheet: var(--chapter-shadow);
+  --binding: color-mix(in srgb, var(--sheet) 72%, black);
+  --paper: color-mix(in srgb, var(--sheet) 58%, #121e23);
+  --text-primary: #fff6e5;
+  --text-secondary: #d0d3d4;
+  --bg-station: color-mix(in srgb, var(--sheet) 90%, #394656);
+  --paper-edge: var(--sheet);
+  --edge: color-mix(in srgb, var(--sheet) 73%, white);
+}
+.islandBook:not([data-station='notes']) .islandBook__seal {
+  display: none;
+}
+.islandBook:not([data-station='notes']) .islandBook__ribbon {
+  background: var(--ink-stamp);
+}
+.islandBook .islandBook__binding {
+  transition: background-color 0.4s;
+}
+.islandBook__binding *,
+.islandBook__binding *::before,
+.islandBook__binding *::after {
+  box-sizing: border-box;
+}
+.islandBook .islandBook__bar {
+  white-space: nowrap;
+}
+.islandBook .islandBook__index {
+  transition: background-color 0.45s ease;
+}
+.islandBook__index .islandBook__plate img.drift__station-art {
+  object-fit: contain;
+  height: 100%;
+  width: 98%;
+}
+.islandBook .islandBook__tabs button {
+  min-width: 0;
+}
+.islandBook[data-station='home'] .chapterScenery::before {
+  position: absolute;
+  content: '';
+  inset: 5% 8%;
+  background: repeating-conic-gradient(#efaf3f48 0deg 5deg, transparent 5deg 14deg);
+  mask-image: radial-gradient(ellipse, #0003 15%, #000b 50%, transparent 70%);
+}
+.islandBook .plazaCounter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 6px 0 18px;
+  color: var(--text-secondary);
+  font-size: 15px;
+}
+.plazaCounter strong {
+  margin-left: 6px;
+  font-size: 20px;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.stampCollection {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(9px, 1.2vw, 20px);
+  padding: 4px;
+}
+.stampCollection button {
+  display: grid;
+  justify-items: center;
+  position: relative;
+  isolation: isolate;
+  border: none;
+  padding: 10px 6px;
+  background: var(--bg-station);
+  color: inherit;
+  box-shadow: 0 4px 10px #183c3012;
+  outline: 4px dotted var(--bg-station);
+  outline-offset: -1px;
+  transition:
+    rotate 0.2s,
+    scale 0.2s;
+}
+.stampCollection button::after {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  z-index: -1;
+  border: 1px solid var(--line);
+  background: var(--grid);
+}
+.stampCollection button img.drift__station-art {
+  width: 85%;
+  height: clamp(68px, 11dvh, 110px);
+  transition: filter 0.25s;
+}
+.stampCollection button[data-visited='false'] img {
+  filter: saturate(0.5);
+  opacity: 0.8;
+}
+.stampCollection button:hover {
+  rotate: -3deg;
+  scale: 1.04;
+}
+.stampCollection button:hover img {
+  filter: none;
+  opacity: 1;
+}
+.stampCollection button strong {
+  font-size: 16px;
+}
+.stampCollection button > span {
+  font-size: 12px;
+  color: var(--accent);
+}
+.stampCollection button i {
+  position: absolute;
+  right: 7%;
+  bottom: 21%;
+  border: 2px solid currentColor;
+  color: var(--ink-stamp);
+  rotate: -12deg;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px 7px;
+  font-weight: 600;
+  font-size: 13px;
+  background: var(--paper);
+}
+
+@media (min-width: 816px) and (min-height: 526px) {
+  .islandBook .plazaPage .islandHeader {
+    padding-bottom: 8px;
+  }
+  .islandBook .plazaCounter {
+    margin-block: 3px 11px;
+  }
+  .stampCollection {
+    gap: clamp(9px, 1.35dvh, 15px);
+  }
+  .stampCollection button img.drift__station-art {
+    height: clamp(52px, calc(23dvh - 128px), 108px);
+  }
+  .stampCollection button {
+    padding-block: 8px;
+  }
+}
+@media (min-width: 816px) and (max-width: 1110px) {
+  .stampCollection button i {
+    bottom: 35%;
+    right: 5%;
+    font-size: 11px;
+    padding: 2px 4px;
+  }
+}
+
+/* A folded chart for categories and hanging labels for the market. */
+.islandBook[data-station='category'] .chapterScenery {
+  background: repeating-radial-gradient(
+    ellipse at 50% 72%,
+    transparent 0 17px,
+    var(--line) 18px 19px,
+    transparent 20px 24px
+  );
+  mask-image: radial-gradient(ellipse, #000 24%, transparent 71%);
+}
+.islandBook[data-station='category'] .islandBook__paper {
+  background:
+    linear-gradient(
+      90deg,
+      transparent 0 33%,
+      var(--grid) 33.33%,
+      transparent 43% 55%,
+      var(--grid) 66.5%,
+      transparent 66.67%
+    ),
+    var(--grain), var(--paper);
+}
+.topicAtlas,
+.tagStall {
+  --chart-land: #abc988a6;
+  --chart-coast: #517c762c;
+  margin: 7px 0 24px;
+  position: relative;
+  isolation: isolate;
+  padding: 20px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background-color: color-mix(in srgb, var(--sheet) 74%, var(--paper));
+  border-radius: 6px;
+}
+.islandBook[data-night='true'] .topicAtlas {
+  --chart-land: #559b7861;
+  --chart-coast: #a9d9cc44;
+}
+.topicAtlas {
+  border-radius: 3px;
+  background:
+    linear-gradient(
+      90deg,
+      transparent 22%,
+      #0038400d 33%,
+      #ffffff41 33.4%,
+      transparent 42% 63%,
+      #06424117 66.3%,
+      #ffffff3a 66.6%,
+      transparent 78%
+    ),
+    linear-gradient(var(--grid) 1px, transparent 1px) 0 0/18px 18px,
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0/18px 18px,
+    var(--sheet);
+  box-shadow: 1px 5px 7px #0a355715;
+}
+.topicChart {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: var(--accent);
+  z-index: -1;
+}
+.topicLegend {
+  font-size: 12px;
+  font-weight: 580;
+  color: var(--text-primary);
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  letter-spacing: 0.09em;
+}
+.topicLegend .anticon {
+  font-size: 16px;
+}
+.topicChoices {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  position: relative;
+  justify-content: flex-start;
+}
+.topicAtlas .topicChoices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px 18px;
+  padding: 12px 0 16px;
+}
+.atlasPin,
+.marketTag {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: none;
+  color: var(--text-primary);
+  background: var(--paper);
+  padding: 9px 13px;
+  font: inherit;
+  font-weight: 500;
+  font-size: 15px;
+  line-height: 1.5;
+  box-shadow: 0 4px 9px #0b534a19;
+  transition:
+    transform 0.2s,
+    background 0.2s,
+    color 0.2s;
+}
+.atlasPin {
+  place-self: center;
+  position: relative;
+  justify-content: center;
+  border-radius: 18px 18px 18px 3px;
+  font-size: 15px;
+  max-width: 100%;
+  min-height: 40px;
+  text-align: left;
+}
+.atlasPin span:not(.anticon),
+.marketTag span {
+  overflow-wrap: anywhere;
+}
+.atlasPin .anticon {
+  color: var(--accent);
+  font-size: 18px;
+}
+.atlasPin small,
+.marketTag small {
+  font-size: 12px;
+  opacity: 0.8;
+  font-variant-numeric: tabular-nums;
+}
+.atlasPin[aria-pressed='true'],
+.marketTag[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--bg-primary);
+}
+.atlasPin[aria-pressed='true'] .anticon {
+  color: inherit;
+}
+.atlasPin::after {
+  content: '';
+  position: absolute;
+  bottom: -8px;
+  left: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.atlasPin:nth-child(even) {
+  translate: 0 12px;
+}
+.atlasPin:hover {
+  transform: translateY(-3px);
+}
+.islandBook[data-station='tag'] .islandBook__index {
+  background: var(--grain), var(--sheet);
+}
+.islandBook[data-station='tag'] .chapterScenery::before,
+.tagStall::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 23px;
+  background: repeating-linear-gradient(90deg, #cf6241 0 22px, #ffecc4 22px 44px);
+  mask:
+    radial-gradient(11px at 50% calc(100% - 11px), black 98%, transparent) left bottom/22px 23px
+      repeat-x,
+    linear-gradient(#000 0 0) 0 0/100% 12px no-repeat;
+}
+.islandBook[data-station='tag'] .chapterScenery::before {
+  top: 6%;
+  height: 22px;
+  rotate: -4deg;
+  mask-image: linear-gradient(90deg, transparent 0, #000 22% 78%, transparent 100%);
+}
+.tagStall {
+  padding-top: 42px;
+  background: var(--sheet);
+}
+.tagStall .topicLegend {
+  margin: 0 0 18px;
+}
+.tagStall .topicChoices {
+  gap: 14px 10px;
+}
+.marketTag {
+  position: relative;
+  border-radius: 3px 5px 5px 3px;
+  transform-origin: 14px 50%;
+  transform: rotate(-2deg);
+  font-size: 14px;
+  clip-path: polygon(0 50%, 11px 0, 100% 0, 100% 100%, 11px 100%);
+  padding-left: 15px;
+  max-width: 100%;
+  min-height: 39px;
+}
+.marketTag::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  background: var(--sheet);
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  flex: none;
+}
+.marketTag:nth-child(3n + 2) {
+  transform: rotate(2.5deg);
+}
+.marketTag:hover {
+  transform: translateY(-4px) rotate(0deg);
+  color: var(--ink-stamp);
+}
+.marketTag[aria-pressed='true']:hover {
+  color: var(--bg-primary);
+}
+
+/* Campsite, lighthouse and post office. */
+.islandBook[data-station='archive'] .islandBook__index {
+  background:
+    radial-gradient(ellipse at 50% 37%, #faaa3642, transparent 42%), var(--grain), var(--sheet);
+}
+.islandBook[data-station='archive'] .chapterScenery {
+  overflow: visible;
+}
+.islandBook[data-station='archive'] .chapterScenery i {
+  position: absolute;
+  bottom: 16%;
+  left: 13%;
+  width: 5px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #ffa62b;
+  box-shadow: 0 0 10px 3px #ffaa2266;
+}
+.islandBook[data-station='archive'] .chapterScenery i:nth-child(2) {
+  bottom: 31%;
+  left: 92%;
+  animation-delay: -1s;
+}
+.islandBook[data-station='archive'] .chapterScenery i:nth-child(3) {
+  bottom: 55%;
+  left: 10%;
+  animation-delay: -2s;
+}
+.islandBook[data-station='archive'] .chapterScenery i:nth-child(4) {
+  bottom: 57%;
+  left: 83%;
+  animation-delay: -3s;
+}
+.islandBook[data-station='archive'] .chapterScenery i:nth-child(5) {
+  bottom: 67%;
+  left: 71%;
+  animation-delay: -1.5s;
+}
+.islandBook[data-station='archive'] .chapterScenery i:nth-child(6) {
+  bottom: 66%;
+  left: 36%;
+  animation-delay: -2.5s;
+}
+.campTrail {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  border-block: 1px dashed var(--line);
+  padding: 14px 0;
+  margin-bottom: 26px;
+}
+.campTrail .anticon {
+  color: #c85e22;
+  font-size: 24px;
+}
+.campTrail button {
+  background: var(--accent-soft);
+  border: 0;
+  color: var(--accent);
+  font-size: 15px;
+  border-radius: 6px;
+  padding: 8px 15px;
+  transition:
+    color 0.2s,
+    background 0.2s;
+}
+.campTrail button:hover {
+  color: var(--paper);
+  background: var(--accent);
+}
+.islandBook .archiveRoot .archiveShelf {
+  margin: 0 0 0 10px;
+  border: 0;
+  border-left: 2px dashed var(--line);
+  padding: 0 0 30px 25px;
+  scroll-margin-top: 28px;
+}
+.islandBook .archiveRoot .archiveShelf h2 {
+  margin: 0;
+}
+.campYear {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  width: 100%;
+  color: var(--accent);
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+}
+.campYear::before {
+  content: '';
+  position: absolute;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  left: -32.5px;
+  background: var(--accent);
+  box-shadow:
+    0 0 0 6px var(--paper),
+    0 0 0 8px var(--line);
+}
+.campYear small {
+  font:
+    500 14px/1.2 'Outfit Variable',
+    sans-serif;
+}
+.campYear .anticon {
+  margin-left: auto;
+  font-size: 17px;
+  transition: transform 0.25s;
+}
+.campYear[aria-expanded='false'] .anticon {
+  transform: rotate(-90deg);
+}
+.islandBook .archiveRoot .archiveItem {
+  position: relative;
+  padding: 20px 0;
+}
+.islandBook .archiveRoot .archiveItem::before {
+  content: '';
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ink-stamp);
+  left: -30px;
+  box-shadow: 0 0 0 4px var(--paper);
+}
+
+.islandBook[data-station='guestbook'] .islandBook__index {
+  background:
+    repeating-linear-gradient(
+        125deg,
+        #4569a3 0 16px,
+        transparent 16px 29px,
+        #c9684f 29px 46px,
+        transparent 46px 60px
+      )
+      top/100% 8px no-repeat,
+    var(--grain),
+    var(--sheet);
+}
+.islandBook[data-station='guestbook'] .chapterScenery::after {
+  content: '✉';
+  position: absolute;
+  right: 6%;
+  top: 17%;
+  font-size: 64px;
+  line-height: 1;
+  color: var(--accent);
+  rotate: 12deg;
+  opacity: 0.48;
+}
+.islandBook .letterForm {
+  background-color: color-mix(in srgb, var(--paper) 78%, var(--sheet));
+  box-shadow: 0 8px 15px #052f6011;
+  overflow: visible;
+}
+.islandBook .letterForm::before {
+  border-radius: 15px 15px 0 0;
+}
+.mailStamp {
+  position: absolute;
+  top: 16px;
+  right: 24px;
+  rotate: 9deg;
+  border: 2px solid currentColor;
+  opacity: 0.82;
+  outline: 1px dotted;
+  outline-offset: 3px;
+  color: var(--ink-stamp);
+  padding: 3px 6px;
+  display: grid;
+  justify-items: center;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+}
+.mailStamp .anticon {
+  font-size: 17px;
+}
+.islandBook .letters h2 {
+  font-size: 22px;
+  margin: 0 0 18px;
+}
+.mailEnvelope {
+  position: relative;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  margin: 12px 0;
+  background-color: var(--grid);
+}
+.mailEnvelope button {
+  width: 100%;
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  background: none;
+  border: 0;
+  color: var(--text-primary);
+  font-size: 16px;
+  text-align: left;
+  padding: 16px;
+  min-height: 57px;
+}
+.mailEnvelope button > span:last-child {
+  color: var(--accent);
+  font-size: 14px;
+  flex: none;
+}
+.mailEnvelope button .anticon {
+  font-size: 24px;
+  color: var(--accent);
+}
+.mailEnvelope time {
+  font-size: 13px;
+  margin-left: auto;
+  color: var(--text-secondary);
+}
+.mailEnvelope p {
+  margin: 0;
+  padding: 20px 24px 26px;
+  border-top: 1px dashed var(--line);
+  white-space: pre-wrap;
+  line-height: 1.95;
+  transform-origin: 50% 0;
+  background: var(--paper);
+  border-radius: 0 0 6px 6px;
+}
+.mailEnvelope:has([aria-expanded='true']) {
+  background: var(--sheet);
+}
+.mailEnvelope button:hover {
+  background: var(--accent-soft);
+}
+
+.islandBook[data-station='about'] .chapterScenery {
+  overflow: visible;
+  clip-path: inset(-8% 0 0);
+}
+.islandBook[data-station='about'] .chapterScenery::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: conic-gradient(
+    from 80deg at 49% 34%,
+    #ffcc6144,
+    #ffa4389c 3%,
+    transparent 7% 49%,
+    #ffc36694 50%,
+    #ffbb5547 56%,
+    transparent 57%
+  );
+  transform-origin: 49% 34%;
+  mask-image: radial-gradient(ellipse at 49% 34%, black 30%, transparent 66%);
+}
+.islandBook .islandPassport {
+  display: block;
+  width: 100%;
+  min-height: 145px;
+  perspective: 1200px;
+  padding: 0;
+  margin: 18px 0;
+  border: 0;
+  background: none;
+  color: var(--text-primary);
+  font: inherit;
+  text-align: left;
+}
+.islandPassport__body {
+  display: grid;
+  transform-style: preserve-3d;
+  position: relative;
+  isolation: auto;
+  transition: transform 0.62s cubic-bezier(0.26, 0.72, 0.33, 1);
+}
+.islandPassport[aria-pressed='true'] .islandPassport__body {
+  transform: rotateY(180deg);
+}
+.islandPassport__front,
+.islandPassport__back {
+  grid-area: 1/1;
+  min-width: 0;
+  position: relative;
+  backface-visibility: hidden;
+  display: flex;
+  gap: 24px;
+  align-items: center;
+  border-radius: 10px;
+  overflow: hidden;
+  padding: 24px 28px;
+  min-height: 156px;
+  background:
+    repeating-radial-gradient(
+      ellipse at 76% 76%,
+      transparent 0 6px,
+      var(--grid) 7px 8px,
+      transparent 9px 13px
+    ),
+    var(--sheet);
+  border: 1px solid var(--line);
+  outline: 1px solid var(--line);
+  outline-offset: -8px;
+}
+.islandPassport__back {
+  transform: rotateY(180deg);
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  justify-content: center;
+  font-size: 18px;
+}
+.islandPassport__photo {
+  width: 18%;
+  max-width: 96px;
+  flex: none;
+  aspect-ratio: 0.84;
+  border-radius: 5px;
+  background: var(--paper);
+  display: grid;
+  place-items: center;
+  color: var(--accent);
+  font-size: 32px;
+}
+.islandPassport__photo img {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: contain;
+  background: #0c293c;
+}
+.islandPassport small {
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.14em;
+  color: var(--accent);
+}
+.islandPassport__data {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  font-size: 14px;
+  padding-bottom: 10px;
+}
+.islandPassport__data strong {
+  font:
+    italic 600 32px/1.1 'Fraunces Variable',
+    Georgia,
+    serif;
+}
+.islandPassport__flip {
+  position: absolute;
+  bottom: 14px;
+  right: 17px;
+  font-size: 13px;
+  color: var(--accent);
+}
+.islandBook .aboutRoot .islandHeader {
+  display: block;
+}
+.islandBook .aboutRoot .islandFigure {
+  display: none;
+}
+.islandBook .aboutRoot .islandHeader h1 {
+  font-size: clamp(23px, 2.3vw, 34px);
+}
+
+/* A live tabletop model and the observatory's telescope finder. */
+.islandBook[data-station='work'] .islandBook__index {
+  background:
+    linear-gradient(var(--grid) 1px, transparent 1px) center / 12px 12px,
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px) center / 12px 12px,
+    var(--sheet);
+}
+.islandBook[data-station='work'] .chapterScenery::before,
+.islandBook[data-station='work'] .chapterScenery::after {
+  position: absolute;
+  content: '';
+  inset: 12% 6%;
+  border: 1px dashed var(--line);
+}
+.islandBook[data-station='work'] .chapterScenery::after {
+  inset: 5% 14%;
+}
+.islandBook .modelPlates {
+  padding: 13px 15px;
+  background:
+    linear-gradient(var(--grid) 1px, transparent 1px) center / 15px 15px,
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px) center / 15px 15px,
+    var(--sheet);
+  border-style: solid;
+}
+.islandBook .modelPlates figure {
+  flex: 1;
+}
+.islandBook .modelPlates button {
+  z-index: 1;
+}
+.modelStage {
+  position: relative;
+  min-width: 0;
+  width: 60%;
+  height: clamp(180px, 25dvh, 270px);
+  display: grid;
+  place-items: center;
+}
+.islandBook .modelStage img.drift__station-art {
+  width: 100%;
+  height: 90%;
+  position: absolute;
+  pointer-events: none;
+}
+.modelStage canvas {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  cursor: grab;
+  touch-action: pan-y;
+  outline-offset: 0;
+}
+.modelStage canvas:active {
+  cursor: grabbing;
+}
+.modelStage canvas[data-loaded='true'] + img,
+.modelPlates:not(:has(canvas[data-loaded='true'])) .dragTip {
+  display: none;
+}
+.modelPlates figcaption span.dragTip {
+  font-size: 13px;
+  margin-top: 12px;
+  color: var(--text-secondary);
+  letter-spacing: 0;
+}
+.islandBook[data-station='search'] .chapterScenery {
+  background: repeating-radial-gradient(
+    circle at center,
+    transparent 0 35px,
+    var(--line) 36px 37px,
+    transparent 38px 43px
+  );
+  mask-image: radial-gradient(ellipse, black 35%, transparent 74%);
+}
+.islandBook[data-station='search'] .chapterScenery::before {
+  content: '';
+  position: absolute;
+  inset: -30%;
+  background: conic-gradient(transparent 78%, var(--line) 99.5%, var(--accent) 100%);
+}
+.islandBook .bookSearch {
+  padding: 17px;
+  display: grid;
+  grid-template-columns: auto minmax(50px, 1fr) auto;
+  align-items: center;
+  background: var(--sheet);
+  border-radius: 10px;
+}
+.bookSearch .searchRadar {
+  font-size: 30px;
+  color: var(--accent);
+}
+.bookSearch .searchTopics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  grid-column: 1/-1;
+}
+.searchTopics button {
+  border: 0;
+  font-size: 14px;
+  color: var(--accent);
+  padding: 0;
+  background: none;
+  cursor: pointer;
+  min-height: 30px;
+}
+.searchTopics button:hover {
+  text-decoration: underline;
+}
+.bookSearch input {
+  min-width: 0;
+  background: var(--paper);
+}
+
+@media (max-width: 1050px) {
+  .islandBook .modelPlates {
+    gap: 6px;
+    padding: 9px;
+  }
+  .islandBook .modelPlates figure {
+    gap: 4px;
+  }
+  .islandBook .modelStage {
+    height: 190px;
+  }
+  .stampCollection button strong {
+    font-size: 14px;
+  }
+  .islandPassport__front {
+    gap: 16px;
+    padding-inline: 20px;
+  }
+  .islandPassport__data strong {
+    font-size: 26px;
+  }
+  .islandPassport small {
+    font-size: 10px;
+    letter-spacing: 0.08em;
+  }
+}
+@media (max-width: 815px), (max-height: 525px) {
+  .islandBook[data-station='guestbook'] .islandBook__index {
+    background: var(--sheet);
+  }
+  .islandBook .islandBook__bar .islandBook__title {
+    font-size: 13px;
+  }
+  .islandBook .islandBook__menu .anticon {
+    font-size: 16px;
+  }
+  .islandBook .islandBook__paper {
+    background: var(--grain), var(--paper);
+  }
+}
+@media (max-width: 530px) {
+  .stampCollection {
+    gap: 13px 10px;
+  }
+  .stampCollection button img.drift__station-art {
+    width: 98%;
+    height: clamp(57px, 17vw, 88px);
+  }
+  .stampCollection button i {
+    font-size: 10px;
+    bottom: 32%;
+    padding: 1px 5px;
+  }
+  .stampCollection button strong {
+    font-size: 13px;
+  }
+  .stampCollection button > span {
+    font-size: 11px;
+  }
+  .islandBook .plazaCounter {
+    font-size: 13px;
+    gap: 6px;
+  }
+  .plazaCounter strong {
+    font-size: 16px;
+  }
+  .islandBook .plazaCounter button {
+    font-size: 12px;
+  }
+  .topicAtlas,
+  .tagStall {
+    padding-inline: 12px;
+  }
+  .atlasPin {
+    padding: 7px 8px;
+    font-size: 13px;
+    gap: 5px;
+    min-height: 38px;
+  }
+  .atlasPin .anticon {
+    font-size: 15px;
+  }
+  .marketTag {
+    font-size: 13px;
+    gap: 5px;
+    padding-right: 9px;
+  }
+  .tagStall .topicChoices {
+    gap: 11px 7px;
+  }
+  .islandBook .archiveRoot .archiveShelf {
+    padding-left: 16px;
+    margin-left: 6px;
+  }
+  .islandBook .archiveRoot .archiveItem::before {
+    left: -21px;
+  }
+  .campYear::before {
+    left: -22px;
+    width: 11px;
+    height: 11px;
+    box-shadow:
+      0 0 0 3px var(--paper),
+      0 0 0 5px var(--line);
+  }
+  .campYear {
+    font-size: 26px;
+  }
+  .mailEnvelope button {
+    padding: 10px;
+    gap: 8px;
+    font-size: 14px;
+  }
+  .mailEnvelope time {
+    font-size: 11px;
+  }
+  .mailEnvelope button .anticon {
+    font-size: 20px;
+  }
+  .mailEnvelope button > span:last-child {
+    font-size: 12px;
+  }
+  .mailEnvelope p {
+    font-size: 14px;
+    padding: 15px 18px;
+  }
+  .mailStamp {
+    top: 12px;
+    right: 14px;
+    font-size: 9px;
+    padding: 2px 4px;
+  }
+  .islandPassport__front,
+  .islandPassport__back {
+    padding: 19px 17px;
+    gap: 12px;
+    min-height: 136px;
+  }
+  .islandPassport__data strong {
+    font-size: 22px;
+  }
+  .islandPassport__data {
+    font-size: 12px;
+    gap: 8px;
+  }
+  .islandPassport small {
+    font-size: 9px;
+    letter-spacing: 0.04em;
+  }
+  .islandPassport__photo {
+    width: 22%;
+  }
+  .islandPassport__back {
+    font-size: 15px;
+  }
+  .islandPassport__flip {
+    font-size: 11px;
+  }
+  .islandBook .modelStage {
+    height: 160px;
+  }
+  .modelPlates figcaption span.dragTip {
+    font-size: 11px;
+  }
+  .islandBook .modelPlates {
+    padding: 7px 4px;
+  }
+  .modelPlates figcaption {
+    width: 38%;
+  }
+  .islandBook .bookSearch {
+    gap: 8px;
+    padding: 10px;
+  }
+  .bookSearch .searchRadar {
+    font-size: 22px;
+  }
+  .bookSearch .journalAction {
+    padding-inline: 12px;
+    font-size: 13px;
+  }
+  .bookSearch input {
+    font-size: 14px;
+    padding: 8px;
+    min-width: 0;
+  }
+  .bookSearch .searchTopics {
+    gap: 3px 10px;
+  }
+  .searchTopics button {
+    font-size: 13px;
+  }
+}
+@media (max-width: 355px) {
+  .atlasPin {
+    font-size: 12px;
+  }
+  .atlasPin .anticon,
+  .bookSearch .searchRadar,
+  .bookSearch .journalAction .anticon,
+  .islandBook__title .anticon {
+    display: none;
+  }
+  .islandBook .bookSearch {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .islandBook .modelStage {
+    height: 124px;
+  }
+  .islandBook .modelPlates figcaption > span {
+    font-size: 10px;
+  }
+  .stampCollection {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .mailEnvelope button {
+    flex-wrap: wrap;
+  }
+  .mailEnvelope button > span:last-child {
+    margin-left: auto;
+  }
+  .islandPassport__front,
+  .islandPassport__back {
+    padding: 18px 12px;
+  }
+  .islandPassport small {
+    letter-spacing: 0;
+  }
+}
+/* Each station has a physical transition. Inside the bookshop the leaf turns across the spine. */
+.islandBook:not([data-station='notes']) .islandBook__leaf {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .islandBook[data-station='home'] .stampCollection button {
+    animation: ink-stamp 0.55s cubic-bezier(0.2, 0.8, 0.3, 1.18) backwards;
+  }
+  .islandBook[data-station='home'] .stampCollection button:nth-child(3n + 2) {
+    animation-delay: 0.09s;
+  }
+  .islandBook[data-station='home'] .stampCollection button:nth-child(3n) {
+    animation-delay: 0.18s;
+  }
+  .islandBook[data-station='category'] .topicAtlas {
+    animation: unfold-map 0.7s cubic-bezier(0.22, 0.82, 0.2, 1) backwards;
+    transform-origin: 0 50%;
+  }
+  .islandBook[data-station='tag'] .marketTag {
+    animation: tag-swing 0.62s cubic-bezier(0.14, 0.9, 0.25, 1) backwards;
+  }
+  .islandBook[data-station='tag'] .marketTag:nth-child(even) {
+    animation-delay: 0.12s;
+  }
+  .islandBook[data-station='tag'] .marketTag:nth-child(3n) {
+    animation-delay: 0.21s;
+  }
+  .islandBook[data-station='archive'] .chapterScenery i {
+    animation: camp-ember 4s ease-in-out infinite;
+  }
+  .islandBook[data-station='archive'] .archiveShelf {
+    animation: open-trail 0.62s ease-out backwards;
+  }
+  .islandBook[data-station='archive'] .archiveItem {
+    animation: slide-item 0.6s ease-out backwards;
+  }
+  .islandBook[data-station='guestbook'] .letterForm,
+  .mailEnvelope p {
+    animation: open-mail 0.65s cubic-bezier(0.18, 0.78, 0.28, 1) backwards;
+    transform-origin: 50% 0;
+  }
+  .mailStamp[data-sent='true'] {
+    animation: ink-stamp 0.42s ease-in-out;
+  }
+  .islandBook[data-station='about'] .chapterScenery::before {
+    animation: beacon-sweep 12s linear infinite;
+  }
+  .islandBook[data-station='about'] .islandPassport {
+    animation: passport-open 0.75s ease-out backwards;
+  }
+  .islandBook[data-station='work'] .modelPlates {
+    animation: show-table 0.66s ease-out backwards;
+  }
+  .islandBook[data-station='search'] .chapterScenery::before {
+    animation: beacon-sweep 5s linear infinite;
+  }
+  .islandBook[data-station='search'] .journalStory {
+    animation: slide-item 0.58s ease-out backwards;
+  }
+  .islandBook[data-station='search'] .searchRadar {
+    animation: beacon-sweep 3.5s linear infinite;
+  }
+  .is-index-open .islandBook__tabs {
+    animation: open-trail 0.3s ease-out;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .islandPassport__body,
+  .marketTag,
+  .atlasPin,
+  .stampCollection button {
+    transition: none;
+  }
+  .islandBook .journalStory * {
+    transition: none;
+  }
+}
+@keyframes ink-stamp {
+  from {
+    opacity: 0;
+    transform: scale(1.13) rotate(-6deg);
+  }
+  65% {
+    transform: scale(0.96);
+  }
+}
+@keyframes unfold-map {
+  from {
+    opacity: 0;
+    transform: perspective(850px) rotateY(-76deg) scaleX(0.7);
+  }
+}
+@keyframes tag-swing {
+  from {
+    opacity: 0;
+    translate: 0 -27px;
+    rotate: -28deg;
+  }
+  62% {
+    rotate: 9deg;
+  }
+  80% {
+    rotate: -5deg;
+  }
+}
+@keyframes camp-ember {
+  0%,
+  100% {
+    opacity: 0;
+    translate: 0 5px;
+  }
+  40% {
+    opacity: 0.85;
+  }
+  90% {
+    translate: 13px -58px;
+  }
+}
+@keyframes open-trail {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(-16px);
+  }
+}
+@keyframes slide-item {
+  from {
+    opacity: 0;
+    translate: 0 18px;
+  }
+}
+@keyframes open-mail {
+  from {
+    opacity: 0;
+    transform: perspective(740px) rotateX(-73deg) translateY(8px);
+  }
+}
+@keyframes passport-open {
+  from {
+    opacity: 0;
+    transform: perspective(780px) rotateY(-45deg) translateX(-10%);
+  }
+}
+@keyframes show-table {
+  from {
+    opacity: 0;
+    transform: perspective(920px) rotateX(26deg) translateY(28px);
+  }
+}
+@keyframes beacon-sweep {
+  to {
+    rotate: 360deg;
+  }
+}
+
+.islandBook .journalStory .journalGo,
+.islandBook .archiveItem .anticon:last-child {
+  margin-inline-end: 6px;
+}
+.islandBook[data-station='about'] .chapterScenery {
+  overflow: hidden;
+}
+.islandBook .islandBook__index .islandBook__plate {
+  overflow: hidden;
+}
+.islandBook .islandBook__plate .islandBook__seal {
+  right: 3%;
+  bottom: 6%;
+}
+.islandBook .islandBook__paper {
+  min-height: 0;
+}
+.islandBook .islandBook__scroll {
+  scrollbar-color: color-mix(in srgb, var(--text-primary) 40%, transparent) transparent;
+}
+.islandBook .islandBook__scroll::-webkit-scrollbar-thumb {
+  background-color: color-mix(in srgb, var(--text-primary) 40%, transparent);
+}
+.islandBook .articleContent,
+.islandBook .articleContent p {
+  letter-spacing: 0.015em;
+}
+.islandBook .categoryTotal {
+  scroll-margin-top: 20px;
+}

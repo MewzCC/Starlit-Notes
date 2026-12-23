@@ -1,0 +1,23 @@
+.notFoundRoot {
+  padding-top: clamp(20px, 14dvh, 210px);
+}
+.notFoundRoot .journalTools {
+  margin-top: 30px;
+}
+@media (max-width: 520px) {
+  .notFoundRoot .islandHeader {
+    display: flex;
+    flex-direction: column-reverse;
+    text-align: center;
+  }
+  .notFoundRoot .islandFigure {
+    width: min(70vw, 250px);
+  }
+  .notFoundRoot .journalTools,
+  .notFoundRoot .islandKicker {
+    justify-content: center;
+  }
+  .notFoundRoot {
+    padding-top: 16px;
+  }
+}

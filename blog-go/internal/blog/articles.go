@@ -1,0 +1,240 @@
+package blog
+
+import (
+	"errors"
+	"math"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
+	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
+)
+
+type article struct {
+	ID, Title, Summary, Category, Status, AuthorID, Content string
+	Cover                                                   *string
+	PublishDate                                             time.Time
+	Views, Likes, Favorites, Comments                       int64
+}
+
+const summaryColumns = `a.id,a.title,a.summary,a.cover,a.category,a.status,a.author_id,a.publish_date,a.views,a.likes,
+ (SELECT COUNT(*) FROM comments c WHERE c.article_id=a.id) AS comments`
+
+func summaries(db *gorm.DB, rows []article) ([]gin.H, error) {
+	list := make([]gin.H, 0, len(rows))
+	if len(rows) == 0 {
+		return list, nil
+	}
+	ids := make([]string, 0, len(rows))
+	authorIDs := make([]string, 0, len(rows))
+	for _, a := range rows {
+		ids = append(ids, a.ID)
+		authorIDs = append(authorIDs, a.AuthorID)
+	}
+	var items []struct{ ArticleID, TagName string }
+	if err := db.Table("article_tags").Where("article_id IN ? AND tag_name IS NOT NULL", ids).Find(&items).Error; err != nil {
+		return nil, err
+	}
+	tags := make(map[string][]string)
+	for _, v := range items {
+		tags[v.ArticleID] = append(tags[v.ArticleID], v.TagName)
+	}
+	authors, err := profiles(db, authorIDs)
+	if err != nil {
+		return nil, err
+	}
+	for _, a := range rows {
+		if tags[a.ID] == nil {
+			tags[a.ID] = []string{}
+		}
+		list = append(list, gin.H{"id": a.ID, "title": a.Title, "summary": a.Summary, "category": a.Category, "cover": a.Cover,
+			"status": strings.ToLower(a.Status), "publishDate": a.PublishDate, "views": a.Views, "likes": a.Likes, "comments": a.Comments,
+			"tags": tags[a.ID], "author": authors[a.AuthorID]})
+	}
+	return list, nil
+}
+
+func articles(r *request) (any, error) {
+	page, _ := strconv.Atoi(r.Query("page"))
+	size, _ := strconv.Atoi(r.Query("pageSize"))
+	if page < 1 {
+		page = 1
+	}
+	if size < 1 {
+		size = 10
+	}
+	size = min(100, size)
+	q := r.db.Table("articles AS a").Where("a.status='APPROVED'")
+	if k := strings.ToLower(strings.TrimSpace(r.Query("keyword"))); k != "" {
+		q = q.Where("(LOCATE(?,LOWER(a.title))>0 OR LOCATE(?,LOWER(a.summary))>0 OR LOCATE(?,LOWER(a.content))>0)", k, k, k)
+	}
+	if c := strings.ToLower(strings.TrimSpace(r.Query("category"))); c != "" {
+		q = q.Where("(LOWER(a.category)=? OR LOWER(REPLACE(a.category,'-',''))=?)", c, c)
+	}
+	if t := strings.ToLower(strings.TrimSpace(r.Query("tag"))); t != "" {
+		q = q.Where("EXISTS(SELECT 1 FROM article_tags t WHERE t.article_id=a.id AND LOWER(t.tag_name)=?)", t)
+	}
+	var total int64
+	if err := q.Count(&total).Error; err != nil {
+		return nil, err
+	}
+	var rows []article
+	if page-1 <= math.MaxInt32/size && int64((page-1)*size) < total {
+		if err := q.Select(summaryColumns).Order("a.publish_date DESC,a.id ASC").Limit(size).Offset((page - 1) * size).Find(&rows).Error; err != nil {
+			return nil, err
+		}
+	}
+	list, err := summaries(r.db, rows)
+	return gin.H{"list": list, "total": total}, err
+}
+
+func detail(r *request) (any, error) { return r.readArticle(r.Param("id"), true) }
+func (r *request) readArticle(id string, increase bool) (any, error) {
+	var result gin.H
+	err := r.db.Transaction(func(tx *gorm.DB) error {
+		var a article
+		err := tx.Table("articles AS a").Select(summaryColumns+",a.content,a.favorites").Clauses(clause.Locking{Strength: "UPDATE"}).Where("a.id=?", id).Take(&a).Error
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return notFound("文章不存在")
+		}
+		if err != nil {
+			return err
+		}
+		if a.Status != "APPROVED" && !r.user.admin() {
+			return notFound("文章不存在")
+		}
+		var reactions []struct {
+			ReactionType string
+			Total        int64
+			Active       bool
+		}
+		uid, vid := r.actorIDs()
+		err = tx.Raw(`SELECT reaction_type, COUNT(*) total, MAX(IF(user_id=? OR visitor_id=?,1,0)) active
+ FROM article_reactions WHERE article_id=? GROUP BY reaction_type`, uid, vid, id).Scan(&reactions).Error
+		if err != nil {
+			return err
+		}
+		liked, favorited := false, false
+		a.Likes, a.Favorites = 0, 0
+		for _, v := range reactions {
+			switch v.ReactionType {
+			case "like":
+				a.Likes, liked = v.Total, v.Active
+			case "favorite":
+				a.Favorites, favorited = v.Total, v.Active
+			}
+		}
+		if increase {
+			if err := tx.Exec("UPDATE articles SET views=views+1,likes=?,favorites=?,updated_at=? WHERE id=?", a.Likes, a.Favorites, now(), id).Error; err != nil {
+				return err
+			}
+			a.Views++
+		}
+		list, err := summaries(tx, []article{a})
+		if err != nil {
+			return err
+		}
+		result = list[0]
+		result["content"] = a.Content
+		result["favorites"] = a.Favorites
+		// The Java DTO and the TypeScript interface spell these booleans differently.
+		result["liked"], result["isLiked"] = liked, liked
+		result["favorited"], result["isFavorited"] = favorited, favorited
+		return nil
+	})
+	return result, err
+}
+
+func createArticle(r *request) (any, error) {
+	var in struct {
+		Title, Summary, Category, Content string
+		Cover                             *string
+		Tags                              []string
+	}
+	if err := r.bind(&in); err != nil {
+		return nil, err
+	}
+	in.Title = strings.TrimSpace(in.Title)
+	in.Summary = strings.TrimSpace(in.Summary)
+	in.Category = strings.ToLower(strings.TrimSpace(in.Category))
+	switch {
+	case in.Title == "":
+		return nil, bad("请输入文章标题")
+	case strings.TrimSpace(in.Content) == "":
+		return nil, bad("请输入文章内容")
+	case in.Summary == "":
+		return nil, bad("请输入文章摘要")
+	case in.Category == "":
+		return nil, bad("请选择文章分类")
+	}
+	tags := map[string]bool{}
+	for _, tag := range in.Tags {
+		if t := strings.TrimSpace(tag); t != "" {
+			tags[t] = true
+		}
+	}
+	if len(tags) == 0 {
+		return nil, bad("请至少填写一个标签")
+	}
+	id, t := uuid.NewString(), now()
+	err := r.db.Transaction(func(tx *gorm.DB) error {
+		err := tx.Exec(`INSERT INTO articles(id,created_at,updated_at,title,summary,content,cover,category,publish_date,views,likes,favorites,author_id,status)
+ VALUES (?,?,?,?,?,?,?,?,?,0,0,0,?,'APPROVED')`, id, t, t, in.Title, in.Summary, in.Content, in.Cover, in.Category, t, r.user.ID).Error
+		if err != nil {
+			return err
+		}
+		for tag := range tags {
+			if err := tx.Exec("INSERT INTO article_tags(article_id,tag_name) VALUES(?,?)", id, tag).Error; err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	r.invalidateMeta()
+	return r.readArticle(id, false)
+}
+
+func reaction(kind string) endpoint {
+	return func(r *request) (any, error) {
+		id := r.Param("id")
+		uid, vid := r.actorIDs()
+		field, flag := "likes", "isLiked"
+		if kind == "favorite" {
+			field, flag = "favorites", "isFavorited"
+		}
+		var count int64
+		var active bool
+		err := r.db.Transaction(func(tx *gorm.DB) error {
+			// Serialize toggles per article even on legacy schemas lacking a unique reaction index.
+			var a article
+			err := tx.Table("articles").Select("id").Clauses(clause.Locking{Strength: "UPDATE"}).Where("id=?", id).Take(&a).Error
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				return notFound("文章不存在")
+			}
+			if err != nil {
+				return err
+			}
+			res := tx.Exec("DELETE FROM article_reactions WHERE article_id=? AND reaction_type=? AND (user_id=? OR visitor_id=?)", id, kind, uid, vid)
+			if res.Error != nil {
+				return res.Error
+			}
+			active = res.RowsAffected == 0
+			if active {
+				if err := tx.Exec("INSERT INTO article_reactions(id,article_id,reaction_type,user_id,visitor_id,created_at) VALUES(?,?,?,?,?,?)", uuid.NewString(), id, kind, uid, vid, now()).Error; err != nil {
+					return err
+				}
+			}
+			if err := tx.Table("article_reactions").Where("article_id=? AND reaction_type=?", id, kind).Count(&count).Error; err != nil {
+				return err
+			}
+			return tx.Table("articles").Where("id=?", id).Updates(map[string]any{field: count, "updated_at": now()}).Error
+		})
+		return gin.H{field: count, flag: active}, err
+	}
+}

@@ -1,0 +1,131 @@
+.commentSection {
+  margin-top: 36px;
+}
+.commentSection h2 {
+  display: flex;
+  align-items: center;
+  font-size: 24px;
+  gap: 12px;
+}
+.commentSection h2 span {
+  font:
+    italic 520 24px 'Fraunces Variable',
+    serif;
+  color: var(--accent);
+}
+.commentInput {
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--bg-station);
+  margin: 12px 0 25px;
+}
+.commentInput:focus-within {
+  border-color: var(--accent);
+}
+.commentInput textarea {
+  font: inherit;
+  font-size: 16px;
+  color: var(--text-primary);
+  background: none;
+  border: none;
+  padding: 0;
+  display: block;
+  resize: vertical;
+  width: 100%;
+}
+.commentInput textarea:focus-visible {
+  outline: none;
+}
+.commentInput textarea::placeholder {
+  color: var(--text-secondary);
+}
+.commentInput > div {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 15px;
+}
+.commentInput button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.commentItem {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 16px;
+  border-top: 1px solid var(--line);
+  padding: 26px 0 14px;
+}
+.commentItem .commentItem {
+  padding: 20px 0 0;
+  margin-top: 16px;
+  gap: 12px;
+  font-size: 15px;
+}
+.commentBody header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.commentBody time {
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+.commentBody .journalMarkdown {
+  margin-block: 12px;
+}
+.commentActions {
+  display: flex;
+  gap: 7px 20px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.commentActions button {
+  background: none;
+  padding: 6px 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  color: var(--text-secondary);
+  font-size: 14px;
+  min-height: 34px;
+}
+.commentActions button:is(:hover, [aria-expanded='true']) {
+  color: var(--accent);
+}
+.commentActions button:last-child {
+  margin-left: auto;
+}
+@media (max-width: 570px) {
+  .commentSection h2 {
+    font-size: 21px;
+  }
+  .commentInput {
+    padding: 13px;
+  }
+  .commentItem {
+    gap: 10px;
+    font-size: 15px;
+    padding: 20px 0 10px;
+  }
+  .commentItem .commentItem {
+    gap: 9px;
+    font-size: 14px;
+    margin-left: -24px;
+  }
+  .commentBody time {
+    font-size: 12px;
+  }
+  .commentActions {
+    gap: 5px 13px;
+  }
+  .commentActions button {
+    font-size: 13px;
+  }
+}

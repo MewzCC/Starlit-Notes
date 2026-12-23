@@ -1,0 +1,10 @@
+.categoryRoot .categoryTotal {
+  margin: 28px 0 12px;
+}
+.categoryRoot .journalChip {
+  max-width: 100%;
+}
+.categoryRoot .journalChip small {
+  font-variant-numeric: tabular-nums;
+  font-family: 'Outfit Variable', sans-serif;
+}

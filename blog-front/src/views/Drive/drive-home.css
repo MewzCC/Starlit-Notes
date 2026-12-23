@@ -1,0 +1,691 @@
+.drift__achievement {
+  position: absolute;
+  top: 100px;
+  left: 50%;
+  translate: -50% 0;
+  background: var(--drift-paper);
+  border: 1px solid var(--drift-ink);
+  padding: 12px 20px;
+  border-radius: 7px;
+  font-size: 11px;
+  z-index: 2;
+}
+.drift__touch {
+  display: none;
+}
+
+.drift__error p {
+  font-size: 11px;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+.drift__error button {
+  border: 1px solid var(--drift-ink);
+  background: var(--drift-accent);
+  border-radius: 5px;
+  padding: 8px;
+  margin-right: 6px;
+  font-size: 11px;
+}
+.drift__pause {
+  position: absolute;
+  left: 50%;
+  top: 45%;
+  translate: -50% -50%;
+  z-index: 4;
+  background: var(--drift-paper);
+  border: 1px solid var(--drift-ink);
+  border-radius: 10px;
+  padding: 25px;
+  box-shadow: 5px 5px 0 var(--drift-ink);
+}
+.drift__pause strong {
+  display: block;
+  font:
+    500 24px 'Zen Maru Gothic',
+    sans-serif;
+  margin-bottom: 22px;
+}
+.drift__modal-shade {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  background: #1025376b;
+  backdrop-filter: blur(5px);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 24px;
+}
+.drift__panel {
+  overflow-wrap: anywhere;
+  position: relative;
+  width: min(470px, 100%);
+  max-height: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--drift-paper);
+  border: 1px solid var(--drift-ink);
+  border-radius: 12px;
+  box-shadow: 8px 8px 0 #10253755;
+  padding: 38px 30px;
+  color: var(--drift-ink);
+}
+.drift__panel h2 {
+  font:
+    500 28px/1.4 'Zen Maru Gothic',
+    sans-serif;
+  margin: 22px 0 16px;
+  overflow-wrap: anywhere;
+}
+.drift__panel > p {
+  font-size: 12px;
+  line-height: 1.9;
+  color: var(--drift-muted);
+}
+.drift__close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--drift-line);
+  background: transparent;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  font-size: 22px !important;
+}
+.drift__directory,
+.drift__article-list {
+  margin: 24px 0;
+}
+.drift__directory button,
+.drift__article-list button {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  text-align: left;
+  width: 100%;
+  border: 0;
+  border-top: 1px solid var(--drift-line);
+  background: transparent;
+  padding: 17px 0;
+}
+.drift__directory button:hover,
+.drift__article-list button:hover {
+  background: #ffbb6922;
+}
+.drift__directory button > span {
+  font-size: 25px;
+  width: 30px;
+  text-align: center;
+  flex-shrink: 0;
+}
+.drift__directory button strong,
+.drift__article-list button strong {
+  display: block;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.drift__directory button small,
+.drift__article-list button small {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 10px;
+  line-height: 1.7;
+  color: var(--drift-muted);
+  margin-top: 5px;
+}
+.drift__directory button b,
+.drift__article-list button b {
+  margin-left: auto;
+  font-size: 20px;
+  font-weight: 400;
+}
+.drift__article-list > p {
+  font-size: 12px;
+  line-height: 1.9;
+  border: 1px dashed var(--drift-line);
+  border-radius: 5px;
+  padding: 18px;
+}
+.drift__article-list button > span {
+  flex: none;
+  white-space: nowrap;
+  font:
+    520 12px 'Outfit Variable',
+    sans-serif;
+  color: var(--drift-muted);
+}
+.drift__article-list button div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.drift__profile {
+  display: flex;
+  gap: 18px;
+  align-items: start;
+  margin: 25px 0;
+}
+.drift__profile > span {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border: 1px solid var(--drift-ink);
+  background: #a6bafa;
+  border-radius: 50%;
+  font:
+    28px 'Space Grotesk',
+    sans-serif;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+.drift__profile img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.drift__profile strong {
+  font-size: 16px;
+}
+.drift__profile p {
+  font-size: 11px;
+  line-height: 1.9;
+  margin-top: 10px;
+}
+.drift__postcard {
+  position: relative;
+  border: 1px dashed var(--drift-ink);
+  padding: 20px;
+  margin: 22px 0;
+  background: #f2dfb6;
+}
+.drift__postcard span {
+  font:
+    8px 'Space Grotesk',
+    sans-serif;
+  letter-spacing: 0.08em;
+}
+.drift__postcard p {
+  font:
+    22px/1.6 'Outfit Variable',
+    sans-serif;
+}
+.drift__postcard i {
+  position: absolute;
+  right: 20px;
+  bottom: 20px;
+  font-size: 28px;
+  font-style: normal;
+}
+.drift__socials {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 25px;
+}
+.drift__socials a {
+  color: var(--drift-ink);
+  font-size: 11px;
+  border-bottom: 1px solid var(--drift-ink);
+  padding: 3px 0;
+}
+.drift__manual {
+  margin: 25px 0;
+}
+.drift__manual > div {
+  display: grid;
+  grid-template-columns: minmax(85px, 34%) 1fr;
+  gap: 16px;
+  border-top: 1px solid var(--drift-line);
+  padding: 14px 0;
+  font-size: 11px;
+}
+.drift__manual dt {
+  font-weight: 700;
+}
+.drift__manual dd {
+  margin: 0;
+  color: var(--drift-muted);
+  line-height: 1.7;
+}
+.drift__quality {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  font-size: 12px;
+  margin: 20px 0;
+}
+.drift__quality select {
+  max-width: 65%;
+  background: var(--drift-paper);
+  border: 1px solid var(--drift-ink);
+  border-radius: 5px;
+  padding: 9px;
+  font-size: 11px;
+}
+.drift__panel .drift__fine-print {
+  font-size: 10px;
+}
+
+/* Travel tickets fall into the scene; their printed content stays upright. */
+.drift__passing {
+  position: absolute;
+  z-index: 5;
+  top: 116px;
+  left: clamp(24px, 4vw, 64px);
+  width: 270px;
+  color: var(--drift-ink);
+  isolation: isolate;
+  transform-origin: 50% 12%;
+  animation: drift-ticket-drop 650ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+.drift__passing::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  transform: rotate(-4deg);
+  background: #fffbf1;
+  border: 1px solid var(--drift-line);
+  border-radius: 9px 9px 18px 18px;
+  box-shadow: 5px 7px 0 #10253730;
+}
+.drift__passing::before,
+.drift__panel--arrival::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  width: 76px;
+  height: 24px;
+  top: -12px;
+  left: 35%;
+  background: color-mix(in srgb, var(--station-color) 60%, transparent);
+  border-left: 2px dotted var(--drift-paper);
+  border-right: 2px dotted var(--drift-paper);
+  transform: rotate(7deg);
+  pointer-events: none;
+}
+.drift__passing-content {
+  padding: 22px 24px 25px;
+  position: relative;
+}
+.drift__arrival-label {
+  display: block;
+  font:
+    700 9px/1.6 'Space Grotesk',
+    sans-serif;
+  letter-spacing: 0.12em;
+  color: var(--drift-muted);
+}
+.drift__station-art {
+  display: block;
+  object-fit: contain;
+  width: 100%;
+  height: 115px;
+}
+.drift__passing small {
+  font:
+    700 10px/1.7 'Space Grotesk',
+    sans-serif;
+  letter-spacing: 0.1em;
+  color: var(--drift-muted);
+}
+.drift__passing strong {
+  display: block;
+  font-size: 18px;
+  margin: 4px 0;
+}
+.drift__passing p {
+  font-size: 12px;
+  line-height: 1.8;
+  margin: 8px 0 12px;
+}
+.drift__passing button {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid var(--drift-ink);
+  background: var(--station-color);
+  color: #21373d;
+  border-radius: 6px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.drift__parking-note {
+  display: block;
+  border-top: 1px dashed var(--drift-line);
+  margin-top: 15px;
+  padding-top: 10px;
+  font-size: 10px;
+  color: var(--drift-muted);
+  text-align: center;
+}
+.drift__modal-shade--arrival {
+  padding: 36px clamp(28px, 5vw, 80px);
+  background: linear-gradient(90deg, #10253728, #102537a3);
+  backdrop-filter: blur(3px);
+}
+.drift__panel--arrival {
+  --ticket-tilt: -2deg;
+  width: min(490px, 100%);
+  max-height: calc(100% - 22px);
+  padding: 28px 32px;
+  border-radius: 10px 10px 24px 10px;
+  isolation: isolate;
+  transform-origin: 50% 10%;
+  animation: drift-postcard-drop 700ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+.drift__panel-content {
+  position: relative;
+}
+.drift__panel-content > p {
+  font-size: 12px;
+  line-height: 1.9;
+  color: var(--drift-muted);
+}
+.drift__arrival-header {
+  position: relative;
+  border-bottom: 1px dashed var(--drift-line);
+  padding-bottom: 12px;
+}
+.drift__arrival-header .drift__station-art {
+  width: 64%;
+  height: 135px;
+}
+.drift__arrival-header .drift__arrival-label {
+  padding-right: 30px;
+}
+.drift__arrival-stamp {
+  position: absolute;
+  right: 4px;
+  top: 62px;
+  width: 92px;
+  height: 64px;
+  display: grid;
+  align-content: center;
+  text-align: center;
+  border: 2px double var(--drift-muted);
+  border-radius: 50%;
+  color: var(--drift-muted);
+  font:
+    700 11px/1.6 'Space Grotesk',
+    sans-serif;
+  transform: rotate(12deg);
+}
+.drift__panel--arrival h2 {
+  margin: 16px 0 8px;
+}
+.drift__preview {
+  margin: 20px 0;
+  padding: 14px 16px;
+  border: 1px dashed var(--drift-line);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--station-color) 10%, var(--drift-paper));
+}
+.drift__preview-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 11px;
+  margin-bottom: 12px;
+}
+.drift__preview-heading small {
+  font-size: 11px;
+  color: var(--drift-muted);
+}
+.drift__preview-window {
+  height: 96px;
+  overflow: hidden;
+  mask-image: linear-gradient(transparent, black 10%, black 85%, transparent);
+}
+.drift__preview-reel {
+  animation: drift-preview-scroll 24s linear infinite;
+}
+.drift__preview-reel > div {
+  padding-bottom: 14px;
+}
+.drift__preview-reel p {
+  display: flex;
+  gap: 12px;
+  margin: 0;
+  padding: 10px 0;
+  line-height: 1.8;
+  font-size: 13px;
+}
+.drift__preview-reel p span {
+  white-space: nowrap;
+  font:
+    700 10px/2 'Space Grotesk',
+    sans-serif;
+  color: var(--drift-muted);
+}
+.drift__preview:hover .drift__preview-reel,
+.drift__preview:focus-within .drift__preview-reel {
+  animation-play-state: paused;
+}
+@keyframes drift-ticket-drop {
+  0% {
+    transform: translateY(-90vh) rotate(-18deg);
+    opacity: 0;
+  }
+  65% {
+    transform: translateY(12px) rotate(3deg);
+    opacity: 1;
+  }
+  82% {
+    transform: translateY(-5px) rotate(-6deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes drift-postcard-drop {
+  0% {
+    transform: translateY(-110vh) rotate(-12deg);
+    opacity: 0;
+  }
+  65% {
+    transform: translateY(15px) rotate(2deg);
+    opacity: 1;
+  }
+  83% {
+    transform: translateY(-5px) rotate(-3deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes drift-preview-scroll {
+  to {
+    transform: translateY(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drift__passing,
+  .drift__panel--arrival,
+  .drift__preview-reel {
+    animation: none;
+  }
+  .drift__preview-window {
+    overflow: auto;
+    mask-image: none;
+  }
+  .drift__preview-reel > div[aria-hidden='true'] {
+    display: none;
+  }
+}
+
+/* A single compass-like analog control replaces the six driving buttons. */
+.drift__joystick {
+  position: relative;
+  width: 140px;
+  height: 140px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 2px solid var(--drift-ink);
+  background:
+    radial-gradient(
+      circle,
+      #81dbc52b 0 32%,
+      transparent 33% 56%,
+      #ffbb6926 57% 59%,
+      transparent 60%
+    ),
+    var(--drift-paper);
+  color: var(--drift-ink);
+  box-shadow:
+    0 5px 0 #21373d70,
+    inset 0 0 0 7px var(--drift-paper),
+    inset 0 0 0 8px var(--drift-line);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+}
+.drift__joystick::before {
+  content: '';
+  position: absolute;
+  inset: 23%;
+  border: 1px dashed var(--drift-muted);
+  border-radius: 50%;
+  opacity: 0.5;
+}
+.drift__joystick--active {
+  cursor: grabbing;
+  border-color: #c66248;
+}
+.drift__joystick > span:not(.drift__joystick-thumb) {
+  position: absolute;
+  font-size: 16px;
+  line-height: 1;
+  color: var(--drift-muted);
+  pointer-events: none;
+}
+.drift__joystick-north {
+  top: 10px;
+  left: calc(50% - 8px);
+}
+.drift__joystick-south {
+  bottom: 9px;
+  left: calc(50% - 8px);
+}
+.drift__joystick-west {
+  left: 10px;
+  top: calc(50% - 8px);
+}
+.drift__joystick-east {
+  right: 10px;
+  top: calc(50% - 8px);
+}
+.drift__joystick-thumb {
+  position: absolute;
+  left: 34%;
+  top: 34%;
+  width: 32%;
+  height: 32%;
+  display: grid;
+  place-items: center;
+  background: var(--drift-accent);
+  border: 2px solid var(--drift-ink);
+  border-radius: 50%;
+  box-shadow: 0 3px 0 #21373d70;
+  font-size: 28px;
+  line-height: 1;
+  pointer-events: none;
+  transition: transform 150ms ease-out;
+}
+.drift__joystick--active .drift__joystick-thumb {
+  transition: none;
+}
+.drift__joystick-help {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--drift-ink);
+  background: var(--drift-paper);
+  padding: 5px 10px;
+  border: 1px solid var(--drift-line);
+  border-radius: 20px;
+  white-space: nowrap;
+}
+
+.drift__atlas {
+  padding: 12px;
+  background: #b8e9f1;
+  border: 1px solid var(--drift-line);
+  border-radius: 12px;
+  margin: 16px 0;
+}
+.drift__atlas svg {
+  display: block;
+  width: 100%;
+}
+.drift__atlas > span {
+  display: block;
+  text-align: center;
+  font-size: 9px;
+  color: #21373d;
+  margin-top: 7px;
+}
+.drift__atlas-labels {
+  fill: #21373d;
+  font:
+    700 3px 'Space Grotesk',
+    sans-serif;
+  letter-spacing: 0.1px;
+}
+.drift__hit-toast {
+  position: absolute;
+  z-index: 6;
+  left: 50%;
+  top: 116px;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 15px 20px;
+  border: 2px solid var(--drift-ink);
+  border-radius: 12px;
+  background: var(--drift-paper);
+  color: var(--drift-ink);
+  box-shadow: 4px 5px 0 #21373d40;
+  transform: rotate(-2deg);
+  animation: drift-hit-pop 350ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+  pointer-events: none;
+}
+.drift__hit-toast > span {
+  font-size: 36px;
+  color: #c66248;
+}
+.drift__hit-toast strong {
+  display: block;
+  font-size: 13px;
+}
+.drift__hit-toast small {
+  display: block;
+  margin-top: 5px;
+  font-size: 10px;
+  color: var(--drift-muted);
+}
+.drift__hit-toast > b {
+  font:
+    700 17px 'Space Grotesk',
+    sans-serif;
+  color: #c66248;
+  transform: rotate(9deg);
+}
+@keyframes drift-hit-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.75) rotate(-8deg);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) rotate(-2deg);
+  }
+}

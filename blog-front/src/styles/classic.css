@@ -1,0 +1,176 @@
+.classic {
+  --bg-station: var(--glass-bg);
+  --line: var(--border-color);
+  --paper: var(--bg-primary);
+  color: var(--text-primary);
+  padding-bottom: 1px;
+}
+.classic .appView {
+  position: relative;
+  z-index: 1;
+}
+.classic .navRoot {
+  background: color-mix(in srgb, var(--glass-bg) 90%, var(--bg-primary));
+}
+.classic .navLogo {
+  width: 38px;
+  height: auto;
+}
+.classic .navName {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-weight: 700;
+}
+.classic .navMenuItem[aria-current] {
+  color: var(--accent);
+}
+.classic .homeCarouselViewport {
+  position: relative;
+  background: linear-gradient(135deg, #394594, #6eaab2);
+}
+.classicCover {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
+  object-position: 50% 45%;
+}
+.classic .homeSlideBg {
+  background-color: transparent;
+}
+.classic .homeSlideOverlay {
+  background:
+    linear-gradient(105deg, #081327c9, #14244781 48%, #0d295516),
+    linear-gradient(0deg, #071b3f48, transparent 58%);
+}
+.classic .homeSlideContent {
+  align-content: center;
+  min-height: clamp(240px, 34vw, 338px);
+}
+.classic .homeSlide:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: -6px;
+  border-radius: 24px;
+}
+.classic .cardRoot {
+  position: relative;
+}
+.classic .classicCardTitle button {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  padding: 0;
+}
+.classic .classicCardTitle button::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.classic .categoryItem {
+  text-align: left;
+  background: none;
+}
+.classic .homeTop,
+.classic .sidebarCard,
+.classic .cardRoot {
+  backdrop-filter: blur(20px);
+}
+.classic .homeTop,
+.classic .cardRoot,
+.classic .sidebarCard,
+.classicPages .journalMain,
+.classicPages .loginDesk {
+  background: color-mix(in srgb, var(--bg-primary) 54%, var(--glass-bg));
+}
+.classicPages .journalMain,
+.classicPages .loginDesk {
+  border: 1px solid var(--border-color);
+  border-radius: 26px;
+  box-shadow: 0 24px 54px var(--shadow-color);
+  backdrop-filter: blur(22px);
+  padding: clamp(22px, 4.3vw, 64px);
+  overflow-wrap: anywhere;
+}
+.classicPages .journalMain {
+  width: min(1160px, calc(100% - 32px));
+  margin: 28px auto 74px;
+}
+.classicPages .islandHeader {
+  display: block;
+  min-height: 0;
+  padding: 0 0 22px;
+}
+.classicPages .islandHeader h1 {
+  font-size: clamp(28px, 3vw, 46px);
+  margin-top: 0;
+}
+.classicPages .islandFigure,
+.classicPages .islandKicker,
+.classicPages .articleSide .drift__station-art,
+.classicPages .loginIsland {
+  display: none;
+}
+.classicPages .journalStory {
+  padding: 26px 0;
+}
+.classicPages .journalCopy h2 {
+  font-size: clamp(20px, 1.8vw, 28px);
+}
+.classicPages .loginPageStage {
+  display: block;
+  justify-self: center;
+  align-self: center;
+  max-width: 550px;
+  width: 100%;
+}
+.classicPages .loginHome {
+  background: var(--bg-primary);
+}
+.classicPages .articleReading {
+  top: 0;
+}
+.classic .appView:has(.articlePageRoot) {
+  animation: none;
+}
+@media (max-width: 550px) {
+  .classic .navLogo {
+    width: 29px;
+    height: auto;
+  }
+  .classic .navRoot {
+    gap: 5px;
+    padding-inline: 12px;
+  }
+  .classic .navBrand {
+    gap: 6px;
+  }
+  .classic .navName {
+    font-size: 15px;
+  }
+  .classic .homeCarousel {
+    padding: 12px;
+  }
+  .classic .homeSlideTitle {
+    font-size: 22px;
+  }
+  .classic .homeSlideContent {
+    padding: 20px 18px 60px;
+  }
+  .classicPages .journalMain {
+    width: calc(100% - 20px);
+    padding: 22px 16px;
+  }
+}
+@media (max-width: 410px) {
+  .classic .navName {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .classic .appView {
+    animation: none;
+  }
+}

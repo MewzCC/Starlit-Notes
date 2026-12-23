@@ -1,0 +1,162 @@
+.journalStory {
+  position: relative;
+  border-block-start: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  gap: clamp(18px, 3vw, 46px);
+  padding: clamp(22px, 3vw, 38px) 0;
+  transition: border-color 0.24s;
+}
+.journalStory:last-child {
+  border-block-end: 1px solid var(--line);
+}
+.journalStamp {
+  display: grid;
+  align-self: flex-start;
+  gap: 6px;
+  color: var(--text-secondary);
+  min-width: 105px;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.journalStamp span {
+  color: var(--accent);
+  font-size: 14px;
+  letter-spacing: 0.04em;
+}
+.journalStory > img {
+  width: 20%;
+  aspect-ratio: 1.64;
+  max-height: 144px;
+  object-fit: cover;
+  border-radius: 14px;
+}
+.journalCopy {
+  flex: 1;
+  min-width: 0;
+}
+.journalCopy h2 {
+  margin: 0;
+  font-size: clamp(21px, 2.05vw, 30px);
+  line-height: 1.4;
+  letter-spacing: -0.03em;
+}
+.journalCopy button {
+  display: block;
+  font: inherit;
+  text-align: left;
+  letter-spacing: inherit;
+  color: inherit;
+  padding: 0;
+  background: none;
+  border: 0;
+  transition: color 0.25s;
+}
+.journalCopy button::after {
+  position: absolute;
+  content: '';
+  inset: 0;
+}
+.journalCopy p {
+  color: var(--text-secondary);
+  font-size: 15px;
+  margin: 11px 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  line-height: 1.85;
+}
+.journalStats,
+.journalStats > span {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.journalStats {
+  gap: 4px 17px;
+  margin-top: 14px;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+.journalStats .journalTag {
+  font-size: 13px;
+  color: var(--accent);
+}
+.journalGo {
+  display: grid;
+  place-items: center;
+  color: var(--accent);
+  border-radius: 50%;
+  width: 46px;
+  aspect-ratio: 1;
+  border: 1px solid var(--line);
+  transform: rotate(-40deg);
+  font-size: 19px;
+  transition:
+    transform 0.25s,
+    color 0.25s,
+    background 0.25s;
+  pointer-events: none;
+}
+.journalStory:is(:hover, :focus-within) {
+  border-color: var(--accent);
+}
+.journalStory:is(:hover, :focus-within) button {
+  color: var(--accent);
+}
+.journalStory:is(:hover, :focus-within) .journalGo {
+  transform: rotate(0);
+  background: var(--accent);
+  color: var(--paper);
+}
+@media (max-width: 780px) {
+  .journalStory {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 12px;
+  }
+  .journalStamp {
+    display: flex;
+    gap: 18px;
+    font-size: 13px;
+    align-items: center;
+  }
+  .journalStamp span {
+    font-size: 12px;
+  }
+  .journalGo {
+    width: 28px;
+    font-size: 16px;
+    grid-column: 2;
+    grid-row: 1;
+    border: 0;
+  }
+  .journalCopy {
+    grid-column: 1/-1;
+  }
+  .journalCopy h2 {
+    font-size: clamp(19px, 4vw, 23px);
+  }
+  .journalCopy p {
+    font-size: 14px;
+    margin: 7px 0;
+  }
+  .journalStats {
+    gap: 3px 12px;
+    font-size: 13px;
+    margin-top: 10px;
+  }
+  .journalStory > img {
+    grid-column: 1/-1;
+    width: 100%;
+    aspect-ratio: 2.2;
+    max-height: 240px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .journalGo {
+    transition: none;
+  }
+}
