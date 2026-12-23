@@ -1,6 +1,9 @@
 services:
   blog:
-    image: ghcr.io/mewzcc/starlit-notes:latest
+    image: starlit-notes:local
+    build:
+      context: .
+      dockerfile: Dockerfile
     container_name: starlit-notes
     restart: unless-stopped
     env_file:

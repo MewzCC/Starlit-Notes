@@ -104,14 +104,19 @@ Go 集成测试需要单独的 MySQL 测试实例。设置 `BLOG_TEST_MYSQL_DSN`
 
 [Dockerfile](Dockerfile) 构建单镜像：Nginx 托管前端静态文件，并把 `/api/` 和 `/uploads/` 反向代理到同容器内的 Go 服务。MySQL 和 Redis 使用外部实例，上传文件挂载在部署目录的 `./uploads`。
 
-推送到 `main` 后，[CI](.github/workflows/ci.yml) 在前后端测试通过后构建并推送 `ghcr.io/mewzcc/starlit-notes:latest`，再通过 SSH 登录服务器执行 `docker compose pull` 与 `docker compose up -d`。
+推送到 `main` 后，[CI](.github/workflows/ci.yml) 在前后端测试通过后构建镜像，并用临时 MySQL 和随机端口启动容器做隔离验证（检查健康状态、`/api/site/settings`、首页和上传代理）。镜像不推送到镜像仓库，也不需要任何 Secrets。
 
-服务器部署目录（建议 `/opt/starlit-notes`）需要两个文件：
+服务器上保存仓库源码即可部署：
 
-- [docker-compose.yml](docker-compose.yml)
-- `.env`：参考 [deploy/.env.example](deploy/.env.example)，填写数据库、Redis、`JWT_SECRET` 和 `HTTP_PORT`
+```sh
+git clone https://github.com/MewzCC/Starlit-Notes.git /opt/starlit-notes
+cd /opt/starlit-notes
+cp deploy/.env.example .env
+# 编辑 .env：数据库、Redis、JWT_SECRET、HTTP_PORT
+docker compose up -d --build
+```
 
-在 GitHub 仓库 Secrets 中配置 `DEPLOY_HOST`、`DEPLOY_USER`、`DEPLOY_SSH_KEY`、`DEPLOY_PATH`，可选 `DEPLOY_PORT`（默认 22）。缺少前四项时会跳过部署步骤。
+更新时执行 `deploy/update.sh`（`git pull --ff-only` 后本地重新构建镜像并重启容器），可交给服务器 agent 或 cron 定时执行。MySQL 和 Redis 使用外部实例，上传文件挂载在仓库目录的 `./uploads`。
 
 ## 许可
 

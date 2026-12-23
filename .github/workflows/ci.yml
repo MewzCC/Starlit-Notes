@@ -59,81 +59,56 @@ jobs:
   docker:
     needs: [frontend, backend]
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      packages: write
+    timeout-minutes: 20
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: ci-only
+          MYSQL_ROOT_HOST: '%'
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -pci-only"
+          --health-interval=5s --health-timeout=5s --health-retries=20
     steps:
       - uses: actions/checkout@v4
-      - name: Resolve image name
-        run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
-      - uses: docker/setup-buildx-action@v3
-      - name: Log in to GHCR
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-        uses: docker/login-action@v3
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Build and push image
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          platforms: linux/amd64
-          push: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
-          tags: |
-            ${{ env.IMAGE }}:latest
-            ${{ env.IMAGE }}:${{ github.sha }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-
-  deploy:
-    needs: docker
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      packages: read
-    env:
-      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
-      DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
-      DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
-      DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
-      DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
-      GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      GHCR_USER: ${{ github.actor }}
-    steps:
-      - name: Check deploy configuration
-        id: check
+      - name: Build image
+        run: docker build -t starlit-notes:ci .
+      - name: Verify image in isolation
         run: |
-          if [ -z "$DEPLOY_HOST" ] || [ -z "$DEPLOY_USER" ] || [ -z "$DEPLOY_SSH_KEY" ] || [ -z "$DEPLOY_PATH" ]; then
-            echo "::warning::缺少 DEPLOY_HOST/DEPLOY_USER/DEPLOY_SSH_KEY/DEPLOY_PATH，跳过服务器部署"
-            echo "enabled=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "enabled=true" >> "$GITHUB_OUTPUT"
-          fi
-      - name: Pull new image and restart container
-        if: steps.check.outputs.enabled == 'true'
-        uses: appleboy/ssh-action@v1
-        with:
-          host: ${{ env.DEPLOY_HOST }}
-          username: ${{ env.DEPLOY_USER }}
-          key: ${{ env.DEPLOY_SSH_KEY }}
-          port: ${{ env.DEPLOY_PORT || 22 }}
-          envs: GHCR_TOKEN,GHCR_USER
-          script: |
-            set -e
-            cd "${{ env.DEPLOY_PATH }}"
-            echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
-            trap 'docker logout ghcr.io >/dev/null 2>&1 || true' EXIT
-            docker compose pull
-            docker compose up -d --remove-orphans
-            docker image prune -f >/dev/null || true
-            for i in $(seq 1 20); do
-              status=$(docker inspect -f '{{.State.Health.Status}}' starlit-notes 2>/dev/null || true)
-              if [ "$status" = "healthy" ]; then
-                exit 0
-              fi
-              sleep 3
-            done
-            docker compose logs --tail=60
+          set -eu
+          docker run --rm -i --add-host host.docker.internal:host-gateway mysql:8.4 mysql -hhost.docker.internal -uroot -pci-only -e 'CREATE DATABASE blog_ci CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci'
+          docker run --rm -i --add-host host.docker.internal:host-gateway mysql:8.4 mysql -hhost.docker.internal -uroot -pci-only blog_ci < blog-go/migrations/001_schema.sql
+          docker run -d --name blog-ci \
+            --add-host host.docker.internal:host-gateway \
+            -p 127.0.0.1:18080:80 \
+            -e MYSQL_URL=mysql://host.docker.internal:3306/blog_ci \
+            -e MYSQL_USERNAME=root \
+            -e MYSQL_PASSWORD=ci-only \
+            -e JWT_SECRET="$(openssl rand -base64 48)" \
+            -e MAIL_DEV_MOCK_ENABLED=true \
+            starlit-notes:ci
+          status=starting
+          for i in $(seq 1 30); do
+            status=$(docker inspect -f '{{.State.Health.Status}}' blog-ci 2>/dev/null || true)
+            if [ "$status" = healthy ]; then
+              break
+            fi
+            sleep 2
+          done
+          if [ "$status" != healthy ]; then
+            docker logs blog-ci
             exit 1
+          fi
+          curl -fsS http://127.0.0.1:18080/api/site/settings | grep -q '"code":200'
+          [ "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:18080/)" = 200 ]
+          [ "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:18080/uploads/missing.mp4)" = 404 ]
+          [ "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:18080/api/admin/settings)" = 403 ]
+          echo "image verification passed"
+      - name: Show container logs
+        if: failure()
+        run: docker logs blog-ci || true
+      - name: Remove test container
+        if: always()
+        run: docker rm -f blog-ci || true
