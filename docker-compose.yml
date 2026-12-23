@@ -1,0 +1,18 @@
+services:
+  blog:
+    image: ghcr.io/mewzcc/starlit-notes:latest
+    container_name: starlit-notes
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      SERVER_HOST: 127.0.0.1
+      SERVER_PORT: "8080"
+      UPLOAD_DIR: /data/uploads
+    ports:
+      - "${HTTP_PORT:-80}:80"
+    volumes:
+      - ./uploads:/data/uploads
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    stop_grace_period: 25s

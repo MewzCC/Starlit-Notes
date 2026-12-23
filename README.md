@@ -100,6 +100,19 @@ npm run dev
 
 Go 集成测试需要单独的 MySQL 测试实例。设置 `BLOG_TEST_MYSQL_DSN` 后运行 `go test -count=1 ./...`，测试会临时建库并在结束时删除该库。详见 [集成测试说明](blog-go/README.md#验证)。
 
+## Docker 部署
+
+[Dockerfile](Dockerfile) 构建单镜像：Nginx 托管前端静态文件，并把 `/api/` 和 `/uploads/` 反向代理到同容器内的 Go 服务。MySQL 和 Redis 使用外部实例，上传文件挂载在部署目录的 `./uploads`。
+
+推送到 `main` 后，[CI](.github/workflows/ci.yml) 在前后端测试通过后构建并推送 `ghcr.io/mewzcc/starlit-notes:latest`，再通过 SSH 登录服务器执行 `docker compose pull` 与 `docker compose up -d`。
+
+服务器部署目录（建议 `/opt/starlit-notes`）需要两个文件：
+
+- [docker-compose.yml](docker-compose.yml)
+- `.env`：参考 [deploy/.env.example](deploy/.env.example)，填写数据库、Redis、`JWT_SECRET` 和 `HTTP_PORT`
+
+在 GitHub 仓库 Secrets 中配置 `DEPLOY_HOST`、`DEPLOY_USER`、`DEPLOY_SSH_KEY`、`DEPLOY_PATH`，可选 `DEPLOY_PORT`（默认 22）。缺少前四项时会跳过部署步骤。
+
 ## 许可
 
 本项目的原创代码按 [MIT License](LICENSE) 开源。第三方库和媒体素材保留各自的版权与许可。随附的许可文件见 [Three.js](blog-front/public/licenses/three-MIT.txt) 和 [Rapier](blog-front/public/licenses/rapier-Apache-2.0.txt)。

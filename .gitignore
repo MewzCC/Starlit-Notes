@@ -18,6 +18,7 @@ uploads
 .env.*
 !blog-front/.env.example
 !blog-go/.env.example
+!deploy/.env.example
 /blog-go/bin/
 /blog-go/server
 /blog-go/server.exe
