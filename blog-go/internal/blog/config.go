@@ -26,9 +26,9 @@ type Config struct {
 }
 
 func mysqlDSN(raw, username, password string) (string, error) {
-	u, err := url.Parse(strings.TrimPrefix(raw, "jdbc:"))
+	u, err := url.Parse(raw)
 	if err != nil || u.Scheme != "mysql" || u.Hostname() == "" || len(u.Path) < 2 || strings.Contains(u.Path[1:], "/") {
-		return "", errors.New("invalid MYSQL_URL, expected jdbc:mysql://host:port/database")
+		return "", errors.New("invalid MYSQL_URL, expected mysql://host:port/database")
 	}
 	port := u.Port()
 	if port == "" {
@@ -44,24 +44,19 @@ func mysqlDSN(raw, username, password string) (string, error) {
 	d.Loc = time.UTC
 	d.Timeout = 5 * time.Second
 	d.Params = map[string]string{"charset": "utf8mb4"}
-	switch strings.ToUpper(u.Query().Get("sslMode")) {
-	case "DISABLED":
-	case "", "PREFERRED":
-		if !strings.EqualFold(u.Query().Get("useSSL"), "false") {
-			d.TLSConfig = "preferred"
-		}
-	case "REQUIRED", "VERIFY_CA", "VERIFY_IDENTITY":
+	switch strings.ToLower(u.Query().Get("tls")) {
+	case "", "false":
+	case "preferred":
+		d.TLSConfig = "preferred"
+	case "true", "required":
 		d.TLSConfig = "true"
 	default:
-		return "", errors.New("unsupported MYSQL_URL sslMode")
-	}
-	if strings.EqualFold(u.Query().Get("useSSL"), "true") {
-		d.TLSConfig = "true"
+		return "", errors.New("unsupported MYSQL_URL tls")
 	}
 	return d.FormatDSN(), nil
 }
 
-// Match the old service's literal KEY=value format, including dollar signs in passwords.
+// Parse KEY=value lines literally, including dollar signs in passwords.
 func readEnv(path string) (map[string]string, error) {
 	raw, err := os.ReadFile(path)
 	if err != nil {

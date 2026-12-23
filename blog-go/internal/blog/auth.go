@@ -20,7 +20,7 @@ import (
 
 func now() time.Time { return time.Now().UTC().Truncate(time.Microsecond) }
 
-// JJWT chooses the HMAC algorithm from the length of the decoded key.
+// Choose the HMAC algorithm from the length of the decoded key.
 func signingMethod(key []byte) *jwt.SigningMethodHMAC {
 	switch {
 	case len(key) >= 64:

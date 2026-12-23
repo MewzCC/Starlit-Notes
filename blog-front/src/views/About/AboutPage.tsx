@@ -20,7 +20,7 @@ const stack = [
   'TypeScript',
   'Three.js',
   'Blender',
-  'Spring Boot',
+  'Gin',
   'Redis',
   'MySQL',
   'Docker',

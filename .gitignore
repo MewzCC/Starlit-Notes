@@ -12,14 +12,11 @@ dist
 dist-ssr
 *.local
 uploads
-blog-java/target
-blog-java/uploads
 .trae
 .vite
 .env
 .env.*
 !blog-front/.env.example
-!blog-java/.env.example
 !blog-go/.env.example
 /blog-go/bin/
 /blog-go/server

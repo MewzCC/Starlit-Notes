@@ -140,7 +140,7 @@ func (r *request) readArticle(id string, increase bool) (any, error) {
 		result = list[0]
 		result["content"] = a.Content
 		result["favorites"] = a.Favorites
-		// The Java DTO and the TypeScript interface spell these booleans differently.
+		// The API returns both spellings of these booleans.
 		result["liked"], result["isLiked"] = liked, liked
 		result["favorited"], result["isFavorited"] = favorited, favorited
 		return nil

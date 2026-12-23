@@ -14,7 +14,7 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 )
 
-func TestLegacyConfiguration(t *testing.T) {
+func TestEnvConfiguration(t *testing.T) {
 	path := filepath.Join(t.TempDir(), ".env")
 	const input = "\ufeff# comment\r\nMYSQL_PASSWORD='p$word #123=abc'\r\nUPLOAD_DIR=D:\\images\\uploads\r\n"
 	if err := os.WriteFile(path, []byte(input), 0600); err != nil {
@@ -24,20 +24,25 @@ func TestLegacyConfiguration(t *testing.T) {
 	if err != nil || v["MYSQL_PASSWORD"] != "p$word #123=abc" || v["UPLOAD_DIR"] != `D:\images\uploads` {
 		t.Fatal(v, err)
 	}
-	s, err := mysqlDSN("jdbc:mysql://127.0.0.1:3306/blog_java?useSSL=false&serverTimezone=UTC&characterEncoding=utf8&allowPublicKeyRetrieval=true", "demo", v["MYSQL_PASSWORD"])
+	s, err := mysqlDSN("mysql://127.0.0.1:3306/blog", "demo", v["MYSQL_PASSWORD"])
 	if err != nil {
 		t.Fatal(err)
 	}
 	d, err := driver.ParseDSN(s)
-	if err != nil || d.Addr != "127.0.0.1:3306" || d.DBName != "blog_java" || !d.ParseTime || d.Passwd != v["MYSQL_PASSWORD"] || d.TLSConfig != "" {
-		t.Fatal("JDBC conversion failed", err)
+	if err != nil || d.Addr != "127.0.0.1:3306" || d.DBName != "blog" || !d.ParseTime || d.Passwd != v["MYSQL_PASSWORD"] || d.TLSConfig != "" {
+		t.Fatal("DSN conversion failed", err)
 	}
-	if _, err := mysqlDSN("jdbc:mysql://127.0.0.1", "user", ""); err == nil {
+	if s, err := mysqlDSN("mysql://db.example.test/blog?tls=true", "demo", "secret"); err != nil {
+		t.Fatal(err)
+	} else if d, err := driver.ParseDSN(s); err != nil || d.Addr != "db.example.test:3306" || d.TLSConfig != "true" {
+		t.Fatal("TLS option failed", err)
+	}
+	if _, err := mysqlDSN("mysql://127.0.0.1", "user", ""); err == nil {
 		t.Fatal("missing DB accepted")
 	}
 }
 
-func TestJavaTokenFormats(t *testing.T) {
+func TestTokenFormats(t *testing.T) {
 	for n, m := range map[int]*jwt.SigningMethodHMAC{32: jwt.SigningMethodHS256, 48: jwt.SigningMethodHS384, 64: jwt.SigningMethodHS512} {
 		key := bytes.Repeat([]byte("k"), n)
 		r := request{App: &App{cfg: Config{Secret: key}}}
@@ -95,7 +100,7 @@ func TestRedisDatabase(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Setenv("BLOG_ENV_FILE", path)
-	t.Setenv("MYSQL_URL", "jdbc:mysql://localhost/blog_java")
+	t.Setenv("MYSQL_URL", "mysql://localhost/blog")
 	t.Setenv("JWT_SECRET", strings.Repeat("A", 64))
 	t.Setenv("JWT_EXPIRATION_HOURS", "72")
 	for input, expected := range map[string]int{"": 0, "15": 15, "-1": -1, "unknown": -1} {

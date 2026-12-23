@@ -46,13 +46,13 @@ npm run demo -- --host 127.0.0.1 --port 4173
 
 ### 1. 准备数据库
 
-**已有数据库请跳过建表。** 先备份数据库和上传目录，按 [Go 迁移指南](blog-go/README.md) 复用原来的 JWT 密钥、时区、上传路径和 Redis 配置。旧版 Java 示例 SQL 包含清表操作。
+**已有数据库请跳过建表。** 先备份数据库和上传目录，按 [Go 服务说明](blog-go/README.md) 复用原来的 JWT 密钥、时区、上传路径和 Redis 配置。
 
 新安装时，在仓库根目录打开 MySQL 客户端，执行以下语句创建空库。建表脚本不导入示例文章。
 
 ```sql
-CREATE DATABASE blog_java CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-USE blog_java;
+CREATE DATABASE blog CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE blog;
 SOURCE blog-go/migrations/001_schema.sql;
 ```
 
@@ -97,7 +97,6 @@ npm run dev
 | [blog-front](blog-front/README.md) | 两套阅读界面、登录与管理后台 | `npm test`、`npm run build`、`npm run lint` |
 | [blog-front/art](blog-front/art/README.md) | Blender 原稿、模型与动画制作说明 | 在 `blog-front` 运行 `npm run verify:island` |
 | [blog-go](blog-go/README.md) | 当前 API 服务、数据库结构与迁移说明 | `go test ./...`、`go vet ./...` |
-| [blog-java](blog-java) | 旧版服务，供迁移和回滚参考 | `mvn test` |
 
 Go 集成测试需要单独的 MySQL 测试实例。设置 `BLOG_TEST_MYSQL_DSN` 后运行 `go test -count=1 ./...`，测试会临时建库并在结束时删除该库。详见 [集成测试说明](blog-go/README.md#验证)。
 
