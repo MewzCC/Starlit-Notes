@@ -37,7 +37,21 @@ export default function UserPage({ onNavigate, tab = 'profile' }: UserPageProps)
     theme,
     setTheme,
   } = useSettingsStore()
-  const user = useUserStore((s) => s.userInfo)
+  const account = useUserStore((s) => s.userInfo)
+  const user =
+    account ??
+    (import.meta.env.DEV &&
+    import.meta.env.MODE === 'demo' &&
+    presentation === 'classic' &&
+    (tab === 'history' || tab === 'favorites')
+      ? {
+          id: 'passenger',
+          name: '小岛访客',
+          avatar: '/starlit-96.png',
+          roles: [] as string[],
+          bio: '',
+        }
+      : null)
   const { owner, entries } = useReadingStore()
   const reading =
     owner === user?.id ? entries.filter((entry) => tab === 'history' || entry.isFavorited) : []

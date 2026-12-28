@@ -30,9 +30,12 @@ import { routeToUrl } from '../../utils/routing'
 import { useReadingStore } from '../../stores/readingStore'
 import { useUserStore } from '../../stores/userStore'
 import './article-page.css'
+import NoteReader from './NoteReader'
 
 export type ArticlePageProps = {
   id: string
+  note?: boolean
+  onReaction?: (value: Pick<ArticleDetail, 'likes' | 'isLiked'>) => void
   onBack?: () => void
   onNavigate: (route: Route) => void
 }
@@ -59,7 +62,13 @@ function commentCount(comments: Comment[]): number {
   return comments.reduce((total, comment) => total + 1 + commentCount(comment.replies ?? []), 0)
 }
 
-export default function ArticlePage({ id, onNavigate, onBack }: ArticlePageProps) {
+export default function ArticlePage({
+  id,
+  onNavigate,
+  onBack,
+  note,
+  onReaction,
+}: ArticlePageProps) {
   const [loading, setLoading] = useState(true)
   const [article, setArticle] = useState<ArticleDetail | null>(null)
   const [comments, setComments] = useState<Comment[]>([])
@@ -121,16 +130,25 @@ export default function ArticlePage({ id, onNavigate, onBack }: ArticlePageProps
     const content = body.current
     if (!hasArticle || !content) return
     setHeadings(Array.from(content.querySelectorAll('h2')))
-    const reader = content.closest<HTMLElement>('.islandBook__scroll')
+    const reader = content.closest<HTMLElement>('.islandBook__scroll,.noteScroll')
     const scrollTarget = reader ?? window
+    // Measure the note in layout pixels, independent of the opening scale animation.
+    const noteEnd = () => content.offsetTop + content.offsetHeight - (reader?.clientHeight ?? 0)
+    if (note && reader) {
+      const saved = useReadingStore.getState().entries.find((e) => e.id === id)?.progress
+      if (saved && saved < 100) reader.scrollTop = (Math.max(0, noteEnd()) * saved) / 100
+    }
     const update = () => {
       if (!progress.current) return
       const y = reader?.scrollTop ?? window.scrollY
       const end =
-        content.getBoundingClientRect().bottom +
-        y -
-        (reader?.getBoundingClientRect().bottom ?? window.innerHeight)
+        note && reader
+          ? noteEnd()
+          : content.getBoundingClientRect().bottom +
+            y -
+            (reader?.getBoundingClientRect().bottom ?? window.innerHeight)
       const fraction = end > 0 ? Math.min(1, Math.max(0, y / end)) : 1
+      if (note) useReadingStore.getState().updateProgress(id, Math.round(fraction * 100))
       progress.current.style.transform = 'scaleX(' + fraction + ')'
     }
     update()
@@ -143,12 +161,13 @@ export default function ArticlePage({ id, onNavigate, onBack }: ArticlePageProps
       window.removeEventListener('resize', update)
       observer.disconnect()
     }
-  }, [hasArticle])
+  }, [hasArticle, id, note])
 
   const handleLike = async () => {
     const { data } = await likeArticle(id)
     if (data.code !== 200) return message.error(data.message || '点赞失败')
     const { likes, isLiked } = data.data
+    onReaction?.({ likes, isLiked })
     setArticle((prev) => prev && { ...prev, likes, isLiked })
   }
 
@@ -243,6 +262,48 @@ export default function ArticlePage({ id, onNavigate, onBack }: ArticlePageProps
       {heading.textContent}
     </button>
   ))
+  const markdown = (
+    <div ref={body} className="articleContent journalMarkdown">
+      <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeHighlight]}>
+        {withoutDuplicateTitle(article)}
+      </ReactMarkdown>
+    </div>
+  )
+  const discussion = (
+    <>
+      {' '}
+      {commentError && (
+        <div className="journalStatus" role="alert">
+          <p>暂时无法加载评论</p>
+          <button className="journalChip" onClick={() => refreshComments()}>
+            重新加载
+          </button>
+        </div>
+      )}
+      <CommentSection
+        comments={comments}
+        onAddComment={handleAddComment}
+        onLikeComment={handleLikeComment}
+        onDeleteComment={handleDeleteComment}
+        onReportComment={handleReportComment}
+      />
+    </>
+  )
+  if (note)
+    return (
+      <NoteReader
+        article={article}
+        onNavigate={onNavigate}
+        onLike={handleLike}
+        onFavorite={handleFavorite}
+        onShare={handleShare}
+        count={commentError ? article.comments : commentCount(comments)}
+        progress={progress}
+        discussion={discussion}
+      >
+        {markdown}
+      </NoteReader>
+    )
   return (
     <main className="journalMain articlePageRoot">
       <div ref={progress} className="articleReading" aria-hidden="true" />
@@ -291,11 +352,7 @@ export default function ArticlePage({ id, onNavigate, onBack }: ArticlePageProps
             <nav aria-label="本篇目录">{outline}</nav>
           </details>
         )}
-        <div ref={body} className="articleContent journalMarkdown">
-          <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeHighlight]}>
-            {withoutDuplicateTitle(article)}
-          </ReactMarkdown>
-        </div>
+        {markdown}
         <ArticleActions
           article={article}
           onLike={handleLike}
@@ -303,21 +360,7 @@ export default function ArticlePage({ id, onNavigate, onBack }: ArticlePageProps
           onShare={handleShare}
         />
         {onBack && <JournalResources article={article} onNavigate={onNavigate} />}
-        {commentError && (
-          <div className="journalStatus" role="alert">
-            <p>暂时无法加载评论</p>
-            <button className="journalChip" onClick={() => refreshComments()}>
-              重新加载
-            </button>
-          </div>
-        )}
-        <CommentSection
-          comments={comments}
-          onAddComment={handleAddComment}
-          onLikeComment={handleLikeComment}
-          onDeleteComment={handleDeleteComment}
-          onReportComment={handleReportComment}
-        />
+        {discussion}
       </article>
       <aside className="articleSide">
         <StationArt id="notes" />

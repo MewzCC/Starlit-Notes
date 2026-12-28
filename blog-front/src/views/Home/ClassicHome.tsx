@@ -1,151 +1,195 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { Modal } from 'antd'
+import {
+  CloseOutlined,
+  LeftOutlined,
+  RightOutlined,
+  HeartOutlined,
+  HeartFilled,
+} from '@ant-design/icons'
+import { getAllCategories } from '../../api/meta'
+import { likeArticle } from '../../api/article'
+import type { Category, ArticleSummary } from '../../types/api'
 import type { Route } from '../../types/route'
-import ArticleCard from './ClassicCard'
-import './home-page.css'
+import { noteCover } from '../../utils/noteCover'
 import { useArticles } from '../../components/Article/useArticles'
 import { ArticleListStatus } from '../../components/Article/ArticleList'
-import HomeSidebar from './HomeSidebar'
-import coverVideo from '../../assets/videos/bg_main.mp4'
+import './home-page.css'
 
-export default function ClassicHome({ onNavigate }: { onNavigate: (next: Route) => void }) {
-  const results = useArticles({}, 20)
-  const { articles } = results
-  const [paused, setPaused] = useState(false)
-  const swipe = useRef<number | null>(null)
-  const swiped = useRef(false)
-  const [slide, setSlide] = useState(0)
-  const topArticles = articles.slice(0, 4)
-  const listArticles = articles.length > 4 ? articles.slice(4) : articles
-  const count = topArticles.length
+const ArticlePage = lazy(() => import('../Article/ArticlePage'))
+type Props = { onNavigate: (route: Route) => void; id?: string; onClose: () => void }
+type Reaction = { likes: number; isLiked: boolean }
 
+export default function ClassicHome(props: Props) {
+  const [categories, setCategories] = useState<Category[]>([])
+  const [category, setCategory] = useState('')
   useEffect(() => {
-    if (count < 2 || paused || matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    const id = window.setInterval(() => {
-      if (!document.hidden) setSlide((s) => (s + 1) % count)
-    }, 5200)
-    return () => window.clearInterval(id)
-  }, [count, paused])
-
+    let live = true
+    void getAllCategories()
+      .then(({ data }) => {
+        if (live && data.code === 200) setCategories(data.data)
+      })
+      .catch(() => {})
+    return () => {
+      live = false
+    }
+  }, [])
   return (
-    <div className="homeRoot">
-      <main className="homeMain">
-        {topArticles.length > 0 && (
-          <section className="homeTop" aria-label="置顶文章">
-            <div className="homeTopHead">
-              <h1 className="homeH1">博客首页</h1>
-            </div>
+    <main className="noteHome">
+      <nav aria-label="文章分类" className="noteFilters">
+        {[{ id: '', name: '全部' }, ...categories].map((c) => (
+          <button
+            key={c.id}
+            aria-pressed={category === c.id}
+            onClick={() => {
+              setCategory(c.id)
+              window.scrollTo(0, 0)
+            }}
+          >
+            {c.name}
+          </button>
+        ))}
+      </nav>
+      <Feed key={category} {...props} category={category} />
+    </main>
+  )
+}
 
-            <div
-              className="homeCarousel"
-              role="region"
-              aria-roledescription="carousel"
-              aria-label="置顶文章轮播"
-              onMouseEnter={() => setPaused(true)}
-              onMouseLeave={() => setPaused(false)}
-              onFocus={() => setPaused(true)}
-              onBlur={() => setPaused(false)}
-              onTouchStart={(e) => {
-                swipe.current = e.touches[0].clientX
-                swiped.current = false
-              }}
-              onTouchEnd={(e) => {
-                if (swipe.current === null) return
-                const dx = swipe.current - e.changedTouches[0].clientX
-                swipe.current = null
-                if (Math.abs(dx) > 45) {
-                  swiped.current = true
-                  setSlide((s) => (s + Math.sign(dx) + count) % count)
-                }
-              }}
-            >
-              <div className="homeCarouselViewport">
-                {topArticles.some((a) => !a.cover) && (
-                  <video
-                    className="classicCover"
-                    src={coverVideo}
-                    aria-hidden="true"
-                    muted
-                    loop
-                    playsInline
-                    autoPlay={!matchMedia('(prefers-reduced-motion: reduce)').matches}
-                  />
-                )}
-                <div
-                  className="homeCarouselTrack"
-                  style={{ transform: `translate3d(-${slide * 100}%, 0, 0)` }}
-                >
-                  {topArticles.map((x, i) => (
-                    <article
-                      key={x.id}
-                      className="homeSlide"
-                      aria-roledescription="slide"
-                      aria-label={x.title}
-                      aria-hidden={i === slide ? 'false' : 'true'}
-                      onClick={() => {
-                        if (!swiped.current) onNavigate({ name: 'article', params: { id: x.id } })
-                        swiped.current = false
-                      }}
-                      onMouseDown={() => {
-                        swiped.current = false
-                      }}
-                      tabIndex={i === slide ? 0 : -1}
-                      role="button"
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault()
-                          onNavigate({ name: 'article', params: { id: x.id } })
-                        }
-                      }}
-                    >
-                      <div
-                        className="homeSlideBg"
-                        aria-hidden="true"
-                        style={{ backgroundImage: x.cover ? `url(${x.cover})` : undefined }}
+function Feed({ category, id, onNavigate, onClose }: Props & { category: string }) {
+  const results = useArticles({ category: category || undefined }, 20)
+  const { articles } = results
+  const [reactions, setReactions] = useState<Record<string, Reaction>>({})
+  const [busy, setBusy] = useState('')
+  const grid = useRef<HTMLDivElement>(null)
+  const [columns, setColumns] = useState(4)
+  useEffect(() => {
+    const observer = new ResizeObserver(([entry]) => {
+      const width = entry.contentRect.width
+      setColumns(width < 620 ? 2 : width < 920 ? 3 : width < 1440 ? 4 : 5)
+    })
+    observer.observe(grid.current!)
+    return () => observer.disconnect()
+  }, [])
+  const open = (id: string) => onNavigate({ name: 'article', params: { id } })
+  const update = (key: string, r: Reaction) =>
+    setReactions((prev) => ({ ...prev, [key]: { likes: r.likes, isLiked: r.isLiked } }))
+  const like = async (key: string) => {
+    if (busy) return
+    setBusy(key)
+    try {
+      const { data } = await likeArticle(key)
+      if (data.code === 200) update(key, data.data)
+    } catch {
+      /* request interceptor */
+    } finally {
+      setBusy('')
+    }
+  }
+  const at = articles.findIndex((a) => a.id === id)
+  const prev = articles[at - 1]
+  const next = at >= 0 ? articles[at + 1] : undefined
+  useEffect(() => {
+    if (
+      id &&
+      at === articles.length - 1 &&
+      at >= 0 &&
+      articles.length < results.total &&
+      !results.pending &&
+      !results.failed
+    )
+      results.next()
+  }, [id, at, articles.length, results])
+  const stacks = Array.from({ length: columns }, () => ({
+    height: 0,
+    items: [] as { a: ArticleSummary; ratio: number }[],
+  }))
+  articles.forEach((a, i) => {
+    const ratio = [0.72, 1.12, 0.77, 1.22, 1, 0.82, 1.14, 0.9][i % 8]
+    const stack = stacks.reduce((x, y) => (x.height <= y.height ? x : y))
+    stack.items.push({ a, ratio })
+    stack.height += 1 / ratio + 0.34
+  })
+  return (
+    <>
+      <div className="noteGrid" ref={grid}>
+        {stacks.map(({ items }, i) => (
+          <div key={i}>
+            {items.map(({ a, ratio }) => {
+              const r = reactions[a.id] ?? a
+              const liked = 'isLiked' in r && !!r.isLiked
+              return (
+                <article key={a.id}>
+                  <button className="noteCard" onClick={() => open(a.id)}>
+                    <span style={{ aspectRatio: ratio }}>
+                      <img
+                        loading="lazy"
+                        src={a.cover || noteCover(a.id)}
+                        alt=""
+                        onError={(e) => {
+                          if (a.cover && e.currentTarget.getAttribute('src') === a.cover)
+                            e.currentTarget.src = noteCover(a.id)
+                        }}
                       />
-                      <div className="homeSlideOverlay" aria-hidden="true" />
-                      <div className="homeSlideContent">
-                        <h2 className="homeSlideTitle">{x.title}</h2>
-                        <p className="homeSlideSummary">{x.summary}</p>
-                      </div>
-                    </article>
-                  ))}
-                </div>
-              </div>
-
-              <div className="homeCarouselControls">
-                <div className="homeDots" role="group" aria-label="轮播分页">
-                  {topArticles.map((x, i) => (
+                    </span>
+                    <strong>{a.title}</strong>
+                  </button>
+                  <footer>
+                    <img src={a.author.avatar || '/starlit-96.png'} alt="" />
+                    {a.author.name}
                     <button
-                      key={x.id}
-                      className={i === slide ? 'homeDot homeDotActive' : 'homeDot'}
-                      type="button"
-                      aria-label={`切换到第 ${i + 1} 张`}
-                      aria-pressed={i === slide ? 'true' : 'false'}
-                      onClick={() => setSlide(i)}
-                    />
-                  ))}
-                </div>
-              </div>
-            </div>
-          </section>
-        )}
-
-        <section className="homeBody">
-          <div className="homeContent">
-            <div className="homeList">
-              {listArticles.map((x) => (
-                <ArticleCard
-                  key={x.id}
-                  article={x}
-                  onClick={() => onNavigate({ name: 'article', params: { id: x.id } })}
-                />
-              ))}
-            </div>
-            <ArticleListStatus results={results} empty="还没有发布文章。" />
+                      aria-label={'点赞 ' + a.title}
+                      aria-pressed={liked}
+                      disabled={!!busy}
+                      onClick={() => like(a.id)}
+                    >
+                      {liked ? <HeartFilled /> : <HeartOutlined />}
+                      {r.likes.toLocaleString()}
+                    </button>
+                  </footer>
+                </article>
+              )
+            })}
           </div>
-          <HomeSidebar onNavigate={onNavigate} />
-        </section>
-      </main>
-    </div>
+        ))}
+      </div>
+      <ArticleListStatus results={results} empty="还没有发布文章。" />
+      {id && (
+        <Modal
+          open
+          centered
+          className="noteModal"
+          rootClassName="noteLayer"
+          getContainer={false}
+          width="min(1140px, 82vw)"
+          closable={false}
+          footer={null}
+          onCancel={onClose}
+          aria-label="文章详情"
+        >
+          <button className="noteExit" onClick={onClose} aria-label="关闭文章">
+            <CloseOutlined />
+          </button>
+          {prev && (
+            <button className="notePrevious" aria-label="上一篇" onClick={() => open(prev.id)}>
+              <LeftOutlined />
+            </button>
+          )}
+          {next && (
+            <button className="noteNext" aria-label="下一篇" onClick={() => open(next.id)}>
+              <RightOutlined />
+            </button>
+          )}
+          <Suspense fallback={<div className="journalStatus">正在加载…</div>}>
+            <ArticlePage
+              key={id}
+              id={id}
+              onNavigate={onNavigate}
+              note
+              onReaction={(r) => update(id, r)}
+            />
+          </Suspense>
+        </Modal>
+      )}
+    </>
   )
 }

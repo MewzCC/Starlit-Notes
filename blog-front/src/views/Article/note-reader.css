@@ -1,0 +1,274 @@
+.classic .noteLayer .ant-modal-container {
+  padding: 0;
+  border-radius: 22px;
+  background: var(--glass-bg);
+  color: var(--text-primary);
+}
+.classic .noteModal {
+  padding: 0;
+  max-width: none;
+}
+.classic .noteModal .journalStatus {
+  padding: 80px 20px;
+  margin: 0;
+}
+.noteModal .ant-modal-body > button {
+  position: absolute;
+  width: 42px;
+  height: 42px;
+  background: var(--glass-bg);
+  border-radius: 50%;
+  font-size: 18px;
+  z-index: 4;
+  box-shadow: 0 3px 15px #0002;
+}
+.notePrevious,
+.noteNext {
+  top: 48%;
+}
+.noteExit,
+.notePrevious {
+  left: -60px;
+}
+.noteExit {
+  top: 0;
+}
+.noteNext {
+  right: -60px;
+}
+.noteReader {
+  --photo: 49%;
+  position: relative;
+  height: min(84dvh, 810px);
+  border-radius: 22px;
+  overflow: hidden;
+  animation: noteIn 0.3s ease-out;
+}
+@keyframes noteIn {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+.noteReader.isWide {
+  --photo: 0%;
+}
+.notePhoto {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--photo);
+  overflow: hidden;
+  background: var(--input-bg);
+}
+.notePhoto img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: noteIn 0.3s;
+}
+.notePhoto > span,
+.notePhoto button {
+  position: absolute;
+  right: 12px;
+  top: 14px;
+  background: #17171780;
+  color: white;
+  border-radius: 24px;
+  padding: 4px 11px;
+}
+.notePhoto button {
+  top: 48%;
+  padding: 10px;
+  display: flex;
+}
+.notePhoto button:first-of-type {
+  left: 12px;
+  right: auto;
+}
+.noteScroll,
+.noteReader footer {
+  margin-left: var(--photo);
+}
+.noteScroll {
+  height: calc(100% - 66px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.noteCopy {
+  max-width: 820px;
+  margin: auto;
+  padding: 0 clamp(18px, 2vw, 34px) 20px;
+  font-size: 15px;
+}
+.noteCopy header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.noteCopy > header {
+  padding: 22px 0;
+  font-weight: 600;
+}
+.noteCopy > header img {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+}
+.noteCopy > header button {
+  margin-left: auto;
+  font-size: 18px;
+}
+.noteCopy h1 {
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  font-size: 23px;
+  margin: 0 0 14px;
+  line-height: 1.4;
+}
+.noteCopy .articleContent {
+  font-size: 16px;
+  line-height: 1.8;
+}
+.noteCopy .articleContent h2 {
+  font-size: 18px;
+  margin: 1em 0 0.4em;
+}
+.noteCopy .articleContent p {
+  margin: 0 0 0.9em;
+}
+.noteCopy time {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+.noteCopy .articleTags button {
+  color: var(--accent-strong);
+}
+.noteCopy .commentSection {
+  border-top: 1px solid var(--line);
+  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+}
+.noteCopy .commentSection h2,
+.noteCopy .commentSection h2 span {
+  font: inherit;
+  color: var(--text-secondary);
+  gap: 5px;
+}
+.noteCopy .commentItem {
+  padding: 14px 0 0;
+  gap: 10px;
+}
+.noteCopy .commentSection > .commentInput {
+  order: 1;
+}
+.noteCopy
+  .commentSection
+  > .commentInput:not(:focus-within):not(:has(textarea:not(:placeholder-shown))) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+  margin: 0;
+  padding: 0;
+}
+.noteReader footer {
+  display: flex;
+  align-items: center;
+  gap: clamp(8px, 1vw, 20px);
+  border-top: 1px solid var(--line);
+  height: 66px;
+  padding: 0 20px;
+}
+.noteReader footer button {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 14px;
+}
+.noteReader footer .anticon {
+  font-size: 22px;
+}
+.noteReader footer button:first-child {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  border-radius: 24px;
+  background: var(--input-bg);
+  padding: 10px 14px;
+  color: var(--text-secondary);
+}
+.noteReader footer button[aria-pressed='true'] {
+  color: var(--accent);
+}
+.noteReader footer button[aria-pressed='true'] .anticon {
+  animation: heartPop 0.4s;
+}
+.noteProgress {
+  height: 2px;
+  background: var(--accent);
+  position: sticky;
+  top: 0;
+  transform-origin: left;
+  z-index: 1;
+}
+@media (max-width: 960px) {
+  .noteReader {
+    --photo: 40%;
+  }
+  .noteReader footer {
+    padding: 0 12px;
+  }
+}
+@media (max-width: 800px) {
+  .classic .noteModal {
+    width: 100vw !important;
+    margin: 0;
+  }
+  .noteReader {
+    height: 100dvh;
+    --photo: 0%;
+    border-radius: 0;
+  }
+  .notePhoto {
+    position: relative;
+    width: 100%;
+    height: min(45dvh, 92vw);
+  }
+  .isWide .notePhoto {
+    display: none;
+  }
+  .noteModal .ant-modal-body > button {
+    height: 34px;
+    width: 34px;
+    font-size: 14px;
+    top: 10px;
+  }
+  .noteExit {
+    left: 12px;
+  }
+  .notePrevious {
+    left: auto;
+    right: 56px;
+  }
+  .noteNext {
+    right: 12px;
+  }
+  .notePhoto > span {
+    top: auto;
+    bottom: 10px;
+  }
+  .isWide .noteCopy {
+    padding-top: 36px;
+  }
+  .noteReader footer button {
+    font-size: 12px;
+  }
+  .noteReader footer .anticon {
+    font-size: 19px;
+  }
+  .noteReader footer button:first-child {
+    padding: 10px;
+  }
+}

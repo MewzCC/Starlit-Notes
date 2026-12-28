@@ -30,7 +30,7 @@ export const useSettingsStore = create<SettingsState>()(
   devtools(
     persist(
       (set) => ({
-        theme: 'dark',
+        theme: 'light',
         presentation: 'island',
         setPresentation: (presentation) => set({ presentation }),
         islandDayCycle: true,
@@ -38,7 +38,7 @@ export const useSettingsStore = create<SettingsState>()(
         setIslandHour: (islandHour) => set({ islandDayCycle: false, islandHour }),
         islandBreeze: 1,
         setIslandBreeze: (islandBreeze) => set({ islandBreeze }),
-        enableSakura: true,
+        enableSakura: false,
         enableUserEdit: false,
         enableGuestbook: true,
         enableSocials: true,

@@ -1,86 +1,7 @@
-.classic {
-  --bg-station: var(--glass-bg);
-  --line: var(--border-color);
-  --paper: var(--bg-primary);
-  color: var(--text-primary);
-  padding-bottom: 1px;
-}
-.classic .appView {
-  position: relative;
-  z-index: 1;
-}
-.classic .navRoot {
-  background: color-mix(in srgb, var(--glass-bg) 90%, var(--bg-primary));
-}
-.classic .navLogo {
-  width: 38px;
-  height: auto;
-}
-.classic .navName {
-  font-family: Georgia, 'Times New Roman', serif;
-  font-weight: 700;
-}
-.classic .navMenuItem[aria-current] {
-  color: var(--accent);
-}
-.classic .homeCarouselViewport {
-  position: relative;
-  background: linear-gradient(135deg, #394594, #6eaab2);
-}
-.classicCover {
-  position: absolute;
-  inset: 0;
-  height: 100%;
-  width: 100%;
-  object-fit: cover;
-  object-position: 50% 45%;
-}
-.classic .homeSlideBg {
-  background-color: transparent;
-}
-.classic .homeSlideOverlay {
-  background:
-    linear-gradient(105deg, #081327c9, #14244781 48%, #0d295516),
-    linear-gradient(0deg, #071b3f48, transparent 58%);
-}
-.classic .homeSlideContent {
-  align-content: center;
-  min-height: clamp(240px, 34vw, 338px);
-}
-.classic .homeSlide:focus-visible {
-  outline: 3px solid var(--accent);
-  outline-offset: -6px;
-  border-radius: 24px;
-}
-.classic .cardRoot {
-  position: relative;
-}
-.classic .classicCardTitle button {
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  padding: 0;
-}
-.classic .classicCardTitle button::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-}
 .classic .categoryItem {
   text-align: left;
   background: none;
 }
-.classic .homeTop,
-.classic .sidebarCard,
-.classic .cardRoot {
-  backdrop-filter: blur(20px);
-}
-.classic .homeTop,
-.classic .cardRoot,
-.classic .sidebarCard,
 .classicPages .journalMain,
 .classicPages .loginDesk {
   background: color-mix(in srgb, var(--bg-primary) 54%, var(--glass-bg));
@@ -135,42 +56,342 @@
 .classic .appView:has(.articlePageRoot) {
   animation: none;
 }
-@media (max-width: 550px) {
-  .classic .navLogo {
-    width: 29px;
-    height: auto;
+.classic {
+  --rail: clamp(170px, 15.2vw, 250px);
+  --top: 76px;
+  --paper: #fdfbf7;
+  --bg-primary: var(--paper);
+  --glass-bg: #fffefa;
+  --text-primary: #252421;
+  --text-secondary: #66625e;
+  --input-bg: #f1eee9;
+  --border-color: #25221d1c;
+  --shadow-color: #31231c0c;
+  --accent: #dc193d;
+  --accent-strong: #b51433;
+  --accent-soft: #ed234513;
+  --purple: var(--accent);
+  --bg-station: var(--glass-bg);
+  --line: var(--border-color);
+  --code-bg: var(--input-bg);
+  --action-bg: var(--input-bg);
+  --action-text: var(--text-primary);
+  font:
+    400 16px/1.55 -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    'PingFang SC',
+    'Microsoft YaHei',
+    sans-serif;
+  background: var(--paper);
+  color: var(--text-primary);
+  min-height: 100dvh;
+  transition:
+    background 0.28s,
+    color 0.28s;
+}
+[data-theme='dark'] .classic {
+  color-scheme: dark;
+  --paper: #181921;
+  --glass-bg: #22242f;
+  --text-primary: #f7f6f3;
+  --text-secondary: #babccf;
+  --border-color: #ffffff20;
+  --input-bg: #292b37;
+  --shadow-color: #0001;
+  --accent: #ff6680;
+  --accent-soft: #ff36561f;
+  --accent-strong: #ff91a4;
+}
+:where(.noteTop, .noteRail, .noteDock, .noteHome, .noteReader, .noteModal) button {
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  padding: 0;
+}
+.classic :is(button, a, input):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.classic .ant-btn-primary {
+  color: var(--paper) !important;
+  background: var(--accent) !important;
+  border-color: var(--accent) !important;
+}
+.classic .appView {
+  animation: none;
+}
+.noteRail ~ .appView {
+  margin-left: var(--rail);
+  padding-bottom: 1px;
+}
+.noteTop {
+  height: var(--top);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--paper);
+  position: sticky;
+  top: 0;
+  z-index: 15;
+  padding: 0 2.6vw;
+  gap: 16px;
+}
+.noteBrand {
+  display: flex;
+  gap: 11px;
+  align-items: center;
+  color: #24214c;
+  white-space: nowrap;
+  text-align: left;
+  font:
+    700 21px/1.2 'Songti SC',
+    'Noto Serif CJK SC',
+    'SimSun',
+    serif;
+  letter-spacing: 0.13em;
+}
+[data-theme='dark'] .noteBrand {
+  color: #f4f1ff;
+}
+.noteTop .noteBrand img {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  transition: transform 0.32s ease;
+}
+.noteBrand:hover img {
+  transform: rotate(-9deg);
+}
+.noteBrand small {
+  display: block;
+  font:
+    italic 13px/1.15 Georgia,
+    serif;
+  letter-spacing: 0.075em;
+  color: var(--accent);
+  margin-top: 2px;
+}
+.noteLogin {
+  background: var(--accent);
+  color: var(--paper);
+  border-radius: 12px;
+  padding: 9px 23px;
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.noteLogin:hover {
+  background: color-mix(in srgb, var(--accent), var(--text-primary) 20%);
+}
+.noteSearch,
+.noteTop > div,
+.noteTop > div button,
+.noteSearch button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.noteTop > div {
+  gap: clamp(14px, 2vw, 36px);
+  font-size: 23px;
+}
+.noteTop img {
+  width: 38px;
+  height: 38px;
+  object-fit: cover;
+  border-radius: 50%;
+}
+.noteSearch {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(41vw, 620px);
+  border-radius: 14px;
+  background: var(--input-bg);
+  padding: 0 14px 0 21px;
+  flex-direction: row-reverse;
+}
+.noteSearch:focus-within {
+  box-shadow: 0 0 0 1px var(--border-color);
+}
+.noteSearch input {
+  background: transparent;
+  font: inherit;
+  flex: 1;
+  min-width: 0;
+  border: none;
+  height: 46px;
+  color: inherit;
+  outline: none !important;
+}
+.noteSearch button {
+  font-size: 22px;
+  width: 32px;
+  height: 40px;
+}
+.noteRail {
+  position: fixed;
+  top: var(--top);
+  bottom: 0;
+  left: 0;
+  width: var(--rail);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 12px 26px;
+  overflow: auto;
+  background: var(--paper);
+  z-index: 14;
+}
+.noteRail button {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 16px;
+  border-radius: 16px;
+  padding: 14px clamp(14px, 1.7vw, 32px);
+  font: inherit;
+  font-size: 17px;
+  height: auto;
+  color: inherit;
+  border: 0;
+  background: none;
+}
+.noteRail button:is(:hover, [aria-current]) {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+.noteRail button .anticon {
+  font-size: 22px;
+}
+.noteRail .modeSwitch {
+  margin-top: auto;
+}
+@media (max-width: 760px) {
+  .classic {
+    --top: 58px;
+    --rail: 0px;
   }
-  .classic .navRoot {
-    gap: 5px;
-    padding-inline: 12px;
+  .noteTop {
+    gap: 10px;
+    padding: 0 12px;
   }
-  .classic .navBrand {
+  .noteBrand {
+    font-size: 17px;
     gap: 6px;
+    letter-spacing: 0.035em;
   }
-  .classic .navName {
-    font-size: 15px;
+  .noteBrand small {
+    display: none;
   }
-  .classic .homeCarousel {
-    padding: 12px;
+  .noteTop .noteBrand img {
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
   }
-  .classic .homeSlideTitle {
-    font-size: 22px;
+  .noteTop .noteLogin {
+    border-radius: 9px;
   }
-  .classic .homeSlideContent {
-    padding: 20px 18px 60px;
+  .noteLogin {
+    font-size: 13px;
+    padding: 6px 11px;
+  }
+  .noteSearch {
+    position: static;
+    transform: none;
+    flex: 1;
+    min-width: 0;
+    padding: 0 6px 0 12px;
+  }
+  .noteSearch input {
+    height: 34px;
+    font-size: 14px;
+  }
+  .noteSearch button {
+    height: 34px;
+    width: 24px;
+    font-size: 18px;
+  }
+  .noteTop > div {
+    font-size: 19px;
+    gap: 10px;
+  }
+  .noteRail {
+    top: auto;
+    width: 100%;
+    height: calc(62px + env(safe-area-inset-bottom));
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-evenly;
+    gap: 0;
+    border-top: 1px solid var(--line);
+    padding: 0 0 env(safe-area-inset-bottom);
+  }
+  .noteRail button {
+    font-size: 12px;
+    flex-direction: column;
+    gap: 3px;
+    padding: 6px 0;
+    min-width: 11%;
+    border-radius: 10px;
+  }
+  .noteRail button .anticon {
+    font-size: 19px;
+  }
+  .noteRail .modeSwitch {
+    margin: 0;
+  }
+  .noteRail .modeSwitch span:last-child {
+    font-size: 10px;
+  }
+  .noteRail ~ .appView {
+    padding-bottom: calc(64px + env(safe-area-inset-bottom));
   }
   .classicPages .journalMain {
     width: calc(100% - 20px);
-    padding: 22px 16px;
+    padding: 20px 14px;
+    margin: 8px auto;
   }
 }
-@media (max-width: 410px) {
-  .classic .navName {
+@media (max-width: 360px) {
+  .noteBrand span {
     display: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .classic .appView {
+  .classic,
+  .classic *,
+  .classic *:before,
+  .classic *:after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.classic)::view-transition-new(root) {
+    animation: lightSweep 0.5s ease-out;
+  }
+  html:has(.classic)::view-transition-old(root) {
     animation: none;
   }
+  @keyframes lightSweep {
+    from {
+      clip-path: circle(0% at 90% 4%);
+    }
+    to {
+      clip-path: circle(145% at 90% 4%);
+    }
+  }
+}
+
+html:has(.noteLayer) {
+  overflow: hidden;
+}
+html:active-view-transition .classic {
+  transition: none;
 }

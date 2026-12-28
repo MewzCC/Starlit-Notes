@@ -1,3 +1,4 @@
+import { flushSync } from 'react-dom'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import type { Route } from '../../types/route'
 import './navbar.css'
@@ -5,7 +6,20 @@ import ModeSwitch from './ModeSwitch'
 import { chapterOrder, chapters, navTitles } from '../../views/Drive/chapters'
 import { useUserStore } from '../../stores/userStore'
 import { useSettingsStore } from '../../stores/settingsStore'
-import { EditOutlined, BgColorsOutlined, CheckOutlined, SearchOutlined } from '@ant-design/icons'
+import {
+  HomeOutlined,
+  HistoryOutlined,
+  StarOutlined,
+  MessageOutlined,
+  UserOutlined,
+  EllipsisOutlined,
+  SunOutlined,
+  MoonOutlined,
+  EditOutlined,
+  BgColorsOutlined,
+  CheckOutlined,
+  SearchOutlined,
+} from '@ant-design/icons'
 import { Button, Tooltip, Dropdown, type MenuProps } from 'antd'
 
 export type NavBarProps = {
@@ -85,16 +99,16 @@ export default function NavBar({
   }
 
   const searchForm = (
-    <form className="navSearch" onSubmit={onSearchSubmit} role="search">
+    <form className={classic ? 'noteSearch' : 'navSearch'} onSubmit={onSearchSubmit} role="search">
       <button
         type="submit"
-        className="navSearchSubmit"
+        className={classic ? '' : 'navSearchSubmit'}
         aria-label={classic ? '提交搜索' : '打开瞭望台搜索'}
       >
         <SearchOutlined aria-hidden="true" />
       </button>
       <input
-        className="navSearchInput"
+        className={classic ? '' : 'navSearchInput'}
         placeholder="搜索文章"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
@@ -162,6 +176,103 @@ export default function NavBar({
     },
   ]
 
+  if (classic) {
+    const more: MenuProps['items'] = [
+      { key: 'category', label: '全部分类', onClick: () => handleNav(chapters.category) },
+      { key: 'tag', label: '标签', onClick: () => handleNav(chapters.tag) },
+      { key: 'theme', label: '阅读主题', children: themeItems },
+      ...(!userInfo ? [{ key: 'register', label: '注册', onClick: onOpenRegister }] : []),
+    ]
+    const dark =
+      theme === 'dark' || (theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)
+    const switchLight = () => {
+      const change = () => setTheme(dark ? 'light' : 'dark')
+      if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches)
+        return change()
+      document.startViewTransition(() => flushSync(change))
+    }
+    return (
+      <>
+        <header className="noteTop">
+          <button
+            className="noteBrand"
+            aria-label="星夜随笔 Starlit Notes 首页"
+            onClick={() => handleNav({ name: 'home' })}
+          >
+            <img src="/starlit-96.png" width="42" height="42" alt="" />
+            <span>
+              星夜随笔<small>Starlit Notes</small>
+            </span>
+          </button>
+          {searchForm}
+          <div>
+            {isAdmin && (
+              <button aria-label="发布文章" onClick={() => handleNav({ name: 'editor' })}>
+                <EditOutlined />
+              </button>
+            )}
+            <button aria-label="切换明暗模式" onClick={switchLight}>
+              {dark ? <MoonOutlined /> : <SunOutlined />}
+            </button>
+            {userInfo ? (
+              <Dropdown menu={{ items: userItems }} trigger={['click']}>
+                <button aria-label="账户菜单">
+                  <img src={userInfo.avatar || '/starlit-96.png'} alt="" />
+                </button>
+              </Dropdown>
+            ) : (
+              <button className="noteLogin" onClick={onOpenAuth}>
+                登录
+              </button>
+            )}
+          </div>
+        </header>
+        <nav className="noteRail" aria-label="主导航">
+          <button
+            aria-current={current === 'home' ? 'page' : undefined}
+            onClick={() => handleNav({ name: 'home' })}
+          >
+            <HomeOutlined aria-hidden="true" />
+            首页
+          </button>
+          <button
+            aria-current={current === 'archive' ? 'page' : undefined}
+            onClick={() => handleNav(chapters.archive)}
+          >
+            <HistoryOutlined aria-hidden="true" />
+            归档
+          </button>
+          <button onClick={() => handleNav({ name: 'user', params: { tab: 'favorites' } })}>
+            <StarOutlined aria-hidden="true" />
+            收藏
+          </button>
+          {enableGuestbook && (
+            <button
+              aria-current={current === 'guestbook' ? 'page' : undefined}
+              onClick={() => handleNav(chapters.guestbook)}
+            >
+              <MessageOutlined aria-hidden="true" />
+              留言
+            </button>
+          )}
+          <button
+            aria-current={current === 'about' ? 'page' : undefined}
+            onClick={() => handleNav(chapters.about)}
+          >
+            <UserOutlined aria-hidden="true" />
+            关于
+          </button>
+          <ModeSwitch onSwitch={onSwitch} />
+          <Dropdown menu={{ items: more }} trigger={['click']}>
+            <button>
+              <EllipsisOutlined aria-hidden="true" />
+              更多
+            </button>
+          </Dropdown>
+        </nav>
+      </>
+    )
+  }
   return (
     <header ref={nav} className="navRoot" role="navigation" aria-label="主导航">
       <button

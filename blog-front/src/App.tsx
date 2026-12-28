@@ -20,13 +20,11 @@ import type {
 import NavBar from './components/Layout/NavBar'
 import './styles/journal.css'
 import './styles/classic.css'
+import NoteDock from './components/Layout/NoteDock'
 import IslandBook from './views/Drive/IslandBook'
 import { chapterLoaders } from './views/Drive/chapterLoaders'
-import VideoBackground from './components/VideoBackground/VideoBackground'
 import SakuraEffect from './components/Effects/SakuraEffect'
-import CustomCursor from './components/Effects/CustomCursor'
 import { message } from './components/Message/MessageProvider'
-import bgMainVideo from './assets/videos/bg_main.mp4'
 import type { Route } from './types/route'
 import { routeToUrl, urlToRoute } from './utils/routing'
 import type { StationId } from './views/Drive/island'
@@ -59,8 +57,6 @@ const AboutPage = lazy(chapterLoaders.about)
 const ArticleEditorPage = lazy(() => import('./views/Editor/ArticleEditorPage'))
 const AdminPage = lazy(() => import('./views/Admin/AdminPage'))
 const NotFoundPage = lazy(() => import('./views/NotFound/NotFoundPage'))
-
-const DEFAULT_BACKGROUND_VIDEO = bgMainVideo
 
 const isLikelyEmail = (value: string) => /^\S+@\S+\.\S+$/.test(value.trim())
 
@@ -255,12 +251,16 @@ export default function App() {
     }
     setTurn({ pages: [], backward: false })
     setRoute(next)
+    if (next.name === 'article' && route.name === 'article') {
+      window.history.replaceState({ ...window.history.state, ...next }, '', routeToUrl(next))
+      return
+    }
     window.history.pushState(
-      next,
+      next.name === 'article' ? { ...next, fromNotes: true } : next,
       '',
       next.name === 'home' ? window.location.pathname : routeToUrl(next),
     )
-    document.documentElement.scrollTop = 0
+    if (next.name !== 'article' || route.name !== 'home') document.documentElement.scrollTop = 0
   }
 
   const previousPage = () => {
@@ -555,11 +555,17 @@ export default function App() {
         />
       )}
 
-      {route.name === 'home' && <ClassicHome onNavigate={handleNavigate} />}
+      {!island && (route.name === 'home' || route.name === 'article') && (
+        <ClassicHome
+          onNavigate={handleNavigate}
+          id={route.name === 'article' ? route.params.id : undefined}
+          onClose={() => (window.history.state?.fromNotes ? window.history.back() : returnHome())}
+        />
+      )}
       {(route.name === 'library' || route.name === 'experiments') && (
         <ShelfPage work={route.name === 'experiments'} onNavigate={handleNavigate} />
       )}
-      {route.name === 'article' && (
+      {island && route.name === 'article' && (
         <ArticlePage
           onBack={island ? previousPage : undefined}
           key={route.params.id}
@@ -607,26 +613,31 @@ export default function App() {
       theme={{
         algorithm: dark ? theme.darkAlgorithm : theme.defaultAlgorithm,
         token: {
-          colorPrimary: reading ? (dark ? '#7de0c2' : '#12685e') : '#4f75ff',
+          colorPrimary: !island
+            ? dark
+              ? '#ff6680'
+              : '#dc193d'
+            : reading
+              ? dark
+                ? '#7de0c2'
+                : '#12685e'
+              : '#4f75ff',
           colorInfo: '#61d6ff',
-          colorBgBase: dark ? '#071427' : '#f3fafc',
-          colorTextBase: dark ? 'rgba(242, 248, 255, 0.96)' : 'rgba(16, 39, 63, 0.94)',
+          colorBgBase: !island ? (dark ? '#22242f' : '#fffcf8') : dark ? '#071427' : '#f3fafc',
+          colorTextBase: !island
+            ? dark
+              ? '#faf9f6'
+              : '#262523'
+            : dark
+              ? 'rgba(242, 248, 255, 0.96)'
+              : 'rgba(16, 39, 63, 0.94)',
         },
       }}
     >
       <div className={island ? 'appViewport appViewport--home' : 'appViewport classic'}>
-        {!island && (
-          <>
-            <CustomCursor />
-            <SakuraEffect />
-            <VideoBackground
-              videoSrc={DEFAULT_BACKGROUND_VIDEO}
-              active={route.name === 'auth'}
-              backgroundBlurPx={5}
-              zoomScale={1.28}
-              zoomBlurPx={0}
-            />
-          </>
+        {!island && <SakuraEffect />}
+        {!island && !['admin', 'editor', 'auth'].includes(route.name) && (
+          <NoteDock hidden={route.name === 'article'} onNavigate={handleNavigate} />
         )}
         {(island || (route.name !== 'editor' && route.name !== 'auth')) && (
           <NavBar
@@ -672,9 +683,11 @@ export default function App() {
         ) : (
           <div
             className={
-              ['editor', 'admin', 'home'].includes(route.name) ? 'appView' : 'appView classicPages'
+              ['editor', 'admin', 'home', 'article'].includes(route.name)
+                ? 'appView'
+                : 'appView classicPages'
             }
-            key={route.name}
+            key={route.name === 'article' ? 'home' : route.name}
           >
             <Suspense fallback={loading}>{content}</Suspense>
           </div>
