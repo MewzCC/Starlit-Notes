@@ -8,6 +8,10 @@ COPY blog-front/ ./
 RUN npm run build
 
 FROM golang:1.26-alpine AS backend
+ARG GOPROXY=https://proxy.golang.org,direct
+ARG GOSUMDB=sum.golang.org
+ENV GOPROXY=${GOPROXY} \
+    GOSUMDB=${GOSUMDB}
 WORKDIR /src/blog-go
 COPY blog-go/go.mod blog-go/go.sum ./
 RUN go mod download

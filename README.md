@@ -118,6 +118,8 @@ docker compose up -d --build
 
 更新时执行 `deploy/update.sh`（`git pull --ff-only` 后本地重新构建镜像并重启容器），可交给服务器 agent 或 cron 定时执行。MySQL 和 Redis 使用外部实例，上传文件挂载在仓库目录的 `./uploads`。
 
+国内服务器访问 `proxy.golang.org` 受限时，可在 `.env` 中设置 `GOPROXY=https://goproxy.cn,direct` 和 `GOSUMDB=sum.golang.google.cn`，或构建时传入 `--build-arg GOPROXY=... --build-arg GOSUMDB=...`，无需修改 Dockerfile。
+
 ## 许可
 
 本项目的原创代码按 [MIT License](LICENSE) 开源。第三方库和媒体素材保留各自的版权与许可。随附的许可文件见 [Three.js](blog-front/public/licenses/three-MIT.txt) 和 [Rapier](blog-front/public/licenses/rapier-Apache-2.0.txt)。
