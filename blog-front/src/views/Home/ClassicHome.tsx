@@ -17,10 +17,28 @@ import { ArticleListStatus } from '../../components/Article/ArticleList'
 import './home-page.css'
 
 const ArticlePage = lazy(() => import('../Article/ArticlePage'))
+// Keep the hit area still while the image tilts under the pointer.
+function tilt(event: React.PointerEvent<HTMLButtonElement>) {
+  if (
+    event.pointerType !== 'mouse' ||
+    !matchMedia('(hover:hover) and (prefers-reduced-motion:no-preference)').matches
+  )
+    return
+  const photo = event.currentTarget.firstElementChild as HTMLElement
+  const box = event.currentTarget.getBoundingClientRect()
+  const x = Math.min(1, Math.max(0, (event.clientX - box.left) / photo.offsetWidth))
+  const y = Math.min(1, Math.max(0, (event.clientY - box.top) / photo.offsetHeight))
+  photo.style.setProperty('--rx', (0.5 - y) * 6 + 'deg')
+  photo.style.setProperty('--ry', (x - 0.5) * 7 + 'deg')
+  photo.style.setProperty('--px', x * 100 + '%')
+  photo.style.setProperty('--py', y * 100 + '%')
+}
+
 type Props = { onNavigate: (route: Route) => void; id?: string; onClose: () => void }
 type Reaction = { likes: number; isLiked: boolean }
 
 export default function ClassicHome(props: Props) {
+  const [list, setList] = useState(() => localStorage.getItem('notes-layout') === 'list')
   const [categories, setCategories] = useState<Category[]>([])
   const [category, setCategory] = useState('')
   useEffect(() => {
@@ -36,36 +54,77 @@ export default function ClassicHome(props: Props) {
   }, [])
   return (
     <main className="noteHome">
-      <nav aria-label="文章分类" className="noteFilters">
-        {[{ id: '', name: '全部' }, ...categories].map((c) => (
-          <button
-            key={c.id}
-            aria-pressed={category === c.id}
-            onClick={() => {
-              setCategory(c.id)
-              window.scrollTo(0, 0)
-            }}
-          >
-            {c.name}
-          </button>
-        ))}
-      </nav>
-      <Feed key={category} {...props} category={category} />
+      <div className="noteToolbar">
+        <nav aria-label="文章分类" className="noteFilters">
+          {[{ id: '', name: '全部' }, ...categories].map((c) => (
+            <button
+              key={c.id}
+              aria-pressed={category === c.id}
+              onClick={() => {
+                setCategory(c.id)
+                window.scrollTo(0, 0)
+              }}
+            >
+              {c.name}
+            </button>
+          ))}
+        </nav>
+        <div className="noteLayouts" role="group" aria-label="排列方式">
+          {['瀑布流', '列表'].map((name, i) => (
+            <button
+              key={name}
+              title={name}
+              aria-label={name}
+              aria-pressed={list === !!i}
+              onClick={() => {
+                setList(!!i)
+                localStorage.setItem('notes-layout', i ? 'list' : 'grid')
+                window.scrollTo(0, 0)
+              }}
+            >
+              <svg
+                aria-hidden="true"
+                width="18"
+                height="18"
+                viewBox="0 0 20 20"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.65"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                {i ? (
+                  <path d="M3 4h1m4 0h9M3 10h1m4 0h9M3 16h1m4 0h9" />
+                ) : (
+                  <path d="M2 2h6v9H2zM12 2h6v5h-6zM2 15h6v3H2zM12 11h6v7h-6z" />
+                )}
+              </svg>
+            </button>
+          ))}
+        </div>
+      </div>
+      <Feed list={list} key={category} {...props} category={category} />
     </main>
   )
 }
 
-function Feed({ category, id, onNavigate, onClose }: Props & { category: string }) {
+function Feed({
+  list,
+  category,
+  id,
+  onNavigate,
+  onClose,
+}: Props & { category: string; list: boolean }) {
   const results = useArticles({ category: category || undefined }, 20)
   const { articles } = results
   const [reactions, setReactions] = useState<Record<string, Reaction>>({})
   const [busy, setBusy] = useState('')
   const grid = useRef<HTMLDivElement>(null)
-  const [columns, setColumns] = useState(4)
+  const [columns, setColumns] = useState(3)
   useEffect(() => {
     const observer = new ResizeObserver(([entry]) => {
       const width = entry.contentRect.width
-      setColumns(width < 620 ? 2 : width < 920 ? 3 : width < 1440 ? 4 : 5)
+      setColumns(width < 720 ? 2 : width < 1190 ? 3 : width < 1570 ? 4 : 5)
     })
     observer.observe(grid.current!)
     return () => observer.disconnect()
@@ -99,27 +158,32 @@ function Feed({ category, id, onNavigate, onClose }: Props & { category: string 
     )
       results.next()
   }, [id, at, articles.length, results])
-  const stacks = Array.from({ length: columns }, () => ({
+  const stacks = Array.from({ length: list ? 1 : columns }, () => ({
     height: 0,
-    items: [] as { a: ArticleSummary; ratio: number }[],
+    items: [] as { a: ArticleSummary; ratio: number; index: number }[],
   }))
   articles.forEach((a, i) => {
-    const ratio = [0.72, 1.12, 0.77, 1.22, 1, 0.82, 1.14, 0.9][i % 8]
+    const ratio = [0.96, 1.36, 0.83, 1.13, 1.45, 1.06, 1.24, 0.9][i % 8]
     const stack = stacks.reduce((x, y) => (x.height <= y.height ? x : y))
-    stack.items.push({ a, ratio })
+    stack.items.push({ a, ratio, index: i })
     stack.height += 1 / ratio + 0.34
   })
   return (
     <>
-      <div className="noteGrid" ref={grid}>
+      <div className={list ? 'noteGrid noteList' : 'noteGrid'} ref={grid}>
         {stacks.map(({ items }, i) => (
           <div key={i}>
-            {items.map(({ a, ratio }) => {
+            {items.map(({ a, ratio, index }) => {
               const r = reactions[a.id] ?? a
               const liked = 'isLiked' in r && !!r.isLiked
               return (
-                <article key={a.id}>
-                  <button className="noteCard" onClick={() => open(a.id)}>
+                <article key={a.id} style={{ animationDelay: Math.min(5, index) * 45 + 'ms' }}>
+                  <button
+                    onPointerMove={list ? undefined : tilt}
+                    className="noteCard"
+                    title={a.title}
+                    onClick={() => open(a.id)}
+                  >
                     <span style={{ aspectRatio: ratio }}>
                       <img
                         loading="lazy"
@@ -132,10 +196,13 @@ function Feed({ category, id, onNavigate, onClose }: Props & { category: string 
                       />
                     </span>
                     <strong>{a.title}</strong>
+                    {list && <small>{a.summary}</small>}
                   </button>
                   <footer>
-                    <img src={a.author.avatar || '/starlit-96.png'} alt="" />
-                    {a.author.name}
+                    {a.category && <span>{a.category}</span>}
+                    <time dateTime={a.publishDate} title={a.author.name}>
+                      {a.publishDate.slice(0, 10).replaceAll('-', '.')}
+                    </time>
                     <button
                       aria-label={'点赞 ' + a.title}
                       aria-pressed={liked}

@@ -1,40 +1,90 @@
 .noteHome {
-  padding: 0 clamp(16px, 4.6vw, 84px) 60px 20px;
+  padding: 0 clamp(26px, 5.2vw, 98px) 60px clamp(28px, 3vw, 64px);
   max-width: 1900px;
   margin: auto;
 }
-.noteFilters {
+.noteToolbar {
   display: flex;
-  gap: 6px;
-  overflow: auto;
-  padding: 12px 0 20px;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
   position: sticky;
   top: var(--top);
-  background: var(--paper);
-  z-index: 2;
+  z-index: 3;
+  padding: 17px 0 23px;
+  background: color-mix(in srgb, var(--paper) 91%, transparent);
+  backdrop-filter: blur(15px);
+}
+.noteFilters {
+  display: flex;
+  gap: clamp(20px, 2.25vw, 40px);
+  overflow: auto;
 }
 .noteFilters button {
   white-space: nowrap;
-  padding: 9px 19px;
-  border-radius: 24px;
+  position: relative;
+  padding: 9px 2px 12px;
   font-size: 16px;
+  color: var(--text-secondary);
+  transition: color 0.18s;
 }
-.noteFilters button:hover,
+.noteFilters button:is(:hover, [aria-pressed='true']) {
+  color: var(--text-primary);
+}
 .noteFilters button[aria-pressed='true'] {
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-weight: 600;
+  font-weight: 700;
+}
+.noteFilters button:after {
+  content: '';
+  position: absolute;
+  bottom: 3px;
+  left: 50%;
+  width: 22px;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--accent);
+  transform: translateX(-50%) scaleX(0);
+  transition: transform 0.32s cubic-bezier(0.2, 1.7, 0.4, 1);
+}
+.noteFilters button[aria-pressed='true']:after {
+  transform: translateX(-50%) scaleX(1);
+}
+.noteLayouts {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  background: var(--input-bg);
+  border-radius: 11px;
+}
+.noteLayouts button {
+  border-radius: 8px;
+  padding: 6px 9px;
+  display: grid;
+  place-items: center;
+  color: var(--text-secondary);
+}
+.noteLayouts button[aria-pressed='true'] {
+  background: var(--glass-bg);
+  box-shadow: 0 1px 4px #1112;
+  color: var(--text-primary);
 }
 .noteGrid {
   display: flex;
-  gap: clamp(12px, 1.35vw, 26px);
+  gap: clamp(18px, 1.75vw, 34px);
 }
 .noteGrid > div {
   flex: 1;
   min-width: 0;
 }
 .noteGrid article {
-  margin-bottom: 22px;
+  margin-bottom: 29px;
+  animation: noteReveal 0.5s cubic-bezier(0.2, 0.7, 0.3, 1) backwards;
+}
+@keyframes noteReveal {
+  from {
+    opacity: 0;
+    transform: translateY(13px);
+  }
 }
 .noteCard {
   display: block;
@@ -42,55 +92,124 @@
   width: 100%;
 }
 .noteCard span {
+  position: relative;
   display: block;
-  border-radius: 15px;
+  border-radius: 18px;
   overflow: hidden;
   background: var(--input-bg);
+  transition:
+    transform 0.45s ease,
+    box-shadow 0.4s;
 }
 .noteCard img {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform 0.45s;
+  transition: transform 0.65s cubic-bezier(0.22, 0.61, 0.36, 1);
 }
-.noteCard:hover img {
-  transform: scale(1.045);
+.noteCard span:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: radial-gradient(circle at var(--px, 50%) var(--py, 50%), #ffffff36, transparent 58%);
+  transition: opacity 0.35s;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .noteGrid:not(.noteList) .noteCard:hover span {
+    transform: perspective(900px) translateY(-3px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+    transition:
+      transform 0.18s ease-out,
+      box-shadow 0.35s;
+    box-shadow: 0 14px 24px -12px #15101a57;
+  }
+  .noteCard:hover span:after {
+    opacity: 1;
+  }
+  .noteCard:hover img {
+    transform: scale(1.055);
+  }
 }
 .noteCard strong {
-  text-wrap: balance;
+  text-wrap: pretty;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  font-size: clamp(15px, 1.15vw, 19px);
-  line-height: 1.45;
-  margin: 9px 5px 1px;
+  font-size: clamp(17px, 1.28vw, 21px);
+  line-height: 1.5;
+  margin: 13px 2px 2px;
   overflow-wrap: anywhere;
+  transition: color 0.2s;
+}
+.noteCard:hover strong {
+  color: var(--accent-strong);
 }
 .noteGrid footer,
 .noteGrid footer button {
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: 14px;
+  gap: 9px;
+  font-size: 13px;
   color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
 }
 .noteGrid footer {
-  padding: 0 5px;
+  padding: 0 2px;
 }
-.noteGrid footer img {
-  width: 23px;
-  height: 23px;
-  border-radius: 50%;
-  object-fit: cover;
+.noteGrid footer > span {
+  max-width: 48%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.noteGrid footer > span + time:before {
+  content: '·';
+  margin-right: 9px;
 }
 .noteGrid footer button {
   margin-left: auto;
-  padding: 6px 0;
+  padding: 5px 0 5px 6px;
+  gap: 5px;
 }
 .noteGrid footer button .anticon {
-  font-size: 18px;
+  font-size: 17px;
+}
+.noteList article {
+  position: relative;
+  padding: 0 0 24px 0;
+  border-bottom: 1px solid var(--line);
+  --thumb: clamp(170px, 17vw, 280px);
+}
+.noteList .noteCard {
+  min-height: calc(var(--thumb) * 0.66);
+  padding: 0 0 40px calc(var(--thumb) + 26px);
+}
+.noteList .noteCard span {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--thumb);
+  height: calc(var(--thumb) * 0.66);
+}
+.noteList .noteCard strong {
+  font-size: 22px;
+  margin: 0 0 8px;
+}
+.noteList small {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  font-size: 15px;
+  color: var(--text-secondary);
+}
+.noteList footer {
+  position: absolute;
+  bottom: 24px;
+  left: calc(var(--thumb) + 26px);
+  right: 0;
 }
 .noteGrid footer button:is(:hover, [aria-pressed='true']) {
   color: var(--accent);
@@ -107,26 +226,63 @@
   .noteHome {
     padding: 0 11px 18px;
   }
+  .noteToolbar {
+    padding: 5px 0 12px;
+    gap: 10px;
+  }
   .noteFilters {
-    gap: 1px;
-    padding: 6px 0 12px;
+    gap: 17px;
   }
   .noteFilters button {
     font-size: 14px;
-    padding: 7px 13px;
+  }
+  .noteLayouts button {
+    padding: 5px;
+  }
+  .noteList article {
+    --thumb: 96px;
+    padding-bottom: 14px;
+  }
+  .noteList .noteCard {
+    min-height: 90px;
+    padding: 0 0 32px 108px;
+  }
+  .noteList .noteCard span {
+    height: 90px;
+  }
+  .noteList .noteCard strong {
+    font-size: 16px;
+  }
+  .noteList small {
+    display: none;
+  }
+  .noteList footer {
+    left: 108px;
+    bottom: 14px;
+  }
+  .noteGrid:not(.noteList) footer > span + time {
+    display: none;
+  }
+  .noteGrid:not(.noteList) footer > span {
+    max-width: 65%;
+  }
+  .noteCard strong {
+    margin: 8px 2px 0;
+  }
+  @media (max-width: 390px) {
+    .noteGrid time {
+      display: none;
+    }
   }
   .noteGrid {
-    gap: 10px;
+    gap: 11px;
   }
   .noteGrid footer,
   .noteGrid footer button {
     font-size: 12px;
     gap: 4px;
   }
-  .noteGrid footer img {
-    width: 18px;
-    height: 18px;
-  }
+
   .noteGrid article {
     margin-bottom: 14px;
   }
@@ -168,5 +324,17 @@
   100% {
     opacity: 0;
     transform: scale(1.25);
+  }
+}
+
+.noteCard img[src='/notes/1.webp'] {
+  object-position: 50% 25%;
+}
+.noteToolbar button:focus-visible {
+  outline-offset: -2px;
+}
+@media (min-width: 761px) {
+  .noteHome {
+    padding-right: max(68px, 5vw);
   }
 }

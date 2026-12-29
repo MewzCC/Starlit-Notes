@@ -30,6 +30,7 @@
 }
 .notePanel {
   position: fixed;
+  z-index: 1;
   right: 65px;
   bottom: 24px;
   width: min(362px, calc(100vw - 24px));
@@ -46,7 +47,7 @@
     transform: scale(0.8) translateY(25px);
   }
 }
-.notePanel :is(header, strong, footer, .noteResume, .noteControls, .noteTrack, .noteLast) {
+.notePanel :where(header, strong, footer, .noteResume, .noteControls, .noteTrack, .noteLast) {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -71,10 +72,18 @@
   transform: scale(1.05);
 }
 .noteTrack {
-  margin: 20px 0 10px;
+  position: relative;
+  isolation: isolate;
+  margin: 12px -4px 14px;
+  padding: 18px 15px;
+  overflow: hidden;
+  border-radius: 15px;
+  background: #1e1924;
+  color: #fff;
 }
 .noteRecord {
-  width: 37%;
+  width: 39%;
+  animation: recordIn 0.4s ease-out;
   position: relative;
 }
 .noteRecord img {
@@ -193,5 +202,85 @@
   .noteDock > button {
     width: 36px;
     height: 36px;
+  }
+}
+
+.noteTrack:before {
+  content: '';
+  position: absolute;
+  inset: -20px;
+  background:
+    linear-gradient(100deg, #24163133, #17141dbd),
+    url('/notes/3.webp') center 58% / cover;
+  filter: blur(12px);
+  z-index: -1;
+}
+.noteTrack[data-track='1']:before {
+  background-image: linear-gradient(100deg, #12223444, #102638c9), url('/notes/5.webp');
+}
+.noteTrack small {
+  color: #ffffffe3;
+  font: 12px/1.4 system-ui;
+}
+.noteTrack b {
+  font-size: 18px;
+}
+.noteTrack input {
+  appearance: none;
+  background:
+    linear-gradient(white, white) left center no-repeat,
+    #ffffff42;
+  border-radius: 4px;
+  height: 4px;
+  margin: 15px 0 8px;
+}
+.noteTrack input::-webkit-slider-thumb {
+  appearance: none;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 1px 5px #0003;
+}
+.noteTrack input::-moz-range-thumb {
+  width: 11px;
+  height: 11px;
+  background: white;
+  border: 0;
+  border-radius: 50%;
+}
+.noteLast b {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.notePanel footer button {
+  font-size: 13px;
+  flex: 1;
+}
+.notePanel footer .anticon,
+.noteControls button,
+.noteDock > button {
+  transition: transform 0.28s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+.notePanel footer button:hover .anticon {
+  transform: translateY(-4px) scale(1.2);
+}
+.noteControls button:hover,
+.noteDock > button:hover {
+  transform: scale(1.12);
+}
+.notePanel .noteControls {
+  padding: 0 12px;
+}
+.notePanel {
+  box-shadow:
+    0 15px 50px #0e102729,
+    0 2px 8px #150e180d;
+}
+@keyframes recordIn {
+  from {
+    transform: translateX(-12px) rotate(-9deg);
+    opacity: 0.4;
   }
 }

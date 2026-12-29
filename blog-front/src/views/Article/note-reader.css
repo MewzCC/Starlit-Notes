@@ -106,7 +106,7 @@
   gap: 10px;
 }
 .noteCopy > header {
-  padding: 22px 0;
+  padding: 24px 0 22px;
   font-weight: 600;
 }
 .noteCopy > header img {
@@ -121,17 +121,17 @@
 .noteCopy h1 {
   text-wrap: balance;
   overflow-wrap: anywhere;
-  font-size: 23px;
+  font-size: clamp(22px, 2vw, 30px);
   margin: 0 0 14px;
   line-height: 1.4;
 }
 .noteCopy .articleContent {
   font-size: 16px;
-  line-height: 1.8;
+  line-height: 1.95;
 }
 .noteCopy .articleContent h2 {
-  font-size: 18px;
-  margin: 1em 0 0.4em;
+  font-size: 19px;
+  margin: 1.5em 0 0.5em;
 }
 .noteCopy .articleContent p {
   margin: 0 0 0.9em;
@@ -270,5 +270,58 @@
   }
   .noteReader footer button:first-child {
     padding: 10px;
+  }
+}
+
+.noteCopy > header time {
+  display: block;
+  font-weight: 400;
+  margin-top: 2px;
+  font-size: 12px;
+}
+.noteCopy > header button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--input-bg);
+}
+.noteCopy > header button:hover,
+.noteReader footer button:hover {
+  color: var(--accent);
+}
+.noteCopy .articleContent h2:before {
+  content: '';
+  display: inline-block;
+  width: 4px;
+  height: 0.88em;
+  border-radius: 4px;
+  margin-right: 9px;
+  background: var(--accent);
+  vertical-align: -0.04em;
+}
+.noteReader.isWide .articleContent {
+  font-size: clamp(16px, 1.4vw, 19px);
+}
+.noteModal .ant-modal-body > button {
+  transition:
+    transform 0.2s,
+    color 0.2s;
+}
+.noteModal .ant-modal-body > button:hover {
+  transform: scale(1.09);
+  color: var(--accent);
+}
+@media (min-width: 801px) {
+  .notePhoto {
+    transition: width 0.35s cubic-bezier(0.22, 0.61, 0.36, 1);
+  }
+  .noteScroll,
+  .noteReader footer {
+    transition: margin-left 0.35s cubic-bezier(0.22, 0.61, 0.36, 1);
+  }
+  .isWide .notePhoto {
+    visibility: hidden;
   }
 }

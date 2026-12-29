@@ -1,3 +1,4 @@
+import IslandStamp from './IslandStamp'
 import { BookOutlined, CompassOutlined } from '@ant-design/icons'
 import { useSettingsStore } from '../../stores/settingsStore'
 
@@ -12,6 +13,7 @@ export default function ModeSwitch({ onSwitch }: { onSwitch: () => void }) {
       title={'切换至' + target}
       onClick={onSwitch}
     >
+      {!island && <IslandStamp />}
       {island ? <BookOutlined aria-hidden="true" /> : <CompassOutlined aria-hidden="true" />}
       <span>{target}</span>
     </button>

@@ -146,8 +146,8 @@ export default function NoteDock({
               <CloseOutlined />
             </button>
           </header>
-          <div className="noteTrack">
-            <div className="noteRecord" data-playing={playing}>
+          <div className="noteTrack" data-track={track}>
+            <div key={track} className="noteRecord" data-playing={playing}>
               <img src={'/notes/' + (track ? 5 : 3) + '.webp'} alt="" />
             </div>
             <div>
@@ -155,6 +155,7 @@ export default function NoteDock({
               <small>Starlit Notes</small>
               <input
                 aria-label="播放进度"
+                style={{ backgroundSize: (duration ? (100 * seconds) / duration : 0) + '% 100%' }}
                 type="range"
                 min="0"
                 max={duration}
@@ -210,7 +211,7 @@ export default function NoteDock({
             >
               <img src={last.cover || noteCover(last.id)} alt="" />
               <span>
-                {last.title}
+                <b>{last.title}</b>
                 <small>已读 {last.progress ?? 0}%</small>
                 <progress value={last.progress ?? 0} max="100" />
               </span>

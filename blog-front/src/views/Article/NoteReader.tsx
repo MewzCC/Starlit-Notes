@@ -105,8 +105,17 @@ export default function NoteReader({
           <div ref={progress} className="noteProgress" />
           <header>
             <img src={a.author.avatar || '/starlit-96.png'} alt="" />
-            {a.author.name}
-            <button onClick={() => setWide(!wide)} aria-label={wide ? '恢复图文' : '专注阅读'}>
+            <div>
+              {a.author.name}{' '}
+              <time>
+                {new Date(a.publishDate).toLocaleDateString('zh-CN')} · {a.views} 阅读
+              </time>
+            </div>
+            <button
+              title={wide ? '恢复图文' : '专注阅读'}
+              onClick={() => setWide(!wide)}
+              aria-label={wide ? '恢复图文' : '专注阅读'}
+            >
               {wide ? <CompressOutlined /> : <ExpandOutlined />}
             </button>
           </header>
@@ -122,9 +131,6 @@ export default function NoteReader({
               </button>
             ))}
           </div>
-          <time>
-            {new Date(a.publishDate).toLocaleDateString('zh-CN')} · {a.views} 阅读
-          </time>
           {discussion}
         </div>
       </div>

@@ -98,6 +98,26 @@ export default function NavBar({
     }
   }
 
+  const searchInput = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    if (!classic) return
+    const focusSearch = (e: KeyboardEvent) => {
+      if (
+        e.key !== '/' ||
+        e.ctrlKey ||
+        e.altKey ||
+        e.metaKey ||
+        document.querySelector('.ant-modal-wrap') ||
+        (e.target instanceof HTMLElement &&
+          (e.target.isContentEditable || e.target.matches('input, textarea, select')))
+      )
+        return
+      e.preventDefault()
+      searchInput.current?.focus()
+    }
+    document.addEventListener('keydown', focusSearch)
+    return () => document.removeEventListener('keydown', focusSearch)
+  }, [classic])
   const searchForm = (
     <form className={classic ? 'noteSearch' : 'navSearch'} onSubmit={onSearchSubmit} role="search">
       <button
@@ -109,6 +129,7 @@ export default function NavBar({
       </button>
       <input
         className={classic ? '' : 'navSearchInput'}
+        ref={classic ? searchInput : undefined}
         placeholder="搜索文章"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
@@ -116,6 +137,7 @@ export default function NavBar({
         enterKeyHint="search"
         required={classic}
       />
+      {classic && !query && <kbd aria-hidden="true">/</kbd>}
     </form>
   )
 
@@ -211,7 +233,7 @@ export default function NavBar({
                 <EditOutlined />
               </button>
             )}
-            <button aria-label="切换明暗模式" onClick={switchLight}>
+            <button className="noteTheme" aria-label="切换明暗模式" onClick={switchLight}>
               {dark ? <MoonOutlined /> : <SunOutlined />}
             </button>
             {userInfo ? (
