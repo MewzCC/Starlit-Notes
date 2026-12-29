@@ -48,7 +48,7 @@ func testApp(t *testing.T) *App {
 	})
 	cfg.DBName = name
 	cfg.ParseTime = true
-	schema, err := os.ReadFile("../../migrations/001_schema.sql")
+	schema, err := os.ReadFile("../../migrations/全量/001_schema.sql")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -62,6 +62,11 @@ func testApp(t *testing.T) *App {
 			if _, err := setup.Exec(q); err != nil {
 				t.Fatal(err)
 			}
+		}
+	}
+	for _, table := range []string{"article_categories", "article_tag_names", "assistant_settings"} {
+		if _, err := setup.Exec("SELECT 1 FROM " + table + " LIMIT 0"); err != nil {
+			t.Fatalf("incomplete full schema: %v", err)
 		}
 	}
 	cache := miniredis.RunT(t)

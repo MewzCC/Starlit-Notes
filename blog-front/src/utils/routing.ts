@@ -50,7 +50,11 @@ export const urlToRoute = (query = window.location.search): Route => {
     }
     case 'admin': {
       const tab = params.get('tab')
-      return tab === 'tags' || tab === 'categories' || tab === 'review' || tab === 'settings'
+      return tab === 'ai' ||
+        tab === 'tags' ||
+        tab === 'categories' ||
+        tab === 'review' ||
+        tab === 'settings'
         ? { name: 'admin', params: { tab } }
         : { name: 'admin' }
     }

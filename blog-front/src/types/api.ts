@@ -117,6 +117,7 @@ export interface Tag {
 export type ArticleStatus = 'approved' | 'pending' | 'rejected' | 'draft'
 
 export interface SiteSettings {
+  aiEnabled?: boolean
   enableGuestbook: boolean
   enableUserEdit: boolean
   enableSocials: boolean

@@ -197,6 +197,7 @@ func (a *App) initAdmin() error {
 }
 
 type siteSettings struct {
+	AIEnabled bool `json:"aiEnabled,omitempty" gorm:"-"`
 	Guestbook bool `json:"enableGuestbook"`
 	UserEdit  bool `json:"enableUserEdit"`
 	Socials   bool `json:"enableSocials"`
@@ -211,7 +212,11 @@ func readSettings(db *gorm.DB) (siteSettings, error) {
 	return s, err
 }
 
-func settings(r *request) (any, error) { return readSettings(r.db) }
+func settings(r *request) (any, error) {
+	s, err := readSettings(r.db)
+	s.AIEnabled = r.aiEnabled()
+	return s, err
+}
 func updateSettings(r *request) (any, error) {
 	var s siteSettings
 	if err := r.bind(&s); err != nil {
@@ -219,5 +224,6 @@ func updateSettings(r *request) (any, error) {
 	}
 	err := r.db.Exec(`INSERT INTO site_settings(id,enable_guestbook,enable_user_edit,enable_socials) VALUES(1,?,?,?)
  ON DUPLICATE KEY UPDATE enable_guestbook=?,enable_user_edit=?,enable_socials=?`, s.Guestbook, s.UserEdit, s.Socials, s.Guestbook, s.UserEdit, s.Socials).Error
+	s.AIEnabled = r.aiEnabled()
 	return s, err
 }

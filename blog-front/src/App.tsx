@@ -43,6 +43,7 @@ import { useUserStore } from './stores/userStore'
 import { useReadingStore } from './stores/readingStore'
 import { useSettingsStore } from './stores/settingsStore'
 
+const Assistant = lazy(() => import('./components/Assistant/Assistant'))
 const HomePage = lazy(() => import('./views/Home/HomePage'))
 const ClassicHome = lazy(() => import('./views/Home/ClassicHome'))
 const PlazaPage = lazy(chapterLoaders.plaza)
@@ -81,9 +82,24 @@ export default function App() {
   const [route, setRoute] = useState<Route>(urlToRoute)
   const { theme: appTheme, applyServerSettings, presentation, setPresentation } = useSettingsStore()
   const island = presentation === 'island' && route.name !== 'admin' && route.name !== 'editor'
+  useEffect(() => {
+    const refreshAI = () => {
+      void getSiteSettings(true)
+        .then(({ data }) => {
+          if (data.code === 200) setAIEnabled(!!data.data.aiEnabled)
+        })
+        .catch(() => {})
+    }
+    window.addEventListener('focus', refreshAI)
+    return () => window.removeEventListener('focus', refreshAI)
+  }, [])
+  const [assistantHost, setAssistantHost] = useState<HTMLDivElement | null>(null)
+  const [aiEnabled, setAIEnabled] = useState(false)
+  const assistantOwner = useUserStore((s) => s.userInfo?.id)
   const reading = island && route.name !== 'home'
   const [islandDark, setIslandDark] = useState(appTheme === 'dark')
   const [visits, setVisits] = useState<StationId[]>([])
+  const [mapRequest, setMapRequest] = useState(0)
   const [overviewRequest, setOverviewRequest] = useState(0)
   const [skipFlight, setSkipFlight] = useState(reading)
   const [turn, setTurn] = useState({ pages: [] as Route[], backward: false })
@@ -166,6 +182,7 @@ export default function App() {
         const siteRes = await getSiteSettings(true)
         if (siteRes.data.code === 200) {
           applyServerSettings(siteRes.data.data)
+          setAIEnabled(!!siteRes.data.data.aiEnabled)
         }
       } catch (error) {
         console.error(error)
@@ -569,6 +586,7 @@ export default function App() {
 
       {!island && (route.name === 'home' || route.name === 'article') && (
         <ClassicHome
+          assistantHost={setAssistantHost}
           onNavigate={handleNavigate}
           id={route.name === 'article' ? route.params.id : undefined}
           onClose={() => (window.history.state?.fromNotes ? window.history.back() : returnHome())}
@@ -605,6 +623,7 @@ export default function App() {
       {route.name === 'user' && <UserPage tab={route.params?.tab} onNavigate={handleNavigate} />}
       {route.name === 'admin' && (
         <AdminPage
+          onAIChange={setAIEnabled}
           tab={route.params?.tab}
           onHome={() =>
             window.history.state?.name === 'admin' ? window.history.back() : returnHome()
@@ -664,6 +683,20 @@ export default function App() {
     >
       <div className={island ? 'appViewport appViewport--home' : 'appViewport classic'}>
         {!island && <SakuraEffect />}
+        {!['admin', 'editor', 'auth', '404'].includes(route.name) && (
+          <Suspense fallback={null}>
+            <Assistant
+              key={assistantOwner ?? 'guest'}
+              ai={aiEnabled}
+              onMap={() => setMapRequest((n) => n + 1)}
+              route={route}
+              host={assistantHost}
+              onNavigate={handleNavigate}
+              island={island}
+              dark={island ? islandDark : isDark}
+            />
+          </Suspense>
+        )}
         {!island && !['admin', 'editor', 'auth'].includes(route.name) && (
           <NoteDock hidden={route.name === 'article'} onNavigate={handleNavigate} />
         )}
@@ -690,6 +723,7 @@ export default function App() {
                   landOnLoad={skipFlight}
                   onDarkChange={setIslandDark}
                   onVisits={setVisits}
+                  mapRequest={mapRequest}
                   overviewRequest={overviewRequest}
                 />
               </Suspense>
@@ -697,6 +731,7 @@ export default function App() {
             <Suspense fallback={loading}>
               {reading && (
                 <IslandBook
+                  assistantHost={setAssistantHost}
                   route={route}
                   dark={islandDark}
                   turn={turn}

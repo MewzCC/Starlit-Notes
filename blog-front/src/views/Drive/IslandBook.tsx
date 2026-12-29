@@ -27,6 +27,7 @@ import './island-book.css'
 import './station-chapters.css'
 
 type Props = {
+  assistantHost?: (host: HTMLDivElement | null) => void
   route: Route
   turn: { pages: Route[]; backward: boolean }
   dark: boolean
@@ -54,6 +55,7 @@ function RouteLine() {
 }
 
 export default function IslandBook({
+  assistantHost,
   route,
   turn,
   dark,
@@ -381,6 +383,7 @@ export default function IslandBook({
         </div>
         <i className="islandBook__ribbon" aria-hidden="true" />
       </section>
+      <div className="bot-host" ref={assistantHost} />
     </div>
   )
 }

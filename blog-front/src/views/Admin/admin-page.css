@@ -319,11 +319,20 @@
   }
 }
 
-@media (max-width: 420px) {
+@media (max-width: 520px) {
   .adminRoot .adminMenu .ant-menu-item .anticon {
     display: none;
   }
   .adminRoot .adminMenu .ant-menu-item .ant-menu-title-content {
     margin-inline-start: 0;
+  }
+}
+
+@media (max-width: 365px) {
+  .adminRoot .adminMenu {
+    padding-inline: 2px;
+  }
+  .adminRoot .adminMenu .ant-menu-item {
+    font-size: 12px;
   }
 }

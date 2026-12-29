@@ -16,6 +16,7 @@ function changeName(kind: Kind, old: string, name: string) {
     else article.tags = [...new Set(article.tags.map((tag) => (tag === old ? name : tag)))]
   }
 }
+let ai = { url: '', model: '', enabled: false, hasKey: false, fromEnv: false }
 const site = { enableGuestbook: true, enableSocials: true, enableUserEdit: false }
 const published = () => articles.filter((a) => !a.status || a.status === 'approved')
 const groupList = (kind: Kind, all: boolean) => {
@@ -49,9 +50,59 @@ export const demoAdapter: AxiosAdapter = async (config) => {
     user: visitor,
   })
   const submit = () => JSON.parse(config.data)
+  if (url === '/admin/ai' && method === 'get') return respond(ai)
+  if (url.startsWith('/admin/ai')) {
+    const { url: endpoint, model, apiKey, enabled, clearKey } = submit()
+    if (!/^https?:\/\/[^\s/?#@]+(?:\/[^?#]*)?$/.test(endpoint))
+      return respond(null, 400, '请填写有效的 API 地址')
+    if (ai.hasKey && !apiKey && !clearKey && endpoint !== ai.url)
+      return respond(null, 400, '地址已变更，请重新输入或清除密钥')
+    if (url === '/admin/ai/models')
+      return respond(['starlit-chat', 'starlit-light', 'starlit-reasoner'])
+    if (!model) return respond(null, 400, '请填写模型')
+    if (url === '/admin/ai/test') return respond({ latencyMs: 128, streaming: true })
+    if (method === 'put') {
+      ai = {
+        url: endpoint,
+        model,
+        enabled,
+        hasKey: !!apiKey || (ai.hasKey && !clearKey),
+        fromEnv: false,
+      }
+      return respond(ai)
+    }
+  }
+  if (url === '/assistant/chat' && ai.enabled) {
+    const { island, sources } = submit()
+    const article = published().find((a) => sources.includes(a.id))
+    const text =
+      '【演示】我是' +
+      (island ? '灯塔船长' : '纸仔') +
+      '，当前模型为 ' +
+      ai.model +
+      '。' +
+      (article ? article.summary : '可以问问我博客里有哪些旅行随笔。')
+    const tokens = Array.from(text)
+    const encoder = new TextEncoder()
+    const data = new ReadableStream({
+      async pull(controller) {
+        await new Promise((resolve) => setTimeout(resolve, 55))
+        if (config.signal?.aborted) {
+          controller.close()
+          return
+        }
+        const part = tokens.splice(0, 2).join('')
+        controller.enqueue(
+          encoder.encode('data: ' + (part ? JSON.stringify({ text: part }) : '[DONE]') + '\n\n'),
+        )
+        if (!part) controller.close()
+      },
+    })
+    return { ...respond(null), data }
+  }
   if (url === '/site/settings' || url === '/admin/settings') {
     if (method === 'put') Object.assign(site, submit())
-    return respond(site)
+    return respond({ ...site, aiEnabled: ai.enabled })
   }
   if (url === '/admin/articles')
     return respond(

@@ -23,6 +23,26 @@ CREATE TABLE IF NOT EXISTS site_settings (
   enable_socials BIT(1) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS assistant_settings (
+  id TINYINT UNSIGNED NOT NULL PRIMARY KEY,
+  enabled BOOLEAN NOT NULL DEFAULT FALSE,
+  endpoint VARCHAR(2048) NOT NULL,
+  model VARCHAR(255) NOT NULL,
+  encrypted_key BLOB NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS article_categories (
+  id CHAR(36) NOT NULL PRIMARY KEY,
+  name VARCHAR(255) NOT NULL,
+  UNIQUE KEY uk_article_categories_name (name)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS article_tag_names (
+  id CHAR(36) NOT NULL PRIMARY KEY,
+  name VARCHAR(255) NOT NULL,
+  UNIQUE KEY uk_article_tag_names_name (name)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS articles (
   id VARCHAR(64) NOT NULL PRIMARY KEY,
   created_at DATETIME(6) NOT NULL,

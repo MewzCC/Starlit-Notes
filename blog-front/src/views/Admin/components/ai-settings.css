@@ -1,0 +1,249 @@
+.ai-admin {
+  width: 100%;
+  max-width: 1020px;
+  margin: clamp(0px, 2vh, 32px) auto 36px;
+  color: var(--text-primary);
+  font-size: 15px;
+  line-height: 1.6;
+}
+.ai-admin * {
+  box-sizing: border-box;
+}
+.ai-admin :is(h2, h3, p, dl, dd) {
+  margin: 0;
+  color: inherit;
+}
+.ai-admin h2 {
+  font-size: clamp(24px, 2.4vw, 32px);
+  font-weight: 720;
+}
+.ai-admin h3 {
+  font-size: 18px;
+  font-weight: 650;
+}
+.ai-admin h3 .anticon {
+  color: var(--primary-color);
+  margin-right: 5px;
+}
+.ai-admin p,
+.ai-admin small,
+.ai-admin dt {
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+.ai-admin p {
+  margin-top: 6px;
+}
+.ai-admin small {
+  display: block;
+  font-size: 13px;
+  margin-top: 6px;
+  overflow-wrap: anywhere;
+}
+.ai-admin .ai-demo {
+  font-size: 13px;
+}
+.ai-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(244px, 30%);
+  gap: 22px;
+  margin-top: 24px;
+  align-items: start;
+}
+.ai-form,
+.ai-layout aside {
+  background: var(--admin-card-bg);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: clamp(18px, 2.2vw, 32px);
+}
+.ai-form header,
+.ai-form footer,
+.ai-model,
+.ai-identity,
+.ai-admin button:not(.ant-switch) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ai-form header,
+.ai-form footer {
+  justify-content: space-between;
+}
+.ai-form header {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 20px;
+}
+.ai-form header small {
+  margin-top: 2px;
+}
+.ai-form > label {
+  display: block;
+  margin: 21px 0 8px;
+  font-weight: 600;
+  font-size: 14px;
+}
+.ai-form input:not([type='checkbox']),
+.ai-form .ant-select {
+  min-width: 0;
+  width: 100%;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  padding: 0 13px;
+  height: 43px;
+  font: inherit;
+  color: var(--text-primary);
+}
+.ai-form .ant-select {
+  flex: 1;
+}
+.ai-form input:not([type='checkbox']):focus,
+.ai-form .ant-select-focused {
+  border-color: var(--primary-color);
+  outline: none;
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.ai-form .ant-select input:not([type='checkbox']) {
+  background: transparent;
+  padding: 0;
+  border: none;
+  box-shadow: none;
+  height: 100%;
+}
+.ai-form em {
+  font-weight: 500;
+  color: var(--primary-color);
+  font-style: normal;
+  font-size: 12px;
+  margin-left: 6px;
+}
+.ai-form .ai-clear {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 7px 0 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 400;
+  cursor: pointer;
+}
+.ai-clear input {
+  accent-color: var(--primary-color);
+}
+.ai-admin button:not(.ant-switch) {
+  border: 1px solid var(--line);
+  background: var(--paper);
+  padding: 0 17px;
+  min-height: 42px;
+  justify-content: center;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  color: inherit;
+  border-radius: 11px;
+  transition:
+    transform 0.2s,
+    background 0.2s;
+  white-space: nowrap;
+}
+.ai-admin button:not(.ant-switch):not(:disabled):hover {
+  transform: translateY(-1px);
+  border-color: var(--primary-color);
+}
+.ai-admin button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+.ai-admin .ai-save:not(.ant-switch) {
+  background: var(--primary-color);
+  border: none;
+  color: var(--paper);
+  padding-inline: 26px;
+}
+.ai-admin .ai-key {
+  position: relative;
+}
+.ai-admin .ai-key input:not([type='checkbox']) {
+  padding-right: 50px;
+}
+.ai-admin .ai-key button:not(.ant-switch) {
+  position: absolute;
+  right: 0;
+  top: 0;
+  background: none;
+  border: none;
+  font-size: 17px;
+  color: var(--text-secondary);
+}
+.ai-result {
+  font-size: 13px;
+  margin-top: 11px;
+  color: var(--text-primary);
+  min-height: 24px;
+}
+.ai-result .anticon {
+  color: #26a079;
+}
+.ai-result[role='alert'] {
+  color: var(--primary-color);
+}
+.ai-form footer {
+  margin-top: 10px;
+}
+.ai-identity {
+  margin: 20px 0;
+  gap: 15px;
+}
+.ai-identity small {
+  margin: 0;
+}
+.ai-identity svg {
+  width: 54px;
+  transition: transform 0.3s;
+}
+.ai-identity:hover svg {
+  transform: rotate(-6deg) translateY(-3px);
+}
+.ai-admin dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 13px;
+  padding: 20px 0;
+  margin: 23px 0 17px;
+  border-block: 1px solid var(--line);
+  font-size: 14px;
+}
+.ai-admin dd {
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 1030px) {
+  .ai-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 480px) {
+  .ai-form {
+    padding: 17px 14px;
+  }
+  .ai-admin button:not(.ant-switch) {
+    gap: 5px;
+    padding: 0 11px;
+  }
+  .ai-model {
+    gap: 6px;
+  }
+  .ai-form .ant-select {
+    font-size: 13px;
+  }
+  .ai-layout {
+    margin-top: 15px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ai-admin * {
+    transition: none !important;
+  }
+}

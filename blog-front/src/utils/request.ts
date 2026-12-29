@@ -45,7 +45,6 @@ service.interceptors.response.use(
     return response
   },
   (error) => {
-    console.error('Request error:', error)
     if (!error.config?.silentError)
       message.error(error.response?.data?.message || error.message || '请求失败')
     return Promise.reject(error)

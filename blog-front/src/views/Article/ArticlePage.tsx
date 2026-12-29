@@ -30,6 +30,7 @@ import { routeToUrl } from '../../utils/routing'
 import { useReadingStore } from '../../stores/readingStore'
 import { useUserStore } from '../../stores/userStore'
 import './article-page.css'
+import { useOpenNote } from '../../components/Assistant/answers'
 import NoteReader from './NoteReader'
 
 export type ArticlePageProps = {
@@ -79,6 +80,11 @@ export default function ArticlePage({
   const progress = useRef<HTMLDivElement>(null)
   const body = useRef<HTMLDivElement>(null)
   const hasArticle = !!article
+  useEffect(() => {
+    if (!article || (article.status && article.status !== 'approved')) return
+    useOpenNote.setState({ note: article })
+    return () => useOpenNote.setState({ note: undefined })
+  }, [article])
   const account = useUserStore((state) => state.userInfo?.id ?? null)
 
   useEffect(() => {

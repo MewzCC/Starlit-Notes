@@ -214,6 +214,11 @@ export default function NavBar({
               label: '标签管理',
               onClick: () => handleNav({ name: 'admin', params: { tab: 'tags' } }),
             },
+            {
+              key: 'manageAI',
+              label: 'AI 配置',
+              onClick: () => handleNav({ name: 'admin', params: { tab: 'ai' } }),
+            },
           ]
         : []),
       { key: 'tag', label: '标签', onClick: () => handleNav(chapters.tag) },

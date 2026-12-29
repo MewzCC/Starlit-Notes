@@ -5,8 +5,10 @@ import {
   ArrowLeftOutlined,
   FolderOpenOutlined,
   TagsOutlined,
+  RobotOutlined,
 } from '@ant-design/icons'
 import NoteTheme from '../../components/Layout/NoteTheme'
+import AISettings from './components/AISettings'
 import MetadataTab from './components/MetadataTab'
 import SettingsTab from './components/SettingsTab'
 import ArticleReviewTab from './components/ArticleReviewTab'
@@ -14,14 +16,16 @@ import './admin-page.css'
 
 const { Sider, Content } = Layout
 
-type Tab = 'settings' | 'review' | 'categories' | 'tags'
+type Tab = 'settings' | 'review' | 'categories' | 'tags' | 'ai'
 export default function AdminPage({
   tab = 'settings',
   onHome,
   onTab,
+  onAIChange,
 }: {
   tab?: Tab
   onHome: () => void
+  onAIChange: (enabled: boolean) => void
   onTab: (tab: Tab) => void
 }) {
   return (
@@ -52,12 +56,15 @@ export default function AdminPage({
               { key: 'review', icon: <AuditOutlined />, label: '文章审核' },
               { key: 'categories', icon: <FolderOpenOutlined />, label: '分类管理' },
               { key: 'tags', icon: <TagsOutlined />, label: '标签管理' },
+              { key: 'ai', icon: <RobotOutlined />, label: 'AI 配置' },
             ]}
           />
         </Sider>
 
         <Content className="adminContent">
-          {tab === 'tags' || tab === 'categories' ? (
+          {tab === 'ai' ? (
+            <AISettings onSaved={onAIChange} />
+          ) : tab === 'tags' || tab === 'categories' ? (
             <MetadataTab key={tab} kind={tab} />
           ) : tab === 'settings' ? (
             <SettingsTab />

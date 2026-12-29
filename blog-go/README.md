@@ -1,6 +1,6 @@
 # Starlit Notes Go 服务
 
-Go 1.26+、Gin、GORM、MySQL、Redis。业务代码按功能拆分在 [internal/blog](internal/blog)，42 个 HTTP 接口集中注册在 [http.go](internal/blog/http.go)。前端使用的类型见 [api.ts](../blog-front/src/types/api.ts)。
+Go 1.26+、Gin、GORM、MySQL、Redis。业务代码按功能拆分在 [internal/blog](internal/blog)，47 个 HTTP 接口集中注册在 [http.go](internal/blog/http.go)。前端使用的类型见 [api.ts](../blog-front/src/types/api.ts)。
 
 ## 启动
 
@@ -19,11 +19,19 @@ go build -o bin/blog-go ./cmd/server
 
 ### 新建空库
 
-在已创建的空数据库中执行 [001_schema.sql](migrations/001_schema.sql)。这个文件只包含建表语句和字符集设置。复制 [.env.example](.env.example) 为 `.env`，填入数据库、Redis、邮件和账号配置。新项目可用 `openssl rand -base64 48` 生成密钥。只有 `users` 表为空且配置了 `DEFAULT_ADMIN_PASSWORD` 才会创建首个管理员。首次启动后可移除该密码。
+在已创建的空数据库中执行 [001_schema.sql](migrations/全量/001_schema.sql)。全量脚本已包含分类、标签和 AI 配置表，执行后无需再导入增量。复制 [.env.example](.env.example) 为 `.env`，填入数据库、Redis、邮件和账号配置。新项目可用 `openssl rand -base64 48` 生成密钥。只有 `users` 表为空且配置了 `DEFAULT_ADMIN_PASSWORD` 才会创建首个管理员。首次启动后可移除该密码。
 
-### 分类、标签管理与旧库升级
+### 旧库增量升级
 
-启动时自动检查 `article_categories` 和 `article_tag_names` 表，从现有文章及其标签关联中补录缺失的分类和标签，保留文章和原有发布状态。服务账号无建表权限时，请先由数据库管理员在目标库执行 [002_categories.sql](migrations/002_categories.sql) 和 [003_tags.sql](migrations/003_tags.sql)。无需重新执行基础建表脚本。
+服务启动时检查缺失的表，并从已有文章补录分类和标签。有建表权限时可自动升级。手动升级请先备份数据库，在 [增量目录](migrations/增量) 按编号仅执行缺少的版本。
+
+| 版本 | 新增表 |
+| --- | --- |
+| [002_categories.sql](migrations/增量/002_categories.sql) | article_categories |
+| [003_tags.sql](migrations/增量/003_tags.sql) | article_tag_names |
+| [004_assistant.sql](migrations/增量/004_assistant.sql) | assistant_settings |
+
+### 分类和标签管理
 
 管理员通过 `GET /api/admin/categories` 查看所有分类和文章总数，包括空分类和未公开文章。通过 `POST /api/admin/categories` 新建，`PUT /api/admin/categories/:id` 改名，两者的请求体均为 `{"name":"分类名称"}`。删除空分类使用 `DELETE /api/admin/categories/:id`。删除有文章的分类必须通过 `?moveTo=目标分类ID` 指定接收分类，否则返回 409。转移与删除在同一个事务内完成。
 
@@ -46,9 +54,17 @@ go test ./...
 go vet ./...
 ```
 
-设置 `BLOG_TEST_MYSQL_DSN` 后还会运行覆盖 42 个接口的集成测试。使用专门的测试实例和具备建库、删库权限的测试账号。每次运行创建独立随机数据库，只删除本次创建的库。Redis 使用进程内测试实例，邮件使用模拟投递，上传写入临时目录。
+设置 `BLOG_TEST_MYSQL_DSN` 后还会运行覆盖 47 个接口的集成测试。使用专门的测试实例和具备建库、删库权限的测试账号。每次运行创建独立随机数据库，只删除本次创建的库。Redis 使用进程内测试实例，邮件使用模拟投递，上传写入临时目录。
 
 ```powershell
 $env:BLOG_TEST_MYSQL_DSN = 'testuser:password@tcp(127.0.0.1:3306)/'
 go test -count=1 -v ./...
 ```
+
+### 纸仔和灯塔船长
+
+默认使用公开文章检索和岛屿导览。管理员在「AI 配置」中填写兼容 Chat Completions 的服务地址、密钥和模型。地址可以是服务根地址（自动补 /v1）、版本路径或完整的 /chat/completions 地址。只对可信服务使用密钥，远程服务建议用 HTTPS。获取模型和测试连接使用当前表单，保存后两个助手共同使用新配置。演示模式仅模拟配置和流式输出。
+
+未保存过后台配置时，沿用 ASSISTANT_CHAT_URL、ASSISTANT_MODEL 和可选的 ASSISTANT_API_KEY 环境变量。保存后以数据库为准，密钥由服务端通过 JWT_SECRET 派生的独立密钥加密。轮换 JWT_SECRET 后需重新输入 API Key。切换接口地址时需要重新输入或清除旧密钥。
+
+启用后，`POST /api/assistant/chat` 将当前问题、最近两轮对话和最多三篇公开文章的节选发给配置的服务，访客的账号资料、草稿及密钥不会拼入提示。调用模型需要 Redis，按连接来源 IP 每分钟限 10 次，反代场景同一代理的访客共享额度。模型不可用时退回站内检索。聊天记录只保留在当前页面内存，刷新或切换账号会清空。

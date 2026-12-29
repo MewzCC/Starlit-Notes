@@ -60,6 +60,7 @@ type DriveHomeProps = {
   landOnLoad?: boolean
   onDarkChange?: (dark: boolean) => void
   onVisits?: (ids: StationId[]) => void
+  mapRequest?: number
   overviewRequest?: number
 }
 
@@ -70,6 +71,7 @@ export default function DriveHome({
   onDarkChange,
   onVisits,
   overviewRequest,
+  mapRequest,
 }: DriveHomeProps) {
   const skipFlight = useRef(landOnLoad)
   const canvasRef = useRef<HTMLCanvasElement>(null),
@@ -420,6 +422,13 @@ export default function DriveHome({
       engineRef.current?.skipIntro()
     }
   }, [overviewRequest])
+  const previousMapRequest = useRef(mapRequest)
+  useEffect(() => {
+    if (mapRequest !== previousMapRequest.current) {
+      previousMapRequest.current = mapRequest
+      setPanel('map')
+    }
+  }, [mapRequest])
   const resumeDriving = () => {
     setPaused(false)
     canvasRef.current?.focus({ preventScroll: true })

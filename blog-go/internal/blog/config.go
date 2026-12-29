@@ -18,6 +18,7 @@ import (
 )
 
 type Config struct {
+	Assistant                                          assistantConfig
 	Address, DSN, UploadDir, AdminEmail, AdminPassword string
 	Redis                                              redis.Options
 	Secret                                             []byte
@@ -130,6 +131,7 @@ func LoadConfig() (Config, error) {
 		Password:    get("REDIS_PASSWORD"),
 		DialTimeout: time.Second, MaxRetries: -1, DialerRetries: 1,
 	}
+	c.Assistant = assistantConfig{URL: get("ASSISTANT_CHAT_URL"), Model: get("ASSISTANT_MODEL"), Key: get("ASSISTANT_API_KEY")}
 	c.Mail = mailConfig{
 		Host: get("MAIL_HOST"), Port: env("MAIL_PORT", "465"),
 		Username: get("MAIL_USERNAME"), Password: get("MAIL_PASSWORD"),
@@ -164,6 +166,10 @@ func Open(cfg Config) (*App, error) {
 		return nil, err
 	}
 	if err = initTags(db); err != nil {
+		a.Close()
+		return nil, err
+	}
+	if err = initAssistant(db); err != nil {
 		a.Close()
 		return nil, err
 	}

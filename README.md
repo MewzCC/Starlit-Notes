@@ -46,16 +46,14 @@ npm run demo -- --host 127.0.0.1 --port 4173
 
 ### 1. 准备数据库
 
-**已有数据库请跳过基础建表脚本。** 先备份数据库和上传目录，按 [Go 服务说明](blog-go/README.md) 复用原来的 JWT 密钥、时区、上传路径和 Redis 配置。新版服务会自动创建分类表和标签表，并补录已有名称。若服务账号没有建表权限，请先在目标库执行 [002_categories.sql](blog-go/migrations/002_categories.sql) 和 [003_tags.sql](blog-go/migrations/003_tags.sql)。
+**已有数据库只升级缺少的版本。** 先备份数据库和上传目录，按 [Go 服务说明](blog-go/README.md) 复用 JWT 密钥、时区、上传路径和 Redis 配置。服务默认补建缺失的表。若服务账号没有建表权限，请按编号执行 [增量脚本](blog-go/migrations/增量) 中尚未安装的版本。已经有分类、标签表的库只需执行 [004_assistant.sql](blog-go/migrations/增量/004_assistant.sql)。
 
 新安装时，在仓库根目录打开 MySQL 客户端，执行以下语句创建空库。建表脚本不导入示例文章。
 
 ```sql
 CREATE DATABASE blog CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE blog;
-SOURCE blog-go/migrations/001_schema.sql;
-SOURCE blog-go/migrations/002_categories.sql;
-SOURCE blog-go/migrations/003_tags.sql;
+SOURCE blog-go/migrations/全量/001_schema.sql;
 ```
 
 ### 2. 启动 Go 服务

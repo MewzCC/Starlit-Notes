@@ -34,7 +34,12 @@ function tilt(event: React.PointerEvent<HTMLButtonElement>) {
   photo.style.setProperty('--py', y * 100 + '%')
 }
 
-type Props = { onNavigate: (route: Route) => void; id?: string; onClose: () => void }
+type Props = {
+  assistantHost?: (host: HTMLDivElement | null) => void
+  onNavigate: (route: Route) => void
+  id?: string
+  onClose: () => void
+}
 type Reaction = { likes: number; isLiked: boolean }
 
 export default function ClassicHome(props: Props) {
@@ -109,6 +114,7 @@ export default function ClassicHome(props: Props) {
 }
 
 function Feed({
+  assistantHost,
   list,
   category,
   id,
@@ -267,6 +273,7 @@ function Feed({
             />
           )}
         </Suspense>
+        <div className="bot-host" ref={assistantHost} />
       </Modal>
     </>
   )

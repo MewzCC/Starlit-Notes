@@ -13,5 +13,5 @@ export type Route =
   | { name: 'editor' }
   | { name: 'auth' }
   | { name: 'user'; params?: { tab: 'profile' | 'history' | 'favorites' | 'settings' } }
-  | { name: 'admin'; params?: { tab: 'tags' | 'categories' | 'settings' | 'review' } }
+  | { name: 'admin'; params?: { tab: 'ai' | 'tags' | 'categories' | 'settings' | 'review' } }
   | { name: '404' }

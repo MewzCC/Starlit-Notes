@@ -9,6 +9,7 @@ export type HomePageProps = {
   landOnLoad?: boolean
   onDarkChange?: (dark: boolean) => void
   onVisits?: (ids: StationId[]) => void
+  mapRequest?: number
   overviewRequest?: number
 }
 export default function HomePage(props: HomePageProps) {

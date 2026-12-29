@@ -82,7 +82,9 @@ func (a *App) handle(level access, fn endpoint) gin.HandlerFunc {
 			return
 		}
 		data, err := fn(r)
-		write(c, data, r.message, err)
+		if !c.Writer.Written() {
+			write(c, data, r.message, err)
+		}
 	}
 }
 
@@ -110,6 +112,11 @@ func (a *App) Router() *gin.Engine {
 	api.GET("/site/settings", a.handle(public, settings))
 	api.GET("/admin/settings", a.handle(admin, settings))
 	api.PUT("/admin/settings", a.handle(admin, updateSettings))
+	api.GET("/admin/ai", a.handle(admin, getAI))
+	api.PUT("/admin/ai", a.handle(admin, saveAI))
+	api.POST("/admin/ai/models", a.handle(admin, listAIModels))
+	api.POST("/admin/ai/test", a.handle(admin, testAI))
+	api.POST("/assistant/chat", a.handle(public, assistantChat))
 	api.GET("/articles", a.handle(public, articles))
 	api.POST("/articles", a.handle(admin, createArticle))
 	api.GET("/articles/:id", a.handle(public, detail))
