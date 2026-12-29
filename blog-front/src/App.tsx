@@ -4,6 +4,7 @@ import {
   lazy,
   startTransition,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useState,
   type FormEvent,
@@ -140,7 +141,7 @@ export default function App() {
     [forgotValue.password],
   )
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const checkSystem = () => window.matchMedia('(prefers-color-scheme: dark)').matches
 
     const updateTheme = () => {
@@ -563,11 +564,14 @@ export default function App() {
       )}
       {route.name === 'editor' && (
         <ArticleEditorPage
+          editId={route.params?.id}
           onBack={() =>
             window.history.state?.name === 'editor' ? window.history.back() : returnHome()
           }
           onPublished={(id) => {
-            const next: Route = { name: 'article', params: { id } }
+            const next: Route = route.params?.id
+              ? { name: 'admin', params: { tab: 'articles' } }
+              : { name: 'article', params: { id } }
             window.history.replaceState(null, '', routeToUrl(next))
             setRoute(next)
           }}
@@ -623,6 +627,10 @@ export default function App() {
       {route.name === 'user' && <UserPage tab={route.params?.tab} onNavigate={handleNavigate} />}
       {route.name === 'admin' && (
         <AdminPage
+          onWrite={(id) =>
+            handleNavigate(id ? { name: 'editor', params: { id } } : { name: 'editor' })
+          }
+          onRead={openArticle}
           onAIChange={setAIEnabled}
           tab={route.params?.tab}
           onHome={() =>

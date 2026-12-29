@@ -38,7 +38,9 @@ export const urlToRoute = (query = window.location.search): Route => {
     case 'about':
       return { name: 'about' }
     case 'editor':
-      return { name: 'editor' }
+      return params.get('id')
+        ? { name: 'editor', params: { id: params.get('id')! } }
+        : { name: 'editor' }
     case 'user': {
       const tab = params.get('tab')
       return {
@@ -50,7 +52,11 @@ export const urlToRoute = (query = window.location.search): Route => {
     }
     case 'admin': {
       const tab = params.get('tab')
-      return tab === 'ai' ||
+      return tab === 'dashboard' ||
+        tab === 'articles' ||
+        tab === 'images' ||
+        tab === 'logs' ||
+        tab === 'ai' ||
         tab === 'tags' ||
         tab === 'categories' ||
         tab === 'review' ||

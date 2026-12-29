@@ -84,6 +84,7 @@
   font-size: 14px;
 }
 .ai-form input:not([type='checkbox']),
+.ai-form textarea,
 .ai-form .ant-select {
   min-width: 0;
   width: 100%;
@@ -99,6 +100,7 @@
   flex: 1;
 }
 .ai-form input:not([type='checkbox']):focus,
+.ai-form textarea:focus,
 .ai-form .ant-select-focused {
   border-color: var(--primary-color);
   outline: none;
@@ -218,6 +220,66 @@
 .ai-admin dd {
   text-align: right;
   overflow-wrap: anywhere;
+}
+
+.ai-admin [hidden] {
+  display: none;
+}
+.ai-sections {
+  display: inline-flex;
+  gap: 4px;
+  background: var(--admin-card-bg);
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  padding: 4px;
+  margin: 20px 0 10px;
+}
+.ai-admin .ai-sections button:not(.ant-switch) {
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  min-height: 38px;
+}
+.ai-admin .ai-sections button[aria-pressed='true'] {
+  background: var(--accent-soft);
+  color: var(--primary-color);
+}
+.ai-personas {
+  margin-top: 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.ai-persona .ai-identity {
+  margin: 0;
+  gap: 12px;
+}
+.ai-persona header {
+  padding-bottom: 16px;
+}
+.ai-persona-status {
+  background: var(--paper);
+  color: var(--text-secondary);
+  border-radius: 20px;
+  padding: 4px 12px;
+  font-size: 12px;
+}
+.ai-persona-status[data-dirty='true'] {
+  background: var(--accent-soft);
+  color: var(--primary-color);
+}
+.ai-persona label span {
+  float: right;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.ai-persona textarea {
+  display: block;
+  min-height: 148px;
+  height: clamp(160px, 22vh, 260px);
+  padding-block: 11px;
+  resize: vertical;
+  line-height: 1.8;
 }
 @media (max-width: 1030px) {
   .ai-layout {

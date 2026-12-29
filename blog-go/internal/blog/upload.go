@@ -51,6 +51,7 @@ func upload(r *request) (any, error) {
 	if h.Size > 100<<20 {
 		return nil, fail(413, "上传文件超出大小限制")
 	}
+	r.logContent = filepath.Base(h.Filename)
 	ext := strings.ToLower(filepath.Ext(h.Filename))
 	if ext != ".mp4" && ext != ".webm" {
 		return nil, bad("仅支持 MP4 或 WebM 视频")
@@ -98,10 +99,16 @@ func upload(r *request) (any, error) {
 	return gin.H{"videoKey": key, "url": url, "mime": mime, "size": n, "poster": nil, "thumbnailsVtt": nil}, nil
 }
 
-func (a *App) serveVideo(c *gin.Context) {
+func (a *App) serveUpload(c *gin.Context) {
 	name := c.Param("file")
 	ext := strings.ToLower(filepath.Ext(name))
-	if !filepath.IsLocal(name) || filepath.Base(name) != name || (ext != ".mp4" && ext != ".webm") {
+	mime := imageMIME[ext]
+	if ext == ".mp4" || ext == ".webm" {
+		mime = "video/" + ext[1:]
+	} else if !strings.HasPrefix(name, "image_") {
+		mime = ""
+	}
+	if !filepath.IsLocal(name) || filepath.Base(name) != name || mime == "" {
 		c.Status(404)
 		return
 	}
@@ -116,7 +123,7 @@ func (a *App) serveVideo(c *gin.Context) {
 		c.Status(404)
 		return
 	}
-	c.Header("Content-Type", "video/"+ext[1:])
+	c.Header("Content-Type", mime)
 	c.Header("X-Content-Type-Options", "nosniff")
 	http.ServeContent(c.Writer, c.Request, name, info.ModTime(), file)
 }

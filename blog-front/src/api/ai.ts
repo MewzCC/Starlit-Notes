@@ -1,3 +1,4 @@
+import { isAxiosError } from 'axios'
 import request from '../utils/request'
 import type { ApiResponse } from '../types/api'
 
@@ -25,3 +26,19 @@ export const testAI = (form: AIForm) =>
     form,
     options,
   )
+
+export type AssistantMode = 'classic' | 'island'
+export type Persona = { role: string; prompt: string }
+export type PersonaSettings = {
+  personas: Record<AssistantMode, Persona>
+  defaults: Record<AssistantMode, Persona>
+}
+export const getPersonas = () =>
+  request.get<ApiResponse<PersonaSettings>>(path + '/personas', { silentError: true })
+export const savePersona = (mode: AssistantMode, persona: Persona) =>
+  request.put<ApiResponse<Persona>>(path + '/personas/' + mode, persona, { silentError: true })
+
+export function errorMessage(err: unknown) {
+  if (isAxiosError(err)) return err.response?.data?.message || '请求失败，请检查网络或稍后重试'
+  return err instanceof Error ? err.message : '操作失败，请重试'
+}

@@ -64,7 +64,7 @@ func testApp(t *testing.T) *App {
 			}
 		}
 	}
-	for _, table := range []string{"article_categories", "article_tag_names", "assistant_settings"} {
+	for _, table := range []string{"article_categories", "article_tag_names", "assistant_settings", "assistant_personas", "daily_views", "image_assets", "operation_logs"} {
 		if _, err := setup.Exec("SELECT 1 FROM " + table + " LIMIT 0"); err != nil {
 			t.Fatalf("incomplete full schema: %v", err)
 		}

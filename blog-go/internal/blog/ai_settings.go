@@ -27,10 +27,15 @@ type assistantSettings struct {
 }
 
 func initAssistant(db *gorm.DB) error {
-	if db.Migrator().HasTable("assistant_settings") {
-		return nil
+	if !db.Migrator().HasTable("assistant_settings") {
+		if err := db.Exec(migrations.Assistant).Error; err != nil {
+			return err
+		}
 	}
-	return db.Exec(migrations.Assistant).Error
+	if !db.Migrator().HasTable("assistant_personas") {
+		return db.Exec(migrations.AssistantPersonas).Error
+	}
+	return nil
 }
 
 // Bind a stored key to the exact chat endpoint. Never forward an old key

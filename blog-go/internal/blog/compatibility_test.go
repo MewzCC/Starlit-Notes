@@ -83,8 +83,8 @@ func TestVideoSignatures(t *testing.T) {
 func TestRoutesAndCORS(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	g := (&App{}).Router()
-	if len(g.Routes()) != 49 {
-		t.Fatal("expected 47 API routes plus GET and HEAD for uploads")
+	if len(g.Routes()) != 61 {
+		t.Fatal("expected 59 API routes plus GET and HEAD for uploads")
 	}
 	req := httptest.NewRequest("OPTIONS", "/api/articles", nil)
 	w := httptest.NewRecorder()

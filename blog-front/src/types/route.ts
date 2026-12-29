@@ -1,3 +1,13 @@
+export type AdminTab =
+  | 'dashboard'
+  | 'articles'
+  | 'images'
+  | 'logs'
+  | 'ai'
+  | 'tags'
+  | 'categories'
+  | 'settings'
+  | 'review'
 export type Route =
   | { name: 'home' }
   | { name: 'plaza' }
@@ -10,8 +20,8 @@ export type Route =
   | { name: 'archive' }
   | { name: 'guestbook' }
   | { name: 'about' }
-  | { name: 'editor' }
+  | { name: 'editor'; params?: { id: string } }
   | { name: 'auth' }
   | { name: 'user'; params?: { tab: 'profile' | 'history' | 'favorites' | 'settings' } }
-  | { name: 'admin'; params?: { tab: 'ai' | 'tags' | 'categories' | 'settings' | 'review' } }
+  | { name: 'admin'; params?: { tab: AdminTab } }
   | { name: '404' }

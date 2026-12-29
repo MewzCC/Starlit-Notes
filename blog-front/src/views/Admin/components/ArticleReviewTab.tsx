@@ -1,184 +1,285 @@
-import { useEffect, useMemo, useState } from 'react'
-import { Button, Drawer, Input, Space, Table, Tag, message } from 'antd'
-import { EyeOutlined, SearchOutlined } from '@ant-design/icons'
+import { useState } from 'react'
+import {
+  CheckOutlined,
+  EyeOutlined,
+  LeftOutlined,
+  RightOutlined,
+  ReloadOutlined,
+  SearchOutlined,
+} from '@ant-design/icons'
+import ReactMarkdown from 'react-markdown'
+import remarkGfm from 'remark-gfm'
 import { approveAdminArticle, getAdminArticles, rejectAdminArticle } from '../../../api/site'
-import type { AdminArticleReviewItem, ArticleStatus } from '../../../types/api'
+import type { AdminArticleReviewItem as Submission, ArticleStatus } from '../../../types/api'
+import { noteCover } from '../../../utils/noteCover'
+import { message } from '../../../components/Message/MessageProvider'
+import { DeskDialog, LoadingState } from './WorkspaceUI'
+import { errorText, useResource } from './useResource'
+import './article-review.css'
 
-const statusColor: Record<ArticleStatus, string> = {
-  approved: 'green',
-  pending: 'gold',
-  rejected: 'red',
-  draft: 'default',
+const states = { pending: '待审核', approved: '已通过', rejected: '已驳回', draft: '已下架' }
+const filters = ['all', 'pending', 'approved', 'rejected', 'draft'] as const
+const pageSize = 10
+type Filter = (typeof filters)[number]
+type Decision = 'approve' | 'reject'
+
+async function loadQueue() {
+  const { data } = await getAdminArticles()
+  if (data.code !== 200) throw new Error(data.message)
+  return data.data
 }
 
-const statusText: Record<ArticleStatus, string> = {
-  approved: '已通过',
-  pending: '待审核',
-  rejected: '已驳回',
-  draft: '草稿',
+function Badge({ status }: { status: ArticleStatus }) {
+  return (
+    <span className="postBadge" data-state={status}>
+      {states[status]}
+    </span>
+  )
+}
+function Actions({ item, decide }: { item: Submission; decide: (action: Decision) => void }) {
+  return (
+    <>
+      {item.status !== 'approved' && (
+        <button className="acceptReview" onClick={() => decide('approve')}>
+          通过
+        </button>
+      )}
+      {item.status !== 'rejected' && (
+        <button className="rejectReview" onClick={() => decide('reject')}>
+          驳回
+        </button>
+      )}
+    </>
+  )
 }
 
 export default function ArticleReviewTab() {
-  const [searchText, setSearchText] = useState('')
-  const [articles, setArticles] = useState<AdminArticleReviewItem[]>([])
-  const [selectedArticle, setSelectedArticle] = useState<AdminArticleReviewItem | null>(null)
-  const [loading, setLoading] = useState(false)
-  const [actingId, setActingId] = useState<string | null>(null)
-
-  const load = async (keyword?: string) => {
-    setLoading(true)
+  const { data: articles = [], error, loading, refresh } = useResource(loadQueue)
+  const [query, setQuery] = useState('')
+  const [filter, setFilter] = useState<Filter>('all')
+  const [page, setPage] = useState(1)
+  const [preview, setPreview] = useState<Submission>()
+  const [decision, setDecision] = useState<{ item: Submission; action: Decision }>()
+  const [busy, setBusy] = useState(false)
+  const [failure, setFailure] = useState('')
+  const term = query.trim().toLowerCase()
+  const matching = term
+    ? articles.filter((a) => [a.title, a.author, a.id].some((v) => v.toLowerCase().includes(term)))
+    : articles
+  const counts = { all: matching.length, pending: 0, approved: 0, rejected: 0, draft: 0 }
+  for (const item of matching) counts[item.status]++
+  const filtered = filter === 'all' ? matching : matching.filter((a) => a.status === filter)
+  const pages = Math.max(1, Math.ceil(filtered.length / pageSize))
+  const current = Math.min(page, pages)
+  const rows = filtered.slice((current - 1) * pageSize, current * pageSize)
+  const approving = decision?.action === 'approve'
+  const verb = approving ? '通过' : '驳回'
+  function cancel() {
+    if (busy) return
+    setFailure('')
+    setDecision(undefined)
+  }
+  async function confirm() {
+    if (!decision || busy) return
+    setBusy(true)
+    setFailure('')
     try {
-      const res = await getAdminArticles(keyword)
-      if (res.data.code === 200) {
-        setArticles(res.data.data)
-      } else {
-        message.error(res.data.message || '加载审核队列失败')
-      }
-    } catch (error) {
-      console.error(error)
-      message.error('加载审核队列失败')
+      const send = approving ? approveAdminArticle : rejectAdminArticle
+      const { data } = await send(decision.item.id)
+      if (data.code !== 200) throw new Error(data.message)
+      setDecision(undefined)
+      setPreview(undefined)
+      message.success(approving ? '文章已通过审核' : '文章已驳回')
+      refresh()
+    } catch (e) {
+      setFailure(errorText(e))
     } finally {
-      setLoading(false)
+      setBusy(false)
     }
   }
-
-  useEffect(() => {
-    void load()
-  }, [])
-
-  const handleApprove = async (id: string) => {
-    setActingId(id)
-    try {
-      const res = await approveAdminArticle(id)
-      if (res.data.code === 200) {
-        message.success('文章已通过审核')
-        await load(searchText)
-        setSelectedArticle(null)
-      } else {
-        message.error(res.data.message || '审核通过失败')
-      }
-    } catch (error) {
-      console.error(error)
-      message.error('审核通过失败')
-    } finally {
-      setActingId(null)
-    }
-  }
-
-  const handleReject = async (id: string) => {
-    setActingId(id)
-    try {
-      const res = await rejectAdminArticle(id)
-      if (res.data.code === 200) {
-        message.success('文章已驳回')
-        await load(searchText)
-        setSelectedArticle(null)
-      } else {
-        message.error(res.data.message || '驳回失败')
-      }
-    } catch (error) {
-      console.error(error)
-      message.error('驳回失败')
-    } finally {
-      setActingId(null)
-    }
-  }
-
-  const filtered = useMemo(() => {
-    if (!searchText.trim()) return articles
-    const query = searchText.trim().toLowerCase()
-    return articles.filter((item) => item.title.toLowerCase().includes(query) || item.author.toLowerCase().includes(query))
-  }, [articles, searchText])
-
   return (
-    <div className="adminModule reviewModule">
-      <div className="reviewHeader">
-        <h2 className="moduleTitle">文章审核</h2>
-        <Input
-          prefix={<SearchOutlined />}
-          placeholder="搜索标题或作者"
-          className="reviewSearch"
-          value={searchText}
-          onChange={(event) => setSearchText(event.target.value)}
-          onPressEnter={() => void load(searchText)}
-        />
-      </div>
-
-      <div className="reviewTableWrapper">
-        <Table
-          columns={[
-            { title: '编号', dataIndex: 'id', width: 160 },
-            { title: '标题', dataIndex: 'title' },
-            { title: '作者', dataIndex: 'author', width: 140 },
-            { title: '提交时间', dataIndex: 'date', width: 180 },
-            {
-              title: '状态',
-              dataIndex: 'status',
-              width: 120,
-              render: (status: ArticleStatus) => <Tag color={statusColor[status]}>{statusText[status]}</Tag>,
-            },
-            {
-              title: '操作',
-              key: 'actions',
-              width: 220,
-              render: (_: unknown, record: AdminArticleReviewItem) => (
-                <Space size="small">
-                  <Button type="text" icon={<EyeOutlined />} onClick={() => setSelectedArticle(record)}>
-                    预览
-                  </Button>
-                  {record.status !== 'approved' && (
-                    <Button type="text" loading={actingId === record.id} style={{ color: '#52c41a' }} onClick={() => void handleApprove(record.id)}>
-                      通过
-                    </Button>
-                  )}
-                  {record.status !== 'rejected' && (
-                    <Button type="text" danger loading={actingId === record.id} onClick={() => void handleReject(record.id)}>
-                      驳回
-                    </Button>
-                  )}
-                </Space>
-              ),
-            },
-          ]}
-          dataSource={filtered}
-          rowKey="id"
-          loading={loading}
-          pagination={{ pageSize: 10 }}
-          className="reviewTable"
-          scroll={{ y: 'calc(100% - 55px)' }}
-        />
-      </div>
-
-      <Drawer
-        title="文章预览"
-        placement="right"
-        width={640}
-        onClose={() => setSelectedArticle(null)}
-        open={!!selectedArticle}
-        extra={
-          selectedArticle ? (
-            <Space>
-              <Button onClick={() => setSelectedArticle(null)}>关闭</Button>
-              <Button type="primary" loading={actingId === selectedArticle.id} onClick={() => void handleApprove(selectedArticle.id)}>
-                审核通过
-              </Button>
-            </Space>
-          ) : null
-        }
-      >
-        {selectedArticle && (
-          <div className="articlePreview">
-            <h1>{selectedArticle.title}</h1>
-            <div className="previewMeta">
-              <Tag>{selectedArticle.author}</Tag>
-              <span>{selectedArticle.date}</span>
+    <div className="desk reviewDesk">
+      <header className="deskHeading">
+        <h2>文章审核</h2>
+        <div className="deskTools">
+          <label>
+            <SearchOutlined aria-hidden />
+            <input
+              type="search"
+              aria-label="搜索标题、作者或编号"
+              placeholder="搜索标题、作者或编号"
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value)
+                setPage(1)
+              }}
+            />
+          </label>
+          <button
+            disabled={loading}
+            aria-label="刷新审核列表"
+            title="刷新审核列表"
+            onClick={refresh}
+          >
+            <ReloadOutlined spin={loading} />
+          </button>
+        </div>
+      </header>
+      <nav className="reviewFilters" aria-label="按审核状态筛选">
+        {filters.map((key) => (
+          <button
+            key={key}
+            aria-pressed={filter === key}
+            onClick={() => {
+              setFilter(key)
+              setPage(1)
+            }}
+          >
+            {key === 'all' ? '全部' : states[key]}
+            <span>{counts[key]}</span>
+          </button>
+        ))}
+      </nav>
+      {error || (!articles.length && loading) ? (
+        <LoadingState error={error} retry={refresh} />
+      ) : (
+        <section className="deskPanel reviewList" aria-label="审核列表" aria-busy={loading}>
+          {rows.length ? (
+            <>
+              <div className="reviewColumns" aria-hidden>
+                <span>文章标题</span>
+                <span>作者</span>
+                <span>提交时间</span>
+                <span>状态</span>
+                <span>操作</span>
+              </div>
+              {rows.map((item) => (
+                <article key={item.id} className="reviewRow" aria-label={item.title}>
+                  <button
+                    className="reviewSubject"
+                    onClick={() => setPreview(item)}
+                    title={item.title}
+                  >
+                    <img src={item.cover || noteCover(item.id)} alt="" loading="lazy" />
+                    <span>
+                      <strong>{item.title}</strong>
+                      <small title={item.id}>#{item.id}</small>
+                    </span>
+                  </button>
+                  <span className="reviewAuthor" title={item.author}>
+                    {item.author}
+                  </span>
+                  <time>{item.date}</time>
+                  <Badge status={item.status} />
+                  <div className="reviewActions">
+                    <button onClick={() => setPreview(item)}>
+                      <EyeOutlined aria-hidden />
+                      预览
+                    </button>
+                    <Actions item={item} decide={(action) => setDecision({ item, action })} />
+                  </div>
+                </article>
+              ))}
+              <footer className="reviewPager">
+                <small>共 {filtered.length} 篇</small>
+                {pages > 1 && (
+                  <>
+                    <button
+                      disabled={current === 1}
+                      aria-label="上一页"
+                      onClick={() => setPage(current - 1)}
+                    >
+                      <LeftOutlined />
+                    </button>
+                    <span>
+                      {current} / {pages}
+                    </span>
+                    <button
+                      disabled={current === pages}
+                      aria-label="下一页"
+                      onClick={() => setPage(current + 1)}
+                    >
+                      <RightOutlined />
+                    </button>
+                  </>
+                )}
+              </footer>
+            </>
+          ) : (
+            <div className="deskEmpty">
+              <p>
+                {term
+                  ? '没有匹配的文章'
+                  : filter === 'all'
+                    ? '还没有文章'
+                    : '暂无' + states[filter] + '的文章'}
+              </p>
+              {(term || filter !== 'all') && (
+                <button
+                  onClick={() => {
+                    setQuery('')
+                    setFilter('all')
+                    setPage(1)
+                  }}
+                >
+                  查看全部文章
+                </button>
+              )}
             </div>
-            <div className="previewContent" style={{ whiteSpace: 'pre-wrap' }}>
-              {selectedArticle.content}
+          )}
+        </section>
+      )}
+      {preview && (
+        <DeskDialog title="文章预览" close={() => setPreview(undefined)}>
+          <div className="reviewBody">
+            <h2>{preview.title}</h2>
+            <div className="reviewByline">
+              {preview.author} · {preview.date} · #{preview.id} <Badge status={preview.status} />
             </div>
+            <ReactMarkdown
+              remarkPlugins={[remarkGfm]}
+              components={{
+                a: (props) => (
+                  <a href={props.href} target="_blank" rel="noopener noreferrer">
+                    {props.children}
+                  </a>
+                ),
+              }}
+            >
+              {preview.content}
+            </ReactMarkdown>
           </div>
-        )}
-      </Drawer>
+          <footer>
+            <Actions item={preview} decide={(action) => setDecision({ item: preview, action })} />
+          </footer>
+        </DeskDialog>
+      )}
+      {decision && (
+        <DeskDialog title={approving ? '通过审核' : '驳回文章'} close={cancel}>
+          <p>
+            确定{verb}《{decision.item.title}》吗？
+            {approving
+              ? '通过后所有访客均可阅读。'
+              : decision.item.status === 'approved'
+                ? '驳回后文章将停止公开展示。'
+                : ''}
+          </p>
+          {failure && <p role="alert">{failure}</p>}
+          <footer>
+            <button disabled={busy} onClick={cancel}>
+              取消
+            </button>
+            <button disabled={busy} className="deskPrimary" onClick={confirm}>
+              {busy ? (
+                <ReloadOutlined spin aria-hidden />
+              ) : approving ? (
+                <CheckOutlined aria-hidden />
+              ) : null}
+              确认{verb}
+            </button>
+          </footer>
+        </DeskDialog>
+      )}
     </div>
   )
 }

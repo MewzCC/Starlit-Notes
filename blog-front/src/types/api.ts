@@ -124,6 +124,7 @@ export interface SiteSettings {
 }
 
 export interface AdminArticleReviewItem {
+  cover?: string | null
   id: string
   title: string
   author: string

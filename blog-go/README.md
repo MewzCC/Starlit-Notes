@@ -1,6 +1,6 @@
 # Starlit Notes Go 服务
 
-Go 1.26+、Gin、GORM、MySQL、Redis。业务代码按功能拆分在 [internal/blog](internal/blog)，47 个 HTTP 接口集中注册在 [http.go](internal/blog/http.go)。前端使用的类型见 [api.ts](../blog-front/src/types/api.ts)。
+Go 1.26+、Gin、GORM、MySQL、Redis。业务代码按功能拆分在 [internal/blog](internal/blog)，58 个 HTTP 接口集中注册在 [http.go](internal/blog/http.go)。前端使用的类型见 [api.ts](../blog-front/src/types/api.ts)。
 
 ## 启动
 
@@ -30,6 +30,24 @@ go build -o bin/blog-go ./cmd/server
 | [002_categories.sql](migrations/增量/002_categories.sql) | article_categories |
 | [003_tags.sql](migrations/增量/003_tags.sql) | article_tag_names |
 | [004_assistant.sql](migrations/增量/004_assistant.sql) | assistant_settings |
+| [005_assistant_personas.sql](migrations/增量/005_assistant_personas.sql) | assistant_personas |
+| [006_image_assets.sql](migrations/增量/006_image_assets.sql) | image_assets |
+| [007_daily_views.sql](migrations/增量/007_daily_views.sql) | daily_views |
+| [008_operation_logs.sql](migrations/增量/008_operation_logs.sql) | operation_logs |
+
+### 日志管理
+
+管理员在「日志管理」按操作人、结果、日期和关键词查询。记录文章详情访问和 API 写请求，包括登录及失败尝试。留言、评论、弹幕等内容最多保留 4096 个字符。不会复制整个请求体、认证头或 AI 对话正文。来源页面仅保留协议、主机、路径及已知页面名。访客标识和来源页面由客户端提供，不能用于身份验证。日志独立保存，删除原评论不会删除日志，默认不自动清理。
+
+IP 归属地由 [ip2region](https://github.com/lionsoul2014/ip2region) 离线估算。Docker 构建时下载并校验数据文件。本地开发请将 [IPv4 库](https://raw.githubusercontent.com/lionsoul2014/ip2region/e31db9f94e88/data/ip2region_v4.xdb) 和 [IPv6 库](https://raw.githubusercontent.com/lionsoul2014/ip2region/e31db9f94e88/data/ip2region_v6.xdb) 放到服务工作目录，或通过 `IP2REGION_DIR` 指定所在目录后重启。缺库时公网位置为「未知」。服务只接受回环地址代理覆盖的 `X-Real-IP`，其他连接使用对端地址。额外的反向代理可能使日志显示代理地址。
+
+### 数据看板、文章和图片
+
+管理后台默认进入数据看板。概览、热门文章和最新评论只统计当前已发布文章。阅读趋势按北京时间记录公开文章详情请求次数，从升级后首次启动当天起统计，包含后来下架或删除的文章在公开期间收到的阅读。后台编辑不计入阅读。
+
+文章管理支持搜索、状态筛选、修改、下架、重新发布和永久删除。修改保留原作者、发布日期和审核状态。永久删除会一并删除关联评论和互动，请先备份。
+
+图片管理支持 JPG、PNG 和 WebP，单张最大 8 MB、2400 万像素。图片可公开访问，文件保存在 UPLOAD_DIR，数据库保存名称、地址、尺寸等信息。编辑器的图库可选择已上传的图片。删除检查所有文章的正文和封面，不含本地草稿及站外引用。内置封面只读，旧的内嵌图片仍保留在文章中。
 
 ### 分类和标签管理
 
@@ -54,7 +72,7 @@ go test ./...
 go vet ./...
 ```
 
-设置 `BLOG_TEST_MYSQL_DSN` 后还会运行覆盖 47 个接口的集成测试。使用专门的测试实例和具备建库、删库权限的测试账号。每次运行创建独立随机数据库，只删除本次创建的库。Redis 使用进程内测试实例，邮件使用模拟投递，上传写入临时目录。
+设置 `BLOG_TEST_MYSQL_DSN` 后还会运行覆盖 59 个接口的集成测试。使用专门的测试实例和具备建库、删库权限的测试账号。每次运行创建独立随机数据库，只删除本次创建的库。Redis 使用进程内测试实例，邮件使用模拟投递，上传写入临时目录。
 
 ```powershell
 $env:BLOG_TEST_MYSQL_DSN = 'testuser:password@tcp(127.0.0.1:3306)/'
@@ -64,6 +82,8 @@ go test -count=1 -v ./...
 ### 纸仔和灯塔船长
 
 默认使用公开文章检索和岛屿导览。管理员在「AI 配置」中填写兼容 Chat Completions 的服务地址、密钥和模型。地址可以是服务根地址（自动补 /v1）、版本路径或完整的 /chat/completions 地址。只对可信服务使用密钥，远程服务建议用 HTTPS。获取模型和测试连接使用当前表单，保存后两个助手共同使用新配置。演示模式仅模拟配置和流式输出。
+
+在「AI 配置 → 角色与提示词」中分别编辑纸仔（经典模式）和灯塔船长（海岛模式）。每位助手单独保存，恢复默认后也需保存。角色设定最多 120 字，提示词最多 4000 字。设置只作用于后续模型请求，站内检索、固定导航和原文摘录继续在本地处理。提示词会发给模型服务，请勿写入密码、密钥或私人资料。
 
 未保存过后台配置时，沿用 ASSISTANT_CHAT_URL、ASSISTANT_MODEL 和可选的 ASSISTANT_API_KEY 环境变量。保存后以数据库为准，密钥由服务端通过 JWT_SECRET 派生的独立密钥加密。轮换 JWT_SECRET 后需重新输入 API Key。切换接口地址时需要重新输入或清除旧密钥。
 

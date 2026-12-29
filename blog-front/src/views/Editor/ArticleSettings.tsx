@@ -4,6 +4,7 @@ import { CheckOutlined, PictureOutlined, UploadOutlined, CloseOutlined } from '@
 import { getAdminCategories, getAllCategories } from '../../api/meta'
 import { message } from '../../components/Message/MessageProvider'
 import type { CreateArticleRequest } from '../../types/api'
+import { getImages } from '../../api/workspace'
 import TagPicker from './TagPicker'
 import { summaryOf, type Draft } from './drafts'
 
@@ -20,11 +21,14 @@ const covers = [
   '/notes/1.webp',
   '/notes/2.webp',
   '/notes/3.webp',
+  '/notes/4.webp',
+  '/notes/5.webp',
 ]
 export default function ArticleSettings({ draft, update, onClose, canPublish }: Props) {
   const fileInput = useRef<HTMLInputElement>(null)
   const [categories, setCategories] = useState<string[]>([])
   const [dragging, setDragging] = useState(false)
+  const [images, setImages] = useState<string[]>([])
   const [coverOpen, setCoverOpen] = useState(false)
   const latest = useRef(update)
   useEffect(() => {
@@ -97,7 +101,13 @@ export default function ArticleSettings({ draft, update, onClose, canPublish }: 
           <button
             aria-label="选择预设封面"
             aria-expanded={coverOpen}
-            onClick={() => setCoverOpen(!coverOpen)}
+            onClick={() => {
+              setCoverOpen(!coverOpen)
+              if (canPublish && !coverOpen)
+                void getImages()
+                  .then((items) => setImages(items.map((a) => a.url)))
+                  .catch(() => message.error('图片库加载失败，仍可选择预设封面'))
+            }}
           >
             <PictureOutlined />
             图库
@@ -116,7 +126,7 @@ export default function ArticleSettings({ draft, update, onClose, canPublish }: 
       </div>
       {coverOpen ? (
         <div className="writeCovers">
-          {covers.map((src, i) => (
+          {[...images, ...covers].map((src, i) => (
             <button
               key={src}
               aria-label={'封面 ' + (i + 1)}
@@ -126,7 +136,7 @@ export default function ArticleSettings({ draft, update, onClose, canPublish }: 
                 setCoverOpen(false)
               }}
             >
-              <img alt="" src={src} />
+              <img alt="" src={src} loading="lazy" />
               {src === draft.cover && <CheckOutlined />}
             </button>
           ))}

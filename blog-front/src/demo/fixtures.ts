@@ -158,6 +158,26 @@ export const letters: GuestbookMessage[] = [
   },
 ]
 export const comments: Record<string, Comment[]> = {
+  'make-an-island': [
+    {
+      id: 'island-light',
+      user: guest('阿远'),
+      content: '灯塔亮起来的瞬间，真的很像回家。',
+      createdAt: '2026-12-09',
+      likes: 1,
+      replies: [],
+    },
+  ],
+  'drive-by-touch': [
+    {
+      id: 'wheel',
+      user: guest('晴子'),
+      content: '试了下手机上的摇杆，转弯顺手多了。',
+      createdAt: '2026-12-08',
+      likes: 2,
+      replies: [],
+    },
+  ],
   'crossing-clouds': [
     {
       id: 'c1',

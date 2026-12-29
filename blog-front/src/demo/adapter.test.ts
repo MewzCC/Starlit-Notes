@@ -4,6 +4,44 @@ import { demoAdapter } from './adapter'
 
 const client = axios.create({ adapter: demoAdapter })
 describe('isolated island demo', () => {
+  it('maintains publication status and the dashboard while editing and deleting', async () => {
+    const stats = async () => (await client.get('/admin/dashboard')).data.data
+    const before = await stats()
+    expect(before.trend).toHaveLength(30)
+    const input = {
+      title: '临时测试',
+      category: '前端开发',
+      content: '原文',
+      tags: ['React'],
+      summary: '摘要',
+    }
+    const { id } = (await client.post('/articles', input)).data.data
+    const path = '/admin/articles/' + id
+    expect((await stats()).posts).toBe(before.posts + 1)
+    await client.post(path + '/unpublish')
+    await client.put(path, { ...input, title: '修改后' })
+    const draft = (await client.get(path)).data.data
+    expect(draft).toMatchObject({ id, title: '修改后', status: 'draft', views: 0 })
+    expect((await stats()).posts).toBe(before.posts)
+    await client.post(path + '/approve')
+    await client.delete(path)
+    expect((await stats()).posts).toBe(before.posts)
+  })
+  it('saves and restores each assistant independently of the model and the other assistant', async () => {
+    const path = '/admin/ai/personas'
+    const read = async () => (await client.get(path)).data.data
+    const { defaults } = await read()
+    const model = (await client.get('/admin/ai')).data
+    const classic = { role: '编辑', prompt: '简要介绍文章。' }
+    const island = { role: '向导', prompt: '推荐一个景点。' }
+    await client.put(path + '/classic', classic)
+    await client.put(path + '/island', island)
+    expect(await read()).toEqual({ personas: { classic, island }, defaults })
+    await client.put(path + '/classic', defaults.classic)
+    expect((await read()).personas).toEqual({ classic: defaults.classic, island })
+    await client.put(path + '/island', defaults.island)
+    expect((await client.get('/admin/ai')).data).toEqual(model)
+  })
   it('keeps empty groups private and transfers articles before deleting their category', async () => {
     const path = '/admin/categories'
     const create = async (name: string) => (await client.post(path, { name })).data.data

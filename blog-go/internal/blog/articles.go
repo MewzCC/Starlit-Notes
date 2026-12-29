@@ -61,7 +61,9 @@ func summaries(db *gorm.DB, rows []article) ([]gin.H, error) {
 	return list, nil
 }
 
-func articles(r *request) (any, error) {
+func articles(r *request) (any, error)        { return listArticles(r, false) }
+func managedArticles(r *request) (any, error) { return listArticles(r, true) }
+func listArticles(r *request, managed bool) (any, error) {
 	page, _ := strconv.Atoi(r.Query("page"))
 	size, _ := strconv.Atoi(r.Query("pageSize"))
 	if page < 1 {
@@ -71,7 +73,12 @@ func articles(r *request) (any, error) {
 		size = 10
 	}
 	size = min(100, size)
-	q := r.db.Table("articles AS a").Where("a.status='APPROVED'")
+	q := r.db.Table("articles AS a")
+	if !managed {
+		q = q.Where("a.status='APPROVED'")
+	} else if status := r.Query("status"); status != "" {
+		q = q.Where("a.status=?", strings.ToUpper(status))
+	}
 	if k := strings.ToLower(strings.TrimSpace(r.Query("keyword"))); k != "" {
 		q = q.Where("(LOCATE(?,LOWER(a.title))>0 OR LOCATE(?,LOWER(a.summary))>0 OR LOCATE(?,LOWER(a.content))>0)", k, k, k)
 	}
@@ -133,7 +140,11 @@ func (r *request) readArticle(id string, increase bool) (any, error) {
 				a.Favorites, favorited = v.Total, v.Active
 			}
 		}
-		if increase {
+		if increase && a.Status == "APPROVED" {
+			r.logContent = a.Title
+			if err := tx.Exec("INSERT INTO daily_views(view_day,views) VALUES (?,1) ON DUPLICATE KEY UPDATE views=views+1", viewDay()).Error; err != nil {
+				return err
+			}
 			if err := tx.Exec("UPDATE articles SET views=views+1,likes=?,favorites=?,updated_at=? WHERE id=?", a.Likes, a.Favorites, now(), id).Error; err != nil {
 				return err
 			}
@@ -154,7 +165,7 @@ func (r *request) readArticle(id string, increase bool) (any, error) {
 	return result, err
 }
 
-func createArticle(r *request) (any, error) {
+func saveArticle(r *request) (any, error) {
 	var in struct {
 		Title, Summary, Category, Content string
 		Cover                             *string
@@ -164,6 +175,7 @@ func createArticle(r *request) (any, error) {
 		return nil, err
 	}
 	in.Title = strings.TrimSpace(in.Title)
+	r.logContent = in.Title
 	in.Summary = strings.TrimSpace(in.Summary)
 	in.Category = strings.TrimSpace(in.Category)
 	switch {
@@ -189,7 +201,11 @@ func createArticle(r *request) (any, error) {
 	if len(uniqueTags) == 0 {
 		return nil, bad("请至少填写一个标签")
 	}
-	id, t := uuid.NewString(), now()
+	id, t := r.Param("id"), now()
+	editing := id != ""
+	if !editing {
+		id = uuid.NewString()
+	}
 	err := r.db.Transaction(func(tx *gorm.DB) error {
 		// New names typed in the editor and managed categories share one spelling.
 		if err := tx.Exec(`INSERT INTO article_categories(id,name) VALUES (?,?)
@@ -199,10 +215,27 @@ func createArticle(r *request) (any, error) {
 		if err := tx.Raw("SELECT name FROM article_categories WHERE name=? FOR UPDATE", in.Category).Row().Scan(&in.Category); err != nil {
 			return err
 		}
-		err := tx.Exec(`INSERT INTO articles(id,created_at,updated_at,title,summary,content,cover,category,publish_date,views,likes,favorites,author_id,status)
+		if editing {
+			var existing article
+			err := tx.Table("articles").Select("id").Where("id=?", id).Clauses(clause.Locking{Strength: "UPDATE"}).Take(&existing).Error
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				return notFound("文章不存在")
+			}
+			if err != nil {
+				return err
+			}
+			if err = tx.Exec("UPDATE articles SET title=?,summary=?,content=?,cover=?,category=?,updated_at=? WHERE id=?", in.Title, in.Summary, in.Content, in.Cover, in.Category, t, id).Error; err != nil {
+				return err
+			}
+			if err = tx.Exec("DELETE FROM article_tags WHERE article_id=?", id).Error; err != nil {
+				return err
+			}
+		} else {
+			err := tx.Exec(`INSERT INTO articles(id,created_at,updated_at,title,summary,content,cover,category,publish_date,views,likes,favorites,author_id,status)
  VALUES (?,?,?,?,?,?,?,?,?,0,0,0,?,'APPROVED')`, id, t, t, in.Title, in.Summary, in.Content, in.Cover, in.Category, t, r.user.ID).Error
-		if err != nil {
-			return err
+			if err != nil {
+				return err
+			}
 		}
 		// Insert from the registry so casing variants only create one association.
 		names := slices.Sorted(maps.Keys(uniqueTags))
@@ -258,6 +291,19 @@ func reaction(kind string) endpoint {
 			}
 			return tx.Table("articles").Where("id=?", id).Updates(map[string]any{field: count, "updated_at": now()}).Error
 		})
+		r.cancelledReaction = !active
 		return gin.H{field: count, flag: active}, err
 	}
+}
+
+func deleteArticle(r *request) (any, error) {
+	res := r.db.Exec("DELETE FROM articles WHERE id=?", r.Param("id"))
+	if res.Error != nil {
+		return nil, res.Error
+	}
+	if res.RowsAffected == 0 {
+		return nil, notFound("文章不存在")
+	}
+	r.invalidateMeta()
+	return nil, nil
 }

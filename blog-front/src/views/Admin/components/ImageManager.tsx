@@ -1,0 +1,242 @@
+import { useState, useRef } from 'react'
+import { CopyOutlined, DeleteOutlined, SearchOutlined, UploadOutlined } from '@ant-design/icons'
+import { deleteImage, getImages, uploadImage, type Asset } from '../../../api/workspace'
+import { DeskDialog, LoadingState } from './WorkspaceUI'
+import { errorText, useResource } from './useResource'
+
+const presets = [
+  '海岸日光',
+  '海岸夜色',
+  '穿过云层',
+  '海边灯塔',
+  '环岛公路',
+  '夜海',
+  '镜头手记',
+  '小岛来信',
+].map((name, i) => ({
+  id: 'preset' + i,
+  url: '/notes/' + (['coast-day', 'coast-night'][i] ?? i - 2) + '.webp',
+  name,
+  uses: 0,
+  createdAt: '',
+  size: 0,
+  width: 0,
+  height: 0,
+}))
+const info = (a: Asset) =>
+  a.createdAt
+    ? a.width +
+      ' × ' +
+      a.height +
+      ' · ' +
+      (a.size > 1048576 ? (a.size / 1048576).toFixed(1) + ' MB' : Math.ceil(a.size / 1024) + ' KB')
+    : '内置封面'
+export default function ImageManager() {
+  const { data, error, refresh } = useResource(getImages)
+  const [query, setQuery] = useState('')
+  const [filter, setFilter] = useState('all')
+  const [busy, setBusy] = useState(false)
+  const [drag, setDrag] = useState(false)
+  const [notice, setNotice] = useState('')
+  const [selected, setSelected] = useState<Asset>()
+  const [confirm, setConfirm] = useState(false)
+  const file = useRef<HTMLInputElement>(null)
+  const items = [...(data ?? []), ...presets].filter(
+    (a) =>
+      a.name.toLowerCase().includes(query.trim().toLowerCase()) &&
+      (filter === 'all' ||
+        (filter === 'preset'
+          ? !a.createdAt
+          : a.createdAt && (filter === 'uploads' || (filter === 'used' ? a.uses : !a.uses)))),
+  )
+  async function upload(files: File[]) {
+    if (busy || !files.length) return
+    setBusy(true)
+    let count = 0
+    const failed: string[] = []
+    for (const f of files) {
+      try {
+        if (!['image/png', 'image/jpeg', 'image/webp'].includes(f.type) || f.size > 8 * 1024 * 1024)
+          throw new Error('仅支持 8 MB 内的 JPG、PNG、WebP')
+        await uploadImage(f)
+        count++
+      } catch (e) {
+        failed.push(f.name + ' · ' + errorText(e))
+      }
+    }
+    if (count) {
+      setFilter('all')
+      setQuery('')
+      refresh()
+    }
+    setNotice(
+      '已上传 ' +
+        count +
+        ' 张图片' +
+        (failed.length ? '，失败 ' + failed.length + ' 张。' + failed[0] : ''),
+    )
+    setBusy(false)
+  }
+  const close = () => {
+    if (!busy) {
+      setSelected(undefined)
+      setConfirm(false)
+      setNotice('')
+    }
+  }
+  async function remove(a: Asset) {
+    setBusy(true)
+    try {
+      await deleteImage(a.id)
+      setSelected(undefined)
+      setConfirm(false)
+      refresh()
+      setNotice('图片已删除')
+    } catch (e) {
+      setNotice(errorText(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+  async function copy(a: Asset) {
+    const url = new URL(a.url, location.href).href
+    try {
+      await navigator.clipboard.writeText(url)
+      setNotice('链接已复制')
+    } catch {
+      setNotice('请手动复制链接：' + url)
+    }
+  }
+  return (
+    <div className="desk">
+      <header className="deskHeading">
+        <div>
+          <h2>图片管理</h2>
+          <p>
+            已上传 {data?.length ?? '—'} 张 · {presets.length} 张内置封面
+          </p>
+        </div>
+        <button className="deskPrimary" disabled={busy} onClick={() => file.current?.click()}>
+          <UploadOutlined />
+          {busy ? '处理中…' : '上传图片'}
+        </button>
+      </header>
+      <input
+        type="file"
+        hidden
+        multiple
+        ref={file}
+        accept="image/jpeg,image/png,image/webp"
+        onChange={(e) => {
+          void upload(Array.from(e.target.files || []))
+          e.target.value = ''
+        }}
+      />
+      <div className="deskTools">
+        <label>
+          <SearchOutlined />
+          <input
+            type="search"
+            placeholder="搜索图片名称"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </label>
+        <select aria-label="图片筛选" value={filter} onChange={(e) => setFilter(e.target.value)}>
+          <option value="all">全部图片</option>
+          <option value="uploads">我的上传</option>
+          <option value="used">正在使用</option>
+          <option value="idle">未引用</option>
+          <option value="preset">内置封面</option>
+        </select>
+      </div>
+      <button
+        className="deskDrop"
+        data-drag={drag}
+        disabled={busy}
+        onDragOver={(e) => {
+          e.preventDefault()
+          setDrag(true)
+        }}
+        onDragLeave={() => setDrag(false)}
+        onDrop={(e) => {
+          e.preventDefault()
+          setDrag(false)
+          void upload(Array.from(e.dataTransfer.files))
+        }}
+        onClick={() => file.current?.click()}
+      >
+        拖入或选择图片，支持批量上传 · JPG、PNG、WebP，每张不超过 8 MB
+      </button>
+      {!selected && notice && <p role="status">{notice}</p>}
+      {error || !data ? (
+        <LoadingState error={error} retry={refresh} />
+      ) : items.length ? (
+        <div className="deskImages">
+          {items.map((a) => (
+            <article className="deskPanel" key={a.id}>
+              <button
+                className="assetPreview"
+                onClick={() => {
+                  setNotice('')
+                  setSelected(a)
+                }}
+              >
+                <img src={a.url} loading="lazy" alt="" />
+                <strong>{a.name}</strong>
+              </button>
+              <footer>
+                <small>{info(a)}</small>
+                <button aria-label={'复制链接 ' + a.name} onClick={() => copy(a)}>
+                  <CopyOutlined />
+                </button>
+                {a.createdAt && (
+                  <button
+                    title={a.uses ? '文章使用中' : '删除图片'}
+                    aria-label={'删除 ' + a.name}
+                    disabled={!!a.uses || busy}
+                    onClick={() => {
+                      setNotice('')
+                      setSelected(a)
+                      setConfirm(true)
+                    }}
+                  >
+                    <DeleteOutlined />
+                  </button>
+                )}
+              </footer>
+            </article>
+          ))}
+        </div>
+      ) : (
+        <div className="deskEmpty">没有符合条件的图片</div>
+      )}
+      {selected && (
+        <DeskDialog title={confirm ? '删除图片' : selected.name} close={close}>
+          <img className="assetFull" src={selected.url} alt={selected.name} />
+          <p>
+            {confirm
+              ? '确定永久删除「' + selected.name + '」？请先确认本地草稿和站外页面没有使用它。'
+              : info(selected) +
+                (selected.createdAt
+                  ? ' · ' + selected.uses + ' 篇文章引用 · ' + selected.createdAt.slice(0, 10)
+                  : '')}
+          </p>
+          {notice && <p role="status">{notice}</p>}
+          <footer>
+            <button disabled={busy} onClick={close}>
+              {confirm ? '取消' : '关闭'}
+            </button>
+            <button
+              className="deskPrimary"
+              disabled={busy}
+              onClick={() => (confirm ? remove(selected) : copy(selected))}
+            >
+              {confirm ? '确认删除' : '复制链接'}
+            </button>
+          </footer>
+        </DeskDialog>
+      )}
+    </div>
+  )
+}

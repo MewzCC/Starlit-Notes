@@ -46,7 +46,7 @@ npm run demo -- --host 127.0.0.1 --port 4173
 
 ### 1. 准备数据库
 
-**已有数据库只升级缺少的版本。** 先备份数据库和上传目录，按 [Go 服务说明](blog-go/README.md) 复用 JWT 密钥、时区、上传路径和 Redis 配置。服务默认补建缺失的表。若服务账号没有建表权限，请按编号执行 [增量脚本](blog-go/migrations/增量) 中尚未安装的版本。已经有分类、标签表的库只需执行 [004_assistant.sql](blog-go/migrations/增量/004_assistant.sql)。
+**已有数据库只升级缺少的版本。** 先备份数据库和上传目录，按 [Go 服务说明](blog-go/README.md) 复用 JWT 密钥、时区、上传路径和 Redis 配置。服务默认补建缺失的表。若服务账号没有建表权限，请按编号执行 [增量脚本](blog-go/migrations/增量) 中尚未安装的版本。已升级至 005 版本的库依次执行 [006 图片库](blog-go/migrations/增量/006_image_assets.sql)、[007 每日阅读量](blog-go/migrations/增量/007_daily_views.sql) 和 [008 操作日志](blog-go/migrations/增量/008_operation_logs.sql)。
 
 新安装时，在仓库根目录打开 MySQL 客户端，执行以下语句创建空库。建表脚本不导入示例文章。
 

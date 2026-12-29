@@ -19,6 +19,9 @@ COPY blog-go/ ./
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/blog-go ./cmd/server
 
 FROM nginx:alpine
+ADD --checksum=sha256:6521281ff8f6a9c03559cf8b140fc7d7e884e1d56fb439cc3e32dc533c8aea4e https://raw.githubusercontent.com/lionsoul2014/ip2region/e31db9f94e88/data/ip2region_v4.xdb /app/
+ADD --checksum=sha256:ff19d609aed160428dc1070af2a9bcd1ddefbb2e74704086f6da701e4ef586f4 https://raw.githubusercontent.com/lionsoul2014/ip2region/e31db9f94e88/data/ip2region_v6.xdb /app/
+ENV IP2REGION_DIR=/app
 ENV SERVER_HOST=127.0.0.1 \
     SERVER_PORT=8080 \
     UPLOAD_DIR=/data/uploads

@@ -627,3 +627,8 @@
     content: '发布设置';
   }
 }
+
+.writer .writeCovers {
+  max-height: 230px;
+  overflow-y: auto;
+}

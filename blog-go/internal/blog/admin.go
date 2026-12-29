@@ -11,9 +11,11 @@ import (
 func review(r *request) (any, error) {
 	var rows []struct {
 		ID, Title, Author, Content, Status string
+		Cover                              *string
 		PublishDate                        time.Time
 	}
-	q := r.db.Table("articles a").Joins("JOIN users u ON u.id=a.author_id").Select("a.id,a.title,a.content,a.status,a.publish_date,u.name author")
+	// Avoid sending large inline image data with every row in the review queue.
+	q := r.db.Table("articles a").Joins("JOIN users u ON u.id=a.author_id").Select("a.id,a.title,a.content,a.status,a.publish_date,u.name author, IF(OCTET_LENGTH(a.cover)<=2048,a.cover,NULL) AS cover")
 	if k := strings.ToLower(r.Query("keyword")); strings.TrimSpace(k) != "" {
 		q = q.Where("LOCATE(?,LOWER(a.title))>0 OR LOCATE(?,LOWER(u.name))>0", k, k)
 	}
@@ -22,7 +24,7 @@ func review(r *request) (any, error) {
 	}
 	result := make([]gin.H, 0, len(rows))
 	for _, a := range rows {
-		result = append(result, gin.H{"id": a.ID, "title": a.Title, "content": a.Content, "status": strings.ToLower(a.Status), "author": a.Author, "date": a.PublishDate.Local().Format("2006-01-02 15:04")})
+		result = append(result, gin.H{"id": a.ID, "title": a.Title, "cover": a.Cover, "content": a.Content, "status": strings.ToLower(a.Status), "author": a.Author, "date": a.PublishDate.Local().Format("2006-01-02 15:04")})
 	}
 	return result, nil
 }
@@ -39,6 +41,8 @@ func moderate(status string) endpoint {
 		r.invalidateMeta()
 		if status == "APPROVED" {
 			r.message = "文章审核已通过"
+		} else if status == "DRAFT" {
+			r.message = "已下架"
 		} else {
 			r.message = "文章已驳回"
 		}

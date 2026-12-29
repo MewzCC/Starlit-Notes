@@ -14,6 +14,10 @@ func TestFullAndIncrementalSchema(t *testing.T) {
 		{"article_categories", migrations.Categories},
 		{"article_tag_names", migrations.Tags},
 		{"assistant_settings", migrations.Assistant},
+		{"assistant_personas", migrations.AssistantPersonas},
+		{"image_assets", migrations.Images},
+		{"daily_views", migrations.DailyViews},
+		{"operation_logs", migrations.OperationLogs},
 	} {
 		t.Run(step.table, func(t *testing.T) {
 			definition := func() string {

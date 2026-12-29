@@ -71,6 +71,7 @@ func (r *request) authResponse(u *account) (any, error) {
 	if err != nil {
 		return nil, err
 	}
+	r.user = u
 	p, err := profile(r.db, u)
 	return gin.H{"token": token, "user": p}, err
 }

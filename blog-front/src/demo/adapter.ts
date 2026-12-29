@@ -2,6 +2,17 @@ import type { AxiosAdapter } from 'axios'
 import type { ArticleDetail, Comment, CreateArticleRequest } from '../types/api'
 import { articles, categories, comments, host, letters, tags, visitor } from './fixtures'
 
+import type { Asset } from '../api/workspace'
+const assets: Asset[] = []
+const imageUses = (url: string) =>
+  articles.filter((a) => a.cover?.includes(url) || a.content.includes(url)).length
+const demoTrend = [
+  102, 133, 94, 144, 128, 161, 180, 132, 117, 142, 155, 130, 146, 187, 156, 175, 129, 188, 227, 192,
+  138, 184, 153, 128, 206, 173, 268, 217, 316, 284,
+].map((views, index) => ({
+  day: new Date(Date.now() + 8 * 3600000 - (29 - index) * 86400000).toISOString().slice(0, 10),
+  views,
+}))
 const registry = {
   categories: categories.map(({ name }, i) => ({ id: 'group-' + i, name })),
   tags: tags.map(({ name }, i) => ({ id: 'tag-' + i, name })),
@@ -17,6 +28,19 @@ function changeName(kind: Kind, old: string, name: string) {
   }
 }
 let ai = { url: '', model: '', enabled: false, hasKey: false, fromEnv: false }
+const defaultPersonas = {
+  classic: {
+    role: '喜欢翻阅手帐的博客阅读助手',
+    prompt:
+      '用简洁自然的中文回答，语气像和朋友一起翻阅手帐。推荐文章时，先说明它与读者兴趣的联系，再介绍一处值得细读的内容。优先控制在 200 字以内。',
+  },
+  island: {
+    role: '熟悉岛上各个站点的旅行向导',
+    prompt:
+      '用轻松、亲切的中文陪访客探索小岛。先回答问题，再根据访客的兴趣推荐下一站，简单说明那里有什么。优先控制在 200 字以内。',
+  },
+}
+const personas = { ...defaultPersonas }
 const site = { enableGuestbook: true, enableSocials: true, enableUserEdit: false }
 const published = () => articles.filter((a) => !a.status || a.status === 'approved')
 const groupList = (kind: Kind, all: boolean) => {
@@ -51,6 +75,19 @@ export const demoAdapter: AxiosAdapter = async (config) => {
   })
   const submit = () => JSON.parse(config.data)
   if (url === '/admin/ai' && method === 'get') return respond(ai)
+  if (url === '/admin/ai/personas' && method === 'get')
+    return respond({ personas, defaults: defaultPersonas })
+  if (url.startsWith('/admin/ai/personas/') && method === 'put') {
+    const mode = url.split('/').pop()
+    if (mode !== 'classic' && mode !== 'island') return respond(null, 400, '不支持的助手')
+    const input = submit()
+    const role = input.role.trim(),
+      prompt = input.prompt.trim()
+    if (!role || !prompt || Array.from(role).length > 120 || Array.from(prompt).length > 4000)
+      return respond(null, 400, '请检查角色和提示词长度')
+    personas[mode] = { role, prompt }
+    return respond(personas[mode])
+  }
   if (url.startsWith('/admin/ai')) {
     const { url: endpoint, model, apiKey, enabled, clearKey } = submit()
     if (!/^https?:\/\/[^\s/?#@]+(?:\/[^?#]*)?$/.test(endpoint))
@@ -76,9 +113,11 @@ export const demoAdapter: AxiosAdapter = async (config) => {
     const { island, sources } = submit()
     const article = published().find((a) => sources.includes(a.id))
     const text =
-      '【演示】我是' +
+      '【演示】你好，我叫' +
       (island ? '灯塔船长' : '纸仔') +
-      '，当前模型为 ' +
+      '，' +
+      personas[island ? 'island' : 'classic'].role +
+      '。当前模型为 ' +
       ai.model +
       '。' +
       (article ? article.summary : '可以问问我博客里有哪些旅行随笔。')
@@ -104,6 +143,82 @@ export const demoAdapter: AxiosAdapter = async (config) => {
     if (method === 'put') Object.assign(site, submit())
     return respond({ ...site, aiEnabled: ai.enabled })
   }
+
+  if (url === '/admin/logs') return respond({ list: [], total: 0 })
+  if (url === '/admin/dashboard') {
+    const posts = published()
+    const sum = (prop: 'likes' | 'views' | 'favorites' | 'comments') =>
+      posts.reduce((n, a) => n + a[prop], 0)
+    return respond({
+      posts: posts.length,
+      views: sum('views'),
+      likes: sum('likes'),
+      favorites: sum('favorites'),
+      comments: sum('comments'),
+      top: posts.sort((a, b) => b.views - a.views).slice(0, 5),
+      categories: groupList('categories', false).filter((c) => c.count),
+      trend: demoTrend,
+      recent: posts
+        .flatMap((a) =>
+          (comments[a.id] || []).map((c) => ({
+            id: a.id,
+            title: a.title,
+            text: c.content,
+            author: c.user.name,
+            createdAt: c.createdAt,
+          })),
+        )
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+        .slice(0, 3),
+    })
+  }
+  if (url === '/admin/posts') {
+    const { keyword = '', status, page = 1, pageSize = 10 } = params
+    const list = articles.filter(
+      (a) =>
+        (!status || (a.status || 'approved') === status) &&
+        [a.title, a.summary, a.content].some((v) =>
+          v.toLowerCase().includes(keyword.trim().toLowerCase()),
+        ),
+    )
+    return respond({ list: list.slice((page - 1) * pageSize, page * pageSize), total: list.length })
+  }
+  if (url === '/admin/images' && method === 'get')
+    return respond(assets.map((a) => ({ ...a, uses: imageUses(a.url) })))
+  if (url === '/admin/images' && method === 'post') {
+    const file = config.data.get('file') as File
+    const img = await createImageBitmap(file)
+    const asset = {
+      id: entry().id,
+      name: file.name,
+      width: img.width,
+      height: img.height,
+      url: URL.createObjectURL(file),
+      size: file.size,
+      uses: 0,
+      createdAt: new Date().toISOString(),
+    }
+    img.close()
+    assets.unshift(asset)
+    return respond(asset)
+  }
+  if (url.startsWith('/admin/images/') && method === 'delete') {
+    const i = assets.findIndex((a) => a.id === url.split('/')[3])
+    if (i < 0) return respond(null, 404, '图片不存在')
+    if (imageUses(assets[i].url)) return respond(null, 409, '图片正在使用')
+    URL.revokeObjectURL(assets[i].url)
+    assets.splice(i, 1)
+    return respond(null)
+  }
+  if (url.startsWith('/admin/articles/') && method !== 'put' && method !== 'post') {
+    const index = articles.findIndex((a) => a.id === url.split('/')[3])
+    if (index < 0) return respond(null, 404, '文章不存在')
+    if (method === 'delete') {
+      articles.splice(index, 1)
+      return respond(null)
+    }
+    return respond(articles[index])
+  }
   if (url === '/admin/articles')
     return respond(
       articles.map((a) => ({
@@ -116,7 +231,11 @@ export const demoAdapter: AxiosAdapter = async (config) => {
   if (url.startsWith('/admin/articles/') && method === 'post') {
     const article = articles.find((a) => a.id === url.split('/')[3])
     if (!article) return respond(null, 404, '文章不存在')
-    article.status = url.endsWith('/approve') ? 'approved' : 'rejected'
+    article.status = url.endsWith('/unpublish')
+      ? 'draft'
+      : url.endsWith('/approve')
+        ? 'approved'
+        : 'rejected'
     return respond(null)
   }
   const [, scope, resource, itemId] = url.split('/')
@@ -157,7 +276,10 @@ export const demoAdapter: AxiosAdapter = async (config) => {
   if (url === '/blogger/profile') return respond(host)
   if (url === '/meta/categories') return respond(groupList('categories', false))
   if (url === '/meta/tags') return respond(groupList('tags', false))
-  if (url === '/articles' && method === 'post') {
+  if (
+    (url === '/articles' && method === 'post') ||
+    (url.startsWith('/admin/articles/') && method === 'put')
+  ) {
     const input: CreateArticleRequest = submit()
     const register = (kind: Kind, name: string) => {
       const existing = groupFor(kind, name)
@@ -170,6 +292,11 @@ export const demoAdapter: AxiosAdapter = async (config) => {
       return respond(null, 400, '请填写有效的标签')
     input.category = register('categories', input.category.trim())
     input.tags = [...new Set(names.map((name) => register('tags', name)))]
+    if (method === 'put') {
+      const existing = articles.find((a) => a.id === url.split('/')[3])
+      if (!existing) return respond(null, 404, '文章不存在')
+      return respond(Object.assign(existing, input))
+    }
     const article: ArticleDetail = {
       ...input,
       id: entry().id,
@@ -208,7 +335,12 @@ export const demoAdapter: AxiosAdapter = async (config) => {
     const article = articles.find((a) => a.id === id)
     if (!article) return respond(null, 404, '没有这篇文章')
     const thread = (comments[id] ??= [])
-    if (!operation) return respond(article)
+    if (!operation) {
+      if (article.status && article.status !== 'approved') return respond(null, 404, '文章未发布')
+      article.views++
+      demoTrend[demoTrend.length - 1].views++
+      return respond(article)
+    }
     if (operation === 'comments') {
       if (method === 'get') return respond(thread)
       const { content, parentId } = submit()

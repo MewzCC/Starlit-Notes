@@ -1,0 +1,7 @@
+interface:
+  display_name: "星夜随笔界面规范"
+  short_description: "按星夜随笔的日夜主题、组件和响应式规范开发与验收前台和管理后台"
+  default_prompt: "使用 $starlit-blog-ui 开发或优化当前博客页面，沿用项目配色和组件，验证日夜和移动布局。"
+
+policy:
+  allow_implicit_invocation: true

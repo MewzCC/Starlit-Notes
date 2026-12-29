@@ -71,12 +71,12 @@ export function readDrafts(prefix: string) {
   return items.sort((a, b) => b.updated - a.updated)
 }
 
-export function useDrafts(prefix: string) {
+export function useDrafts(prefix: string, initial?: Draft) {
   const [draft, setDraft] = useState<Draft>(() => {
     try {
-      return readDrafts(prefix)[0] ?? blankDraft()
+      return readDrafts(prefix)[0] ?? initial ?? blankDraft()
     } catch {
-      return blankDraft()
+      return initial ?? blankDraft()
     }
   })
   const [status, setStatus] = useState<'dirty' | 'saved' | 'error' | 'empty'>(

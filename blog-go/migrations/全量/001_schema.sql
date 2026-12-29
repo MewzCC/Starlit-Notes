@@ -31,6 +31,12 @@ CREATE TABLE IF NOT EXISTS assistant_settings (
   encrypted_key BLOB NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+CREATE TABLE IF NOT EXISTS assistant_personas (
+  mode VARCHAR(16) NOT NULL PRIMARY KEY,
+  role_description VARCHAR(120) NOT NULL,
+  system_prompt TEXT NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 CREATE TABLE IF NOT EXISTS article_categories (
   id CHAR(36) NOT NULL PRIMARY KEY,
   name VARCHAR(255) NOT NULL,
@@ -194,3 +200,38 @@ CREATE TABLE IF NOT EXISTS video_analytics (
   events BIGINT NOT NULL DEFAULT 0,
   last_event_at BIGINT NOT NULL DEFAULT 0
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS image_assets (
+  id VARCHAR(64) NOT NULL PRIMARY KEY,
+  name VARCHAR(255) NOT NULL,
+  url VARCHAR(180) NOT NULL UNIQUE,
+  size BIGINT NOT NULL,
+  width INT NOT NULL,
+  height INT NOT NULL,
+  created_at DATETIME(6) NOT NULL,
+  KEY idx_images_created (created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS daily_views (
+  view_day DATE NOT NULL PRIMARY KEY,
+  views BIGINT NOT NULL DEFAULT 0
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS operation_logs (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  created_at DATETIME(6) NOT NULL,
+  user_id VARCHAR(64) NOT NULL,
+  actor VARCHAR(128) NOT NULL,
+  visitor_id VARCHAR(128) NOT NULL,
+  ip VARCHAR(45) NOT NULL,
+  location VARCHAR(255) NOT NULL,
+  source VARCHAR(512) NOT NULL,
+  user_agent VARCHAR(512) NOT NULL,
+  action VARCHAR(64) NOT NULL,
+  endpoint VARCHAR(512) NOT NULL,
+  content TEXT NOT NULL,
+  status SMALLINT UNSIGNED NOT NULL,
+  INDEX idx_operation_time (created_at, id),
+  INDEX idx_operation_user (user_id, created_at),
+  INDEX idx_operation_ip (ip, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

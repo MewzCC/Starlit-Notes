@@ -10,6 +10,8 @@ import (
 	"strings"
 	"time"
 
+	"myblog/migrations"
+
 	driver "github.com/go-sql-driver/mysql"
 	"github.com/redis/go-redis/v9"
 	"gorm.io/driver/mysql"
@@ -18,6 +20,7 @@ import (
 )
 
 type Config struct {
+	GeoDir                                             string
 	Assistant                                          assistantConfig
 	Address, DSN, UploadDir, AdminEmail, AdminPassword string
 	Redis                                              redis.Options
@@ -117,6 +120,7 @@ func LoadConfig() (Config, error) {
 		return c, errors.New("invalid JWT_EXPIRATION_HOURS")
 	}
 	c.Lifetime = time.Duration(h) * time.Hour
+	c.GeoDir = env("IP2REGION_DIR", ".")
 	c.Address = net.JoinHostPort(get("SERVER_HOST"), env("SERVER_PORT", "8080"))
 	c.AdminEmail = env("DEFAULT_ADMIN_EMAIL", "admin@example.com")
 	c.AdminPassword = get("DEFAULT_ADMIN_PASSWORD")
@@ -146,6 +150,7 @@ type App struct {
 	db    *gorm.DB
 	cache *redis.Client
 	state authState
+	geo   regionDB
 }
 
 func Open(cfg Config) (*App, error) {
@@ -173,10 +178,23 @@ func Open(cfg Config) (*App, error) {
 		a.Close()
 		return nil, err
 	}
+	for table, ddl := range map[string]string{"image_assets": migrations.Images, "daily_views": migrations.DailyViews, "operation_logs": migrations.OperationLogs} {
+		if !db.Migrator().HasTable(table) {
+			if err = db.Exec(ddl).Error; err != nil {
+				a.Close()
+				return nil, err
+			}
+		}
+	}
+	if err = db.Exec("INSERT IGNORE INTO daily_views(view_day) VALUES (?)", viewDay()).Error; err != nil {
+		a.Close()
+		return nil, err
+	}
 	if err = a.initAdmin(); err != nil {
 		a.Close()
 		return nil, err
 	}
+	a.geo = loadRegions(cfg.GeoDir)
 	return a, nil
 }
 

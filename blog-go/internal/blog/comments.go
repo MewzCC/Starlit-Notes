@@ -70,6 +70,7 @@ func addGuest(r *request) (any, error) {
 		return nil, err
 	}
 	m := r.newMessage(in.Content)
+	r.logContent = m.Content
 	if m.Content == "" {
 		return nil, bad("留言内容不能为空")
 	}
@@ -114,6 +115,7 @@ func addComment(r *request) (any, error) {
 		return nil, err
 	}
 	m := r.newMessage(in.Content)
+	r.logContent = m.Content
 	if m.Content == "" {
 		return nil, bad("评论内容不能为空")
 	}
@@ -137,6 +139,7 @@ func addComment(r *request) (any, error) {
 				return bad("父评论不属于当前文章")
 			}
 			parentID = &parent.ID
+			r.logContent = "回复 " + parent.ID + " · " + m.Content
 		}
 		return tx.Exec(`INSERT INTO comments(id,created_at,updated_at,article_id,parent_id,user_id,visitor_id,author_name,author_avatar,content)
  VALUES(?,?,?,?,?,?,?,?,?,?)`, m.ID, m.CreatedAt, m.CreatedAt, id, parentID, uid, vid, m.AuthorName, m.AuthorAvatar, m.Content).Error
@@ -196,6 +199,7 @@ func commentAction(action string) endpoint {
 				if err := tx.Table("comment_reactions").Where("comment_id=?", id).Count(&count).Error; err != nil {
 					return err
 				}
+				r.cancelledReaction = !active
 				result = gin.H{"likes": count, "isLiked": active}
 				return nil
 			}

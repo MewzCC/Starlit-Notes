@@ -61,6 +61,7 @@ func addDanmaku(r *request) (any, error) {
 	if err := checkVideo(r.db, key); err != nil {
 		return nil, err
 	}
+	r.logContent = b.Text
 	if b.Style == nil {
 		b.Style = map[string]any{}
 	}
@@ -120,6 +121,7 @@ func videoEvent(r *request) (any, error) {
 		in.Data = map[string]any{}
 	}
 	key := r.Param("videoKey")
+	r.logContent = in.Event
 	play := strings.EqualFold(in.Event, "play")
 	var stats videoStats
 	err := r.db.Transaction(func(tx *gorm.DB) error {

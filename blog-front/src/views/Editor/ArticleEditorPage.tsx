@@ -18,6 +18,7 @@ import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import rehypeHighlight from 'rehype-highlight'
 import 'highlight.js/styles/atom-one-dark.css'
+import { getPost, updatePost } from '../../api/workspace'
 import { createArticle } from '../../api/article'
 import { useUserStore } from '../../stores/userStore'
 import { message } from '../../components/Message/MessageProvider'
@@ -30,7 +31,12 @@ import type { CreateArticleRequest } from '../../types/api'
 import '../Article/article-page.css'
 import './article-editor.css'
 
-type Props = { onBack: () => void; onPublished: (id: string) => void }
+type Props = {
+  editId?: string
+  initial?: Draft
+  onBack: () => void
+  onPublished: (id: string) => void
+}
 const demo = import.meta.env.DEV && import.meta.env.MODE === 'demo'
 const modes = [
   ['write', '写作', <EditOutlined />],
@@ -81,11 +87,51 @@ function Panel({
 
 export default function ArticleEditorPage(props: Props) {
   const account = useUserStore((s) => s.userInfo)
-  const prefix = 'starlit:draft:' + (demo ? 'demo' : account ? 'user:' + account.id : 'guest') + ':'
+  const [original, setOriginal] = useState<Draft>()
+  const [failed, setFailed] = useState(false)
+  const id = props.editId
+  useEffect(() => {
+    if (!id) return
+    let live = true
+    getPost(id)
+      .then((a) => {
+        if (live)
+          setOriginal({
+            id,
+            updated: 0,
+            title: a.title,
+            category: a.category || '',
+            summary: a.summary,
+            tags: a.tags,
+            content: a.content,
+            cover: a.cover || '',
+          })
+      })
+      .catch(() => {
+        if (live) setFailed(true)
+      })
+    return () => {
+      live = false
+    }
+  }, [id])
+  if (id && original?.id !== id)
+    return (
+      <div className="writer">
+        <div className="writeHeader">
+          <button onClick={props.onBack}>返回</button>
+          {failed ? '无法读取文章，请检查权限或文章是否存在' : '正在打开文章…'}
+        </div>
+      </div>
+    )
+  const prefix =
+    (id ? 'starlit:revision:' + id + ':' : 'starlit:draft:') +
+    (demo ? 'demo' : account ? 'user:' + account.id : 'guest') +
+    ':'
   return (
     <Writer
       key={prefix}
       {...props}
+      initial={original}
       prefix={prefix}
       canPublish={demo || !!account?.roles?.includes('admin')}
     />
@@ -93,12 +139,14 @@ export default function ArticleEditorPage(props: Props) {
 }
 
 function Writer({
+  editId,
+  initial,
   onBack,
   onPublished,
   prefix,
   canPublish,
 }: Props & { prefix: string; canPublish: boolean }) {
-  const { draft, save, update, status, select, remove } = useDrafts(prefix)
+  const { draft, save, update, status, select, remove } = useDrafts(prefix, initial)
   const [mode, setMode] = useState<(typeof modes)[number][0]>('write')
   const [settings, setSettings] = useState(false)
   const [library, setLibrary] = useState<Draft[]>()
@@ -207,21 +255,21 @@ function Writer({
     if (!canPublish || !review || sending) return
     setSending(true)
     try {
-      const { data } = await createArticle(review)
+      const { data } = await (editId ? updatePost(editId, review) : createArticle(review))
       if (!mounted.current) return
       if (data.code !== 200 || !data.data?.id) {
         setReview(undefined)
         message.error(data.message || '发布失败，请重试')
         return
       }
-      if (!demo) {
+      if (!demo || editId) {
         try {
           remove(draft.id)
         } catch {
           message.warning('文章已发布，本地草稿未能清除')
         }
       }
-      message.success(demo ? '已模拟发布，草稿仍保存在本机' : '文章已发布')
+      message.success(editId ? '文章已更新' : demo ? '已模拟发布，草稿仍保存在本机' : '文章已发布')
       onPublished(data.data.id)
     } catch {
       setReview(undefined)
@@ -258,7 +306,7 @@ function Writer({
           >
             <ArrowLeftOutlined />
           </button>
-          <strong>写文章</strong>
+          <strong>{editId ? '编辑文章' : '写文章'}</strong>
           <button
             className="writeSave"
             data-status={status}
@@ -287,10 +335,12 @@ function Writer({
         </nav>
         <div className="writeActions">
           <NoteTheme />
-          <button onClick={showDrafts} aria-label="草稿箱">
-            <FolderOpenOutlined />
-            <span>草稿箱</span>
-          </button>
+          {!editId && (
+            <button onClick={showDrafts} aria-label="草稿箱">
+              <FolderOpenOutlined />
+              <span>草稿箱</span>
+            </button>
+          )}
           <button onClick={exportFile} aria-label="导出 Markdown" title="导出 Markdown">
             <DownloadOutlined />
           </button>
@@ -298,9 +348,13 @@ function Writer({
             <SettingOutlined />
           </button>
           {canPublish && (
-            <button className="writePrimary" aria-label="发布" onClick={check}>
+            <button
+              className="writePrimary"
+              aria-label={editId ? '保存修改' : '发布'}
+              onClick={check}
+            >
               <SendOutlined />
-              发布
+              {editId ? '保存修改' : '发布'}
             </button>
           )}
         </div>
@@ -434,7 +488,7 @@ function Writer({
       )}
       {review && (
         <Panel
-          title={demo ? '模拟发布' : '确认发布'}
+          title={editId ? '更新文章' : demo ? '模拟发布' : '确认发布'}
           close={() => {
             if (!sending) setReview(undefined)
           }}
@@ -446,16 +500,18 @@ function Writer({
             {review.category} · {review.tags.map((t) => '#' + t).join('  ')}
           </small>
           <p>
-            {demo
-              ? '仅在当前页面模拟发布，刷新后清空。草稿会保留在本机。'
-              : '发布后所有访客均可阅读，当前本地草稿将移除。'}
+            {editId
+              ? '将更新原文章，保留原有发布状态、评论和互动数据。'
+              : demo
+                ? '仅在当前页面模拟发布，刷新后清空。草稿会保留在本机。'
+                : '发布后所有访客均可阅读，当前本地草稿将移除。'}
           </p>
           <div className="writeReviewActions">
             <button disabled={sending} onClick={() => setReview(undefined)}>
               继续编辑
             </button>
             <button className="writePrimary" disabled={sending} onClick={publish}>
-              {sending ? '发布中…' : demo ? '确认模拟发布' : '确认发布'}
+              {sending ? '保存中…' : editId ? '确认更新' : demo ? '确认模拟发布' : '确认发布'}
             </button>
           </div>
         </Panel>

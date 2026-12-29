@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { AutoComplete, Switch } from 'antd'
-import { isAxiosError } from 'axios'
+import PersonaEditor from './PersonaEditor'
 import {
   ApiOutlined,
+  EditOutlined,
   CheckCircleOutlined,
   CloudDownloadOutlined,
   EyeInvisibleOutlined,
@@ -11,6 +12,7 @@ import {
   ThunderboltOutlined,
 } from '@ant-design/icons'
 import {
+  errorMessage,
   getAI,
   getModels,
   saveAI,
@@ -23,10 +25,6 @@ import './ai-settings.css'
 
 const demo = import.meta.env.DEV && import.meta.env.MODE === 'demo'
 type Action = 'models' | 'test' | 'save'
-function errorMessage(err: unknown) {
-  if (isAxiosError(err)) return err.response?.data?.message || '请求失败，请检查网络或稍后重试'
-  return err instanceof Error ? err.message : '操作失败，请重试'
-}
 function formOf(config: Settings): AIForm {
   return {
     url: config.url,
@@ -37,6 +35,7 @@ function formOf(config: Settings): AIForm {
   }
 }
 export default function AISettings({ onSaved }: { onSaved: (enabled: boolean) => void }) {
+  const [editing, setEditing] = useState(false)
   const [current, setCurrent] = useState<Settings>()
   const [form, setForm] = useState<AIForm>({
     url: '',
@@ -149,13 +148,19 @@ export default function AISettings({ onSaved }: { onSaved: (enabled: boolean) =>
   return (
     <section className="ai-admin">
       <h2>AI 配置</h2>
-      <p>纸仔和灯塔船长共用一套模型配置，支持 OpenAI 兼容接口。</p>
-      {demo && (
-        <p className="ai-demo">
-          演示模式仅模拟模型列表、连接测试和对话，刷新后还原。请勿填写真实密钥。
-        </p>
-      )}
-      <div className="ai-layout">
+      <p>纸仔和灯塔船长共用一个模型服务，可以分别设置角色和提示词。</p>
+      {demo && <p className="ai-demo">演示模式仅模拟对话，刷新后配置会还原。请勿填写真实密钥。</p>}
+      <div className="ai-sections" role="group" aria-label="配置内容">
+        <button type="button" aria-pressed={!editing} onClick={() => setEditing(false)}>
+          <ApiOutlined aria-hidden />
+          模型服务
+        </button>
+        <button type="button" aria-pressed={editing} onClick={() => setEditing(true)}>
+          <EditOutlined aria-hidden />
+          角色与提示词
+        </button>
+      </div>
+      <div hidden={editing} className="ai-layout">
         <form
           className="ai-form"
           autoComplete="off"
@@ -241,7 +246,12 @@ export default function AISettings({ onSaved }: { onSaved: (enabled: boolean) =>
               allowClear
             />
             <button type="button" disabled={!!busy} onClick={() => run('models')}>
-              {busy === 'models' ? <LoadingOutlined aria-hidden /> : <CloudDownloadOutlined aria-hidden />}获取模型
+              {busy === 'models' ? (
+                <LoadingOutlined aria-hidden />
+              ) : (
+                <CloudDownloadOutlined aria-hidden />
+              )}
+              获取模型
             </button>
           </div>
           <small>获取列表和测试连接使用当前输入，保存后才会生效。</small>
@@ -255,7 +265,12 @@ export default function AISettings({ onSaved }: { onSaved: (enabled: boolean) =>
           </div>
           <footer>
             <button type="button" disabled={!!busy} onClick={() => run('test')}>
-              {busy === 'test' ? <LoadingOutlined aria-hidden /> : <ThunderboltOutlined aria-hidden />}测试连接
+              {busy === 'test' ? (
+                <LoadingOutlined aria-hidden />
+              ) : (
+                <ThunderboltOutlined aria-hidden />
+              )}
+              测试连接
             </button>
             <button type="submit" className="ai-save" disabled={!!busy || !dirty}>
               {busy === 'save' ? <LoadingOutlined aria-hidden /> : null}保存配置
@@ -285,6 +300,9 @@ export default function AISettings({ onSaved }: { onSaved: (enabled: boolean) =>
             {dirty ? '有未保存的修改，当前配置仍在使用。' : '模型不可用时会自动切换到站内检索。'}
           </small>
         </aside>
+      </div>
+      <div hidden={!editing}>
+        <PersonaEditor enabled={current.enabled} />
       </div>
     </section>
   )

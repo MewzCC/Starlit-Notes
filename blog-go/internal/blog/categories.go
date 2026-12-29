@@ -80,6 +80,7 @@ func (m taxonomy) readName(r *request) (string, error) {
 		return "", err
 	}
 	name := strings.TrimSpace(input.Name)
+	r.logContent = name
 	return name, m.validate(name)
 }
 

@@ -1,11 +1,15 @@
 import { Layout, Menu, Button } from 'antd'
 import {
+  BarChartOutlined,
+  FileTextOutlined,
+  PictureOutlined,
   SettingOutlined,
   AuditOutlined,
   ArrowLeftOutlined,
   FolderOpenOutlined,
   TagsOutlined,
   RobotOutlined,
+  HistoryOutlined,
 } from '@ant-design/icons'
 import NoteTheme from '../../components/Layout/NoteTheme'
 import AISettings from './components/AISettings'
@@ -14,15 +18,24 @@ import SettingsTab from './components/SettingsTab'
 import ArticleReviewTab from './components/ArticleReviewTab'
 import './admin-page.css'
 
-const { Sider, Content } = Layout
+import type { AdminTab as Tab } from '../../types/route'
+import Dashboard from './components/Dashboard'
+import OperationLogs from './components/OperationLogs'
+import PostManager from './components/PostManager'
+import ImageManager from './components/ImageManager'
+import './workspace.css'
 
-type Tab = 'settings' | 'review' | 'categories' | 'tags' | 'ai'
+const { Sider, Content } = Layout
 export default function AdminPage({
-  tab = 'settings',
+  tab = 'dashboard',
+  onWrite,
+  onRead,
   onHome,
   onTab,
   onAIChange,
 }: {
+  onWrite: (id?: string) => void
+  onRead: (id: string) => void
   tab?: Tab
   onHome: () => void
   onAIChange: (enabled: boolean) => void
@@ -52,17 +65,29 @@ export default function AdminPage({
             onClick={({ key }) => onTab(key as Tab)}
             className="adminMenu"
             items={[
-              { key: 'settings', icon: <SettingOutlined />, label: '系统设置' },
+              { key: 'dashboard', icon: <BarChartOutlined />, label: '数据看板' },
+              { key: 'articles', icon: <FileTextOutlined />, label: '文章管理' },
+              { key: 'images', icon: <PictureOutlined />, label: '图片管理' },
               { key: 'review', icon: <AuditOutlined />, label: '文章审核' },
               { key: 'categories', icon: <FolderOpenOutlined />, label: '分类管理' },
               { key: 'tags', icon: <TagsOutlined />, label: '标签管理' },
               { key: 'ai', icon: <RobotOutlined />, label: 'AI 配置' },
+              { key: 'logs', icon: <HistoryOutlined />, label: '日志管理' },
+              { key: 'settings', icon: <SettingOutlined />, label: '系统设置' },
             ]}
           />
         </Sider>
 
-        <Content className="adminContent">
-          {tab === 'ai' ? (
+        <Content key={tab} className="adminContent">
+          {tab === 'dashboard' ? (
+            <Dashboard onWrite={onWrite} onRead={onRead} onManage={() => onTab('articles')} />
+          ) : tab === 'articles' ? (
+            <PostManager onWrite={onWrite} onRead={onRead} />
+          ) : tab === 'images' ? (
+            <ImageManager />
+          ) : tab === 'logs' ? (
+            <OperationLogs />
+          ) : tab === 'ai' ? (
             <AISettings onSaved={onAIChange} />
           ) : tab === 'tags' || tab === 'categories' ? (
             <MetadataTab key={tab} kind={tab} />

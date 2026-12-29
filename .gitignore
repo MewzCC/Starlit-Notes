@@ -39,3 +39,5 @@ dump.rdb
 /output/
 /.playwright-cli/
 *.blend1
+
+/blog-go/*.xdb

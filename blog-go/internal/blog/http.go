@@ -19,6 +19,8 @@ type request struct {
 	ctx                     context.Context
 	user                    *account
 	visitor, token, message string
+	logContent              string
+	cancelledReaction       bool
 }
 
 type endpoint func(*request) (any, error)
@@ -71,6 +73,9 @@ func (a *App) handle(level access, fn endpoint) gin.HandlerFunc {
 		if strings.TrimSpace(r.visitor) == "" {
 			r.visitor = "anonymous"
 		}
+		if c.Request.Method != http.MethodGet || c.FullPath() == "/api/articles/:id" {
+			defer r.recordOperation(now())
+		}
 		if token, ok := strings.CutPrefix(c.GetHeader("Authorization"), "Bearer "); ok {
 			if err := r.authenticate(token); err != nil {
 				write(c, nil, "", err)
@@ -90,6 +95,8 @@ func (a *App) handle(level access, fn endpoint) gin.HandlerFunc {
 
 func (a *App) Router() *gin.Engine {
 	g := gin.New()
+	_ = g.SetTrustedProxies([]string{"127.0.0.1", "::1"})
+	g.RemoteIPHeaders = []string{"X-Real-IP"}
 	g.Use(gin.CustomRecovery(func(c *gin.Context, _ any) { write(c, nil, "", fail(500, "服务器内部错误")) }), func(c *gin.Context) {
 		c.Header("Access-Control-Allow-Origin", "*")
 		c.Header("Access-Control-Allow-Methods", "GET, HEAD, POST, PUT, DELETE, OPTIONS")
@@ -115,13 +122,25 @@ func (a *App) Router() *gin.Engine {
 	api.GET("/admin/ai", a.handle(admin, getAI))
 	api.PUT("/admin/ai", a.handle(admin, saveAI))
 	api.POST("/admin/ai/models", a.handle(admin, listAIModels))
+	api.GET("/admin/ai/personas", a.handle(admin, getPersonas))
+	api.PUT("/admin/ai/personas/:mode", a.handle(admin, savePersona))
 	api.POST("/admin/ai/test", a.handle(admin, testAI))
 	api.POST("/assistant/chat", a.handle(public, assistantChat))
 	api.GET("/articles", a.handle(public, articles))
-	api.POST("/articles", a.handle(admin, createArticle))
+	api.POST("/articles", a.handle(admin, saveArticle))
 	api.GET("/articles/:id", a.handle(public, detail))
 	api.POST("/articles/:id/like", a.handle(public, reaction("like")))
 	api.POST("/articles/:id/favorite", a.handle(public, reaction("favorite")))
+	api.GET("/admin/logs", a.handle(admin, operationLogs))
+	api.GET("/admin/dashboard", a.handle(admin, dashboard))
+	api.GET("/admin/images", a.handle(admin, listImages))
+	api.POST("/admin/images", a.handle(admin, uploadImage))
+	api.DELETE("/admin/images/:id", a.handle(admin, deleteImage))
+	api.GET("/admin/posts", a.handle(admin, managedArticles))
+	api.GET("/admin/articles/:id", a.handle(admin, func(r *request) (any, error) { return r.readArticle(r.Param("id"), false) }))
+	api.PUT("/admin/articles/:id", a.handle(admin, saveArticle))
+	api.DELETE("/admin/articles/:id", a.handle(admin, deleteArticle))
+	api.POST("/admin/articles/:id/unpublish", a.handle(admin, moderate("DRAFT")))
 	api.GET("/admin/articles", a.handle(admin, review))
 	api.GET("/admin/categories", a.handle(admin, categories.list))
 	api.POST("/admin/categories", a.handle(admin, categories.add))
@@ -147,7 +166,7 @@ func (a *App) Router() *gin.Engine {
 	api.POST("/videos/:videoKey/danmaku", a.handle(public, addDanmaku))
 	api.POST("/videos/:videoKey/events", a.handle(public, videoEvent))
 	api.GET("/analytics/videos", a.handle(public, analytics))
-	g.GET("/uploads/:file", a.serveVideo)
-	g.HEAD("/uploads/:file", a.serveVideo)
+	g.GET("/uploads/:file", a.serveUpload)
+	g.HEAD("/uploads/:file", a.serveUpload)
 	return g
 }
