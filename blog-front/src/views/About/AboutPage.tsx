@@ -15,16 +15,35 @@ import type { User } from '../../types/api'
 import type { Route } from '../../types/route'
 import './about-page.css'
 
-const stack = [
-  'React',
-  'TypeScript',
-  'Three.js',
-  'Blender',
-  'Gin',
-  'Redis',
-  'MySQL',
-  'Docker',
+const stack = ['React', 'TypeScript', 'Three.js', 'Blender', 'Gin', 'Redis', 'MySQL', 'Docker']
+
+const snapshots = [
+  ['4', '写代码的下午'],
+  ['5', '海边的电车'],
+  ['3', '日落时分'],
 ]
+function PhotoStack() {
+  const [index, setIndex] = useState(0)
+  return (
+    <button
+      className="profileStack"
+      aria-label="切换照片"
+      onClick={() => setIndex((i) => (i + 1) % snapshots.length)}
+    >
+      {snapshots.map(([photo, title], i) => (
+        <span
+          key={photo}
+          data-order={(i - index + snapshots.length) % snapshots.length}
+          aria-hidden={index !== i}
+        >
+          <img src={'/notes/' + photo + '.webp'} alt="" />
+          <em>{title}</em>
+          <SyncOutlined />
+        </span>
+      ))}
+    </button>
+  )
+}
 
 export default function AboutPage({ onNavigate }: { onNavigate: (route: Route) => void }) {
   const [profile, setProfile] = useState<User | null>(null)
@@ -53,6 +72,7 @@ export default function AboutPage({ onNavigate }: { onNavigate: (route: Route) =
   ].filter((link) => link.url && /^(?:https?:\/\/|mailto:)/i.test(link.url))
   return (
     <main className="journalMain aboutRoot">
+      {!island && <PhotoStack />}
       <IslandHeader
         station="about"
         label="ABOUT · 灯塔"
@@ -61,6 +81,7 @@ export default function AboutPage({ onNavigate }: { onNavigate: (route: Route) =
             '灯塔守护人的护照'
           ) : (
             <>
+              <img className="profilePortrait" src={profile?.avatar || '/starlit-180.png'} alt="" />
               你好，我是
               <br />
               <em>{profile?.name || 'Starlit Notes'}</em>
@@ -124,7 +145,7 @@ export default function AboutPage({ onNavigate }: { onNavigate: (route: Route) =
           <p>
             {island
               ? '我把博客画成了一座可以开车逛的小岛。书店放着开发笔记和生活随笔，车库里是我做过的交互实验。你也可以顺着海岸开一圈，看灯塔在傍晚亮起来。'
-              : '在这里记录开发笔记、交互实验和生活随笔。想换个方式逛逛，也可以从右上角进入海岛模式。'}
+              : '在这里记录开发笔记、交互实验和生活随笔。想换个方式逛逛，也可以从导航栏进入海岛模式。'}
           </p>
           <button className="journalChip" onClick={() => onNavigate({ name: 'archive' })}>
             浏览文章归档 {profile?.stats?.articles ? <small>{profile.stats.articles}</small> : null}

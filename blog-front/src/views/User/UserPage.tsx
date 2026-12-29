@@ -12,6 +12,7 @@ import { useUserStore } from '../../stores/userStore'
 import { useReadingStore } from '../../stores/readingStore'
 import { useSettingsStore } from '../../stores/settingsStore'
 import UserProfileEdit from './UserProfileEdit'
+import { noteCover } from '../../utils/noteCover'
 import StationArt from '../Drive/StationArt'
 import './user-page.css'
 
@@ -37,24 +38,92 @@ export default function UserPage({ onNavigate, tab = 'profile' }: UserPageProps)
     theme,
     setTheme,
   } = useSettingsStore()
-  const account = useUserStore((s) => s.userInfo)
-  const user =
-    account ??
-    (import.meta.env.DEV &&
-    import.meta.env.MODE === 'demo' &&
-    presentation === 'classic' &&
-    (tab === 'history' || tab === 'favorites')
-      ? {
-          id: 'passenger',
-          name: '小岛访客',
-          avatar: '/starlit-96.png',
-          roles: [] as string[],
-          bio: '',
-        }
-      : null)
+  const user = useUserStore((s) => s.userInfo)
+  const demoShelf =
+    import.meta.env.DEV && import.meta.env.MODE === 'demo' && presentation === 'classic'
+  const readerId = user?.id ?? (demoShelf ? 'passenger' : undefined)
   const { owner, entries } = useReadingStore()
   const reading =
-    owner === user?.id ? entries.filter((entry) => tab === 'history' || entry.isFavorited) : []
+    owner === readerId ? entries.filter((entry) => tab === 'history' || entry.isFavorited) : []
+  if (presentation === 'classic' && (tab === 'favorites' || tab === 'history')) {
+    const saved = tab === 'favorites'
+    return (
+      <main className="journalMain readingShelf">
+        <h1>阅读书架</h1>
+        <nav aria-label="阅读书架">
+          {(['favorites', 'history'] as const).map((key) => (
+            <button
+              key={key}
+              aria-current={tab === key ? 'page' : undefined}
+              onClick={() => onNavigate({ name: 'user', params: { tab: key } })}
+            >
+              {key === 'favorites' ? (
+                <StarOutlined aria-hidden="true" />
+              ) : (
+                <HistoryOutlined aria-hidden="true" />
+              )}
+              {sections[key].label}
+            </button>
+          ))}
+        </nav>
+        {!readerId || !reading.length ? (
+          <section className="shelfEmpty" key={tab}>
+            <div className="shelfFan" aria-hidden="true">
+              {[0, 1, 5].map((n) => (
+                <img key={n} src={'/notes/' + n + '.webp'} alt="" />
+              ))}
+            </div>
+            <h2>
+              {!readerId
+                ? '登录后查看' + sections[tab].label
+                : saved
+                  ? '还没有收藏的文章'
+                  : '还没有阅读记录'}
+            </h2>
+            <p>
+              {saved
+                ? '在文章底部点击书签图标，把想再读的文章留在这里。'
+                : '打开一篇文章，就能在这里找到上次读到的位置。'}
+            </p>
+            <button
+              className="journalAction"
+              onClick={() => onNavigate({ name: readerId ? 'home' : 'auth' })}
+            >
+              {readerId ? '去看文章' : '去登录'}
+              <ArrowRightOutlined />
+            </button>
+          </section>
+        ) : (
+          <>
+            <p className="journalSub">
+              本次浏览{saved ? '收藏' : '读过'}了 {reading.length} 篇文章，刷新后记录会清空。
+            </p>
+            <section className="shelfBooks" key={tab}>
+              {reading.map((entry) => (
+                <button
+                  key={entry.id}
+                  onClick={() => onNavigate({ name: 'article', params: { id: entry.id } })}
+                >
+                  <span>
+                    <img src={entry.cover || noteCover(entry.id)} alt="" />
+                    {entry.isFavorited && <i aria-label="已收藏" />}
+                  </span>
+                  <strong>{entry.title}</strong>
+                  <small>
+                    {entry.category}
+                    <span>
+                      {entry.progress === 100 ? '已读完' : '已读 ' + (entry.progress ?? 0) + '%'}
+                    </span>
+                  </small>
+                  <progress value={entry.progress ?? 0} max="100" aria-label="阅读进度" />
+                </button>
+              ))}
+            </section>
+          </>
+        )}
+      </main>
+    )
+  }
   if (!user)
     return (
       <main className="journalMain journalStatus">

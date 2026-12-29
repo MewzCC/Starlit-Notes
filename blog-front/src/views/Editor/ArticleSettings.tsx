@@ -1,0 +1,161 @@
+import { useEffect, useRef, useState } from 'react'
+import { AutoComplete } from 'antd'
+import { CheckOutlined, PictureOutlined, UploadOutlined, CloseOutlined } from '@ant-design/icons'
+import { getAdminCategories, getAllCategories } from '../../api/meta'
+import { message } from '../../components/Message/MessageProvider'
+import type { CreateArticleRequest } from '../../types/api'
+import TagPicker from './TagPicker'
+import { summaryOf, type Draft } from './drafts'
+
+type Props = {
+  canPublish: boolean
+  draft: Draft
+  update: (p: Partial<CreateArticleRequest>) => void
+  onClose: () => void
+}
+const covers = [
+  '/notes/coast-day.webp',
+  '/notes/coast-night.webp',
+  '/notes/0.webp',
+  '/notes/1.webp',
+  '/notes/2.webp',
+  '/notes/3.webp',
+]
+export default function ArticleSettings({ draft, update, onClose, canPublish }: Props) {
+  const fileInput = useRef<HTMLInputElement>(null)
+  const [categories, setCategories] = useState<string[]>([])
+  const [dragging, setDragging] = useState(false)
+  const [coverOpen, setCoverOpen] = useState(false)
+  const latest = useRef(update)
+  useEffect(() => {
+    latest.current = update
+  }, [update])
+  useEffect(() => {
+    const list = canPublish
+      ? getAdminCategories().catch(() => getAllCategories(true))
+      : getAllCategories(true)
+    void list
+      .then(({ data }) => {
+        if (data.code === 200) setCategories(data.data.map((c) => c.name))
+      })
+      .catch(() => {})
+  }, [canPublish])
+  const upload = (file?: File) => {
+    if (!file) return
+    if (
+      !['image/jpeg', 'image/png', 'image/webp'].includes(file.type) ||
+      file.size > 2 * 1024 * 1024
+    ) {
+      message.error('请选择不超过 2 MB 的 JPG、PNG 或 WebP 图片')
+      return
+    }
+    const reader = new FileReader()
+    reader.onerror = () => message.error('图片读取失败')
+    reader.onload = () => {
+      const image = new Image()
+      image.onerror = () => message.error('无法打开这张图片')
+      image.onload = () => {
+        latest.current({ cover: image.src })
+        setCoverOpen(false)
+      }
+      image.src = String(reader.result)
+    }
+    reader.readAsDataURL(file)
+  }
+  const summary = summaryOf(draft.content)
+  return (
+    <>
+      <div className="writeSettingsHead">
+        <h2>发布设置</h2>
+        <button onClick={onClose} className="writeMobile" aria-label="关闭设置">
+          <CloseOutlined />
+        </button>
+      </div>
+      <div className="writeCoverLabel">
+        <b>文章封面</b>
+        {draft.cover && <button onClick={() => update({ cover: '' })}>移除</button>}
+      </div>
+      <div
+        className={'writeCover' + (dragging ? ' isDragging' : '')}
+        onDragOver={(e) => {
+          e.preventDefault()
+          setDragging(true)
+        }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={(e) => {
+          e.preventDefault()
+          setDragging(false)
+          upload(e.dataTransfer.files[0])
+        }}
+      >
+        {draft.cover ? <img src={draft.cover} alt="文章封面" /> : <div className="coverSample" />}
+        <div>
+          <button onClick={() => fileInput.current?.click()}>
+            <UploadOutlined />
+            {draft.cover ? '更换' : '上传封面'}
+          </button>
+          <button
+            aria-label="选择预设封面"
+            aria-expanded={coverOpen}
+            onClick={() => setCoverOpen(!coverOpen)}
+          >
+            <PictureOutlined />
+            图库
+          </button>
+        </div>
+        <input
+          hidden
+          ref={fileInput}
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          onChange={(e) => {
+            upload(e.target.files?.[0])
+            e.target.value = ''
+          }}
+        />
+      </div>
+      {coverOpen ? (
+        <div className="writeCovers">
+          {covers.map((src, i) => (
+            <button
+              key={src}
+              aria-label={'封面 ' + (i + 1)}
+              aria-pressed={src === draft.cover}
+              onClick={() => {
+                update({ cover: src })
+                setCoverOpen(false)
+              }}
+            >
+              <img alt="" src={src} />
+              {src === draft.cover && <CheckOutlined />}
+            </button>
+          ))}
+        </div>
+      ) : (
+        <small>可拖入图片，支持 JPG、PNG、WebP，最大 2 MB</small>
+      )}
+      <label htmlFor="writeCategory">分类</label>
+      <AutoComplete
+        id="writeCategory"
+        value={draft.category}
+        options={categories.map((value) => ({ value }))}
+        placeholder="选择或输入分类"
+        onChange={(category) => update({ category })}
+        className="writeCategory"
+        size="large"
+      />
+      <TagPicker canPublish={canPublish} tags={draft.tags} onChange={(tags) => update({ tags })} />
+      <label htmlFor="writeSummary">
+        摘要 <small>{draft.summary.length}/300</small>
+      </label>
+      <textarea
+        id="writeSummary"
+        rows={4}
+        value={draft.summary}
+        onChange={(e) => update({ summary: e.target.value })}
+        placeholder={summary || '留空时自动摘取正文前 140 字'}
+        maxLength={300}
+      />
+    </>
+  )
+}

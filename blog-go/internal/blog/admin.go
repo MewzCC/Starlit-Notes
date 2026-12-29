@@ -63,9 +63,10 @@ func metadata(kind string) endpoint {
 		query := `SELECT MIN(category) name,COUNT(*) count FROM articles WHERE status='APPROVED'
  GROUP BY BINARY category ORDER BY count DESC,name`
 		if kind == "tags" {
-			query = `SELECT MIN(t.tag_name) name,COUNT(DISTINCT a.id) count FROM articles a
- JOIN article_tags t ON a.id=t.article_id WHERE a.status='APPROVED' AND t.tag_name IS NOT NULL
- GROUP BY BINARY t.tag_name ORDER BY count DESC,name`
+			query = `SELECT n.name,COUNT(DISTINCT a.id) count FROM articles a
+ JOIN article_tags t ON a.id=t.article_id
+ JOIN article_tag_names n ON n.name=TRIM(t.tag_name) COLLATE utf8mb4_unicode_ci
+ WHERE a.status='APPROVED' GROUP BY n.id,n.name ORDER BY count DESC,name`
 		}
 		if err := r.db.Raw(query).Scan(&rows).Error; err != nil {
 			return nil, err

@@ -26,12 +26,18 @@
 .noteNext {
   top: 48%;
 }
-.noteExit,
 .notePrevious {
   left: -60px;
 }
-.noteExit {
-  top: 0;
+.noteModal .ant-modal-body > .noteExit {
+  top: 24px;
+  right: 20px;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  box-shadow: none;
+  background: var(--input-bg);
 }
 .noteNext {
   right: -60px;
@@ -228,40 +234,47 @@
   }
   .noteReader {
     height: 100dvh;
+    padding-top: 54px;
     --photo: 0%;
     border-radius: 0;
+  }
+  .noteScroll {
+    position: relative;
   }
   .notePhoto {
     position: relative;
     width: 100%;
-    height: min(45dvh, 92vw);
+    height: min(39dvh, 85vw);
   }
   .isWide .notePhoto {
     display: none;
   }
   .noteModal .ant-modal-body > button {
+    box-shadow: none;
+    background: var(--input-bg);
     height: 34px;
     width: 34px;
     font-size: 14px;
     top: 10px;
   }
-  .noteExit {
-    left: 12px;
-  }
-  .notePrevious {
-    left: auto;
-    right: 56px;
-  }
-  .noteNext {
+  .noteModal .ant-modal-body > .noteExit {
+    top: 10px;
     right: 12px;
+    box-shadow: none;
+  }
+  .notePrevious,
+  .noteNext {
+    left: 12px;
+    right: auto;
+  }
+  .notePrevious + .noteNext {
+    left: 56px;
   }
   .notePhoto > span {
     top: auto;
     bottom: 10px;
   }
-  .isWide .noteCopy {
-    padding-top: 36px;
-  }
+
   .noteReader footer button {
     font-size: 12px;
   }
@@ -314,6 +327,16 @@
   color: var(--accent);
 }
 @media (min-width: 801px) {
+  .noteCopy > header {
+    padding-right: 50px;
+    position: sticky;
+    top: 2px;
+    background: var(--glass-bg);
+    z-index: 2;
+  }
+  .noteScroll {
+    scroll-padding-top: 92px;
+  }
   .notePhoto {
     transition: width 0.35s cubic-bezier(0.22, 0.61, 0.36, 1);
   }

@@ -20,6 +20,7 @@ import type {
 import NavBar from './components/Layout/NavBar'
 import './styles/journal.css'
 import './styles/classic.css'
+import './styles/notes-pages.css'
 import NoteDock from './components/Layout/NoteDock'
 import IslandBook from './views/Drive/IslandBook'
 import { chapterLoaders } from './views/Drive/chapterLoaders'
@@ -543,7 +544,18 @@ export default function App() {
           onModeChange={onModeChange}
         />
       )}
-      {route.name === 'editor' && <ArticleEditorPage />}
+      {route.name === 'editor' && (
+        <ArticleEditorPage
+          onBack={() =>
+            window.history.state?.name === 'editor' ? window.history.back() : returnHome()
+          }
+          onPublished={(id) => {
+            const next: Route = { name: 'article', params: { id } }
+            window.history.replaceState(null, '', routeToUrl(next))
+            setRoute(next)
+          }}
+        />
+      )}
       {route.name === 'plaza' && (
         <PlazaPage
           visits={visits}
@@ -591,7 +603,23 @@ export default function App() {
         />
       )}
       {route.name === 'user' && <UserPage tab={route.params?.tab} onNavigate={handleNavigate} />}
-      {route.name === 'admin' && <AdminPage />}
+      {route.name === 'admin' && (
+        <AdminPage
+          tab={route.params?.tab}
+          onHome={() =>
+            window.history.state?.name === 'admin' ? window.history.back() : returnHome()
+          }
+          onTab={(tab) => {
+            const next: Route = { name: 'admin', params: { tab } }
+            window.history.replaceState(
+              window.history.state?.name === 'admin' ? next : null,
+              '',
+              routeToUrl(next),
+            )
+            setRoute(next)
+          }}
+        />
+      )}
       {route.name === 'search' && (
         <SearchPage
           query={route.params.query}
@@ -639,8 +667,10 @@ export default function App() {
         {!island && !['admin', 'editor', 'auth'].includes(route.name) && (
           <NoteDock hidden={route.name === 'article'} onNavigate={handleNavigate} />
         )}
-        {(island || (route.name !== 'editor' && route.name !== 'auth')) && (
+        {(island ||
+          (route.name !== 'editor' && route.name !== 'auth' && route.name !== 'admin')) && (
           <NavBar
+            favorites={route.name === 'user' && route.params?.tab === 'favorites'}
             current={island ? 'home' : route.name}
             onNavigate={handleNavigate}
             onOpenAuth={onOpenAuth}

@@ -1,297 +1,629 @@
-.editorRoot {
-  width: 100vw;
-  height: 100vh;
+.writer {
+  --write-muted: color-mix(in srgb, var(--text-secondary) 78%, var(--paper));
+  height: var(--writer-height, 100dvh);
   display: flex;
   flex-direction: column;
-  background: #0d1b2a;
-  position: fixed;
-  top: 0;
-  left: 0;
-  z-index: 1000;
+  background: var(--glass-bg);
+  color: var(--text-primary);
+  font-size: 15px;
+  position: relative;
 }
-
-.editorHeader {
-  height: 64px;
-  padding: 0 24px;
+.writer * {
+  box-sizing: border-box;
+}
+.writer :where(button, input, textarea) {
+  font: inherit;
+  color: inherit;
+}
+.writer :where(button:not(.ant-btn)) {
+  border: 0;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  cursor: pointer;
+  background: transparent;
+  border-radius: 9px;
+  transition:
+    background 0.18s,
+    color 0.18s,
+    transform 0.18s;
+}
+.writer button:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+.writer button:active {
+  transform: scale(0.96);
+}
+.writer button:not(.writePrimary):hover {
+  color: var(--accent-strong);
+}
+.writer .anticon {
+  font-size: 18px;
+}
+.writer :is(input, textarea):not(.ant-select-input) {
+  border: 0;
+  outline: 0;
+  background: transparent;
+  padding: 0;
+}
+.writer ::placeholder {
+  color: var(--write-muted);
+}
+.writer .writeMobile {
+  display: none;
+}
+.writeHeader,
+.writeHeader > div,
+.writeModes,
+.writeSheet footer,
+.writeSettingsHead,
+.writeCoverLabel,
+.writeSettings label,
+.writeDialog header,
+.writeReviewActions,
+.writeDraft {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: rgba(255, 255, 255, 0.04);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-  backdrop-filter: blur(10px);
 }
-
-.editorHeaderLeft {
-  display: flex;
-  align-items: center;
+.writeHeader {
+  padding: 0 clamp(18px, 2.5vw, 52px);
+  height: 74px;
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--line);
+  background: var(--paper);
+  position: relative;
+  z-index: 1;
+}
+.writeHeader > div {
   gap: 16px;
 }
-
-.backBtn {
-  color: rgba(255, 255, 255, 0.6) !important;
-  font-size: 18px !important;
+.writeIdentity strong {
+  font-size: 19px;
+  white-space: nowrap;
 }
-
-.backBtn:hover {
-  color: #fff !important;
+.writeHeader button {
+  height: 36px;
+  min-width: 30px;
+  font-size: 14px;
 }
-
-.editorTitle {
-  font-size: 18px;
-  font-weight: 700;
+.writer .writeSave {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+.writeSave .anticon {
+  font-size: 16px;
+}
+.writer [data-status='error'] {
+  color: var(--accent-strong);
+}
+.writer .noteTheme {
+  border: 0;
+  width: 30px;
+}
+.writeModes {
+  gap: 3px;
+  border-radius: 13px;
+  background: var(--input-bg);
+  padding: 4px;
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.writer .writeModes button {
+  color: var(--text-secondary);
+  padding: 0 17px;
+  height: 32px;
+}
+.writer .writeModes button[aria-pressed='true'] {
+  background: var(--glass-bg);
+  color: var(--text-primary);
+  box-shadow: 0 1px 4px #3521111a;
+  font-weight: 600;
+}
+.writeModes .anticon {
+  font-size: 16px;
+}
+.writer .writePrimary:not(.ant-btn) {
+  background: var(--accent);
+  color: var(--paper);
+  font-weight: 600;
+  border-radius: 22px;
+  padding: 0 22px;
+  height: 39px;
+}
+.writer .writePrimary:hover {
+  background: var(--accent-strong);
+  transform: translateY(-1px);
+}
+.writeLayout {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  max-width: 1900px;
+  width: 100%;
+  margin: auto;
+}
+.writeSheet {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 0 clamp(28px, 5vw, 88px);
+}
+.writeSheet.mode-split {
+  padding: 0 clamp(18px, 2.8vw, 54px);
+}
+.writeTitle {
+  width: 100%;
+  margin: clamp(24px, 5vh, 64px) 0 22px;
+  font-size: clamp(26px, 2.6vw, 40px);
+  font-weight: 750;
+  letter-spacing: -0.025em;
+  line-height: 1.35;
+}
+.writeTitle::placeholder {
+  color: color-mix(in srgb, var(--text-primary) 47%, var(--glass-bg));
+}
+.writePanes {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.writeBody,
+.writePreview {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+  line-height: 1.95;
+  resize: none;
+  font-size: 17px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+.writer .writeBody:not(.ant-select-input),
+.writePreview {
+  padding: 25px 0;
+}
+.mode-split .writeBody:not(.ant-select-input) {
+  padding-right: 22px;
+}
+.mode-split .writePreview {
+  border-left: 1px solid var(--line);
+  padding-left: 22px;
+}
+.mode-preview .writePanes {
+  border-top: 1px solid var(--line);
+}
+.writePreview {
+  animation: writeReveal 0.23s ease both;
+}
+.writePreview .writePreviewCover,
+.writeReviewCover {
+  width: 100%;
+  height: clamp(150px, 27vh, 290px);
+  object-fit: cover;
+  border-radius: 14px;
+}
+.writeHint {
+  color: var(--write-muted);
+}
+.writeSheet footer {
+  font-size: 13px;
+  color: var(--text-secondary);
+  border-top: 1px solid var(--line);
+  padding: 16px 0;
+}
+.writeSettings {
+  width: clamp(328px, 26vw, 410px);
+  border-left: 1px solid var(--line);
+  background: var(--paper);
+  padding: 28px clamp(22px, 2vw, 38px) 48px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.writeSettings h2,
+.writeDialog h2 {
   margin: 0;
-  color: #fff;
+  font-size: 19px;
 }
-
-.editorActions {
-  display: flex;
-  gap: 12px;
+.writeSettingsHead {
+  margin-bottom: 22px;
 }
-
-.actionBtn {
-  background: transparent !important;
-  border: 1px solid rgba(255, 255, 255, 0.2) !important;
-  color: rgba(255, 255, 255, 0.8) !important;
+.writeCoverLabel,
+.writeSettings label {
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 9px;
 }
-
-.publishBtn {
-  background: #7c5cff !important;
-  border-color: #7c5cff !important;
+.writeSettings label {
+  margin-top: 24px;
 }
-
-.editorBody {
-  flex: 1;
-  display: flex;
+.writeSettings small,
+.writeDraft small,
+.writeDialog small {
+  font-size: 12px;
+  color: var(--text-secondary);
+  font-weight: 400;
+}
+.writeSettings > small {
+  display: block;
+  margin-top: 8px;
+}
+.writeCoverLabel button {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+.writeCover {
+  position: relative;
+  aspect-ratio: 1.88;
+  border-radius: 15px;
   overflow: hidden;
+  isolation: isolate;
+  background: var(--input-bg);
 }
-
-.editorForm {
-  width: 360px;
-  padding: 24px;
-  border-right: 1px solid rgba(255, 255, 255, 0.1);
-  overflow-y: auto;
-  background: rgba(0, 0, 0, 0.2);
-}
-
-.editorForm .ant-form-item-label > label {
-  color: rgba(255, 255, 255, 0.8) !important;
-}
-
-.titleInput {
-  font-size: 20px;
-  font-weight: 700;
-  background: transparent !important;
-  border: none !important;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
-  border-radius: 0 !important;
-  padding-left: 0 !important;
-  color: #fff !important;
-}
-
-.titleInput:focus {
-  border-color: #7c5cff !important;
-  box-shadow: none !important;
-}
-
-.metaGrid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
-}
-
-.metaSelect .ant-select-selector {
-  background: rgba(255, 255, 255, 0.05) !important;
-  border-color: rgba(255, 255, 255, 0.1) !important;
-  color: #fff !important;
-}
-
-.coverUploader .ant-upload {
-  background: rgba(255, 255, 255, 0.02) !important;
-  border: 1px dashed rgba(255, 255, 255, 0.2) !important;
-  width: 100% !important;
-  height: 160px !important;
-}
-
-.summaryInput {
-  background: rgba(255, 255, 255, 0.05) !important;
-  border-color: rgba(255, 255, 255, 0.1) !important;
-  color: #fff !important;
-}
-
-.editorWorkspace {
-  flex: 1;
-  display: flex;
-}
-
-.editorPane {
-  flex: 1;
-  height: 100%;
-  overflow-y: auto;
-}
-
-.inputPane {
-  border-right: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(0, 0, 0, 0.1);
-}
-
-.markdownInput {
+.writeCover > img,
+.coverSample {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
-  padding: 24px;
-  background: transparent !important;
-  color: rgba(255, 255, 255, 0.9) !important;
-  font-family: 'Fira Code', monospace;
-  font-size: 15px;
-  line-height: 1.6;
-  resize: none !important;
+  object-fit: cover;
+  z-index: -1;
+  transition: transform 0.55s;
 }
-
-.previewPane {
-  padding: 24px 40px;
-  background: #0d1b2a;
+.coverSample {
+  background: center 49% / cover url('/notes/coast-day.webp');
 }
-
-.markdownPreview {
-  color: rgba(255, 255, 255, 0.9);
-  line-height: 1.8;
+.coverSample:after {
+  content: '未选封面';
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  padding: 3px 9px;
+  border-radius: 20px;
+  font-size: 12px;
+  background: #13151d99;
+  color: white;
 }
-
-.markdownPreview h1,
-.markdownPreview h2,
-.markdownPreview h3 {
-  color: #fff;
-  margin-top: 1.5em;
-  margin-bottom: 0.8em;
+[data-theme='dark'] .coverSample {
+  background-image: url('/notes/coast-night.webp');
 }
-
-.markdownPreview code {
-  background: rgba(255, 255, 255, 0.1);
-  padding: 2px 6px;
-  border-radius: 4px;
-  color: #ff90c0;
+.writeCover:hover :is(.coverSample, img) {
+  transform: scale(1.04);
 }
-
-.markdownPreview pre {
-  background: rgba(0, 0, 0, 0.3);
-  padding: 16px;
-  border-radius: 8px;
-  overflow-x: auto;
+.writeCover.isDragging {
+  outline: 3px solid var(--accent);
 }
-
-.markdownPreview img {
-  max-width: 100%;
-  border-radius: 8px;
-}
-
-.emptyPreview {
-  height: 100%;
+.writeCover > div:not(.coverSample) {
+  position: absolute;
+  bottom: 0;
   display: flex;
-  align-items: center;
+  gap: 8px;
   justify-content: center;
-  color: rgba(255, 255, 255, 0.2);
-  font-size: 24px;
-  font-weight: 700;
+  width: 100%;
+  padding: 40px 6px 14px;
+  background: linear-gradient(transparent, #0e141f88);
+}
+.writer .writeCover button {
+  border-radius: 19px;
+  padding: 7px 14px;
+  font-size: 13px;
+  background: #fffef5f2;
+  color: #252421;
+  font-weight: 600;
+}
+.writeCover .anticon {
+  font-size: 15px;
+}
+.writeCovers {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-top: 9px;
+  animation: writeReveal 0.2s ease;
+}
+.writeCovers button {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 1.55;
+}
+.writeCovers img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.writeCovers .anticon {
+  position: absolute;
+  color: white;
+  background: #0007;
+  border-radius: 50%;
+  padding: 5px;
+}
+.writer .writeSettings :is(.writeTagBox, #writeSummary),
+.writer .writeCategory.ant-select {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--glass-bg);
+  font-size: 14px;
+  color: var(--text-primary);
+}
+.writer .writeSettings :is(.writeTagBox, #writeSummary) {
+  padding: 10px 12px;
+  resize: vertical;
+  line-height: 1.55;
+}
+.writer .writeSettings :is(.writeTagBox, #writeSummary):focus-within,
+.writer .writeCategory.ant-select-focused {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
-/* 实用工具 */
-.mobile-only {
-  display: none !important;
+.writeTagTitle {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
 }
+.writer .writeTagTitle button,
+.writer .writeTagEntry button {
+  color: var(--accent-strong);
+  font-weight: 500;
+  font-size: 12px;
+}
+.writer .writeSettings .writeTagBox {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 7px 10px;
+  resize: none;
+}
+.writeTagEntry {
+  display: flex;
+  flex: 1 1 185px;
+  min-width: 0;
+  align-items: center;
+  min-height: 26px;
+}
+.writer #writeTags {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+}
+.writer .writeTagEntry button {
+  width: 26px;
+  height: 26px;
+}
+.writer .writeTagChip {
+  font-size: 13px;
+  max-width: 100%;
+  padding: 4px 9px;
+  border-radius: 16px;
+  line-height: 1.45;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+.writeTagChip span {
+  overflow-wrap: anywhere;
+}
+.writer .writeTagChip .anticon {
+  font-size: 10px;
+}
+.writeSuggestions {
+  max-height: 134px;
+  overflow: auto;
 
-/* 响应式设计 */
-@media (max-width: 768px) {
-  .editorRoot {
-    /* 不支持自定义属性的浏览器回退 */
-    height: 100vh;
-    /* 使用动态可视视口高度 */
-    height: var(--visual-viewport-height, 100vh);
-    z-index: 2000; /* 提高层级，覆盖 NavBar */
-    top: 0; /* 确保从顶端开始 */
+  margin-top: 9px;
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.writer .writeSuggestions button {
+  font-size: 12px;
+  padding: 4px 9px;
+  color: var(--text-secondary);
+  background: var(--input-bg);
+  border-radius: 20px;
+  overflow-wrap: anywhere;
+}
+.writer .writeSuggestions button:hover {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+.writeDialog {
+  width: min(470px, 92vw);
+  max-height: 82dvh;
+  border: none;
+  background: var(--glass-bg);
+  color: var(--text-primary);
+  border-radius: 21px;
+  padding: 0;
+  box-shadow: 0 16px 72px #0003;
+  overflow-wrap: anywhere;
+}
+.writeDialog[open] {
+  animation: writeReveal 0.22s ease-out;
+}
+.writeDialog::backdrop,
+.writer .writeScrim {
+  background: #10101566;
+  backdrop-filter: blur(4px);
+}
+.writeDialog section {
+  padding: 26px;
+}
+.writeDialog header {
+  margin-bottom: 18px;
+}
+.writeDialog p {
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--text-secondary);
+  white-space: pre-wrap;
+}
+.writeDialog h3 {
+  margin: 10px 0 0;
+  font-size: 21px;
+}
+.writeReviewActions {
+  justify-content: flex-end;
+  gap: 22px;
+  margin-top: 25px;
+}
+.writer .writeNew {
+  width: 100%;
+  border: 1px dashed var(--line);
+  padding: 14px;
+  color: var(--accent-strong);
+  margin-bottom: 15px;
+}
+.writeDraft {
+  gap: 12px;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+.writer .writeDraft > button:first-child {
+  justify-content: flex-start;
+  min-width: 0;
+  flex: 1;
+  text-align: left;
+}
+.writeDraft img {
+  width: 48px;
+  height: 48px;
+  object-fit: cover;
+  border-radius: 7px;
+}
+.writeDraft span {
+  min-width: 0;
+}
+.writeDraft strong,
+.writeDraft small {
+  display: block;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.writeDraft small {
+  margin-top: 4px;
+}
+.writeDanger {
+  color: var(--accent);
+}
+@keyframes writeReveal {
+  from {
+    opacity: 0;
+    transform: translateY(9px);
   }
-
-  .editorHeader {
-    padding: 0 16px;
-    height: 56px;
+}
+@media (max-width: 1100px) {
+  .writeSave span:last-child,
+  .writeActions button[aria-label='草稿箱'] span:last-child {
+    display: none;
   }
-
-  .editorHeaderLeft h1 {
-    font-size: 16px;
+  .writeHeader > div {
+    gap: 8px;
   }
-
-  .editorBody {
-    flex-direction: column;
-    position: relative;
+  .writer .writeModes button {
+    padding: 0 12px;
   }
-
-  /* 表单 / 设置抽屉 */
-  .editorForm {
+}
+@media (max-width: 900px) {
+  .writer .writeMobile {
+    display: inline-flex;
+  }
+  .writer .writeDesktop {
+    display: none;
+  }
+  .writeSettings {
+    display: none;
     position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    z-index: 2010; /* 高于 editorRoot 的其他内容 */
-    background: #0d1b2a;
-    border-right: none;
-    transform: translateX(-100%);
-    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    padding: 0 20px 20px;
-    padding-top: 0; /* 或者是 SafeArea */
+    inset: 0 0 0 auto;
+    z-index: 11;
+    width: min(380px, 94vw);
+    height: var(--writer-height, 100dvh);
   }
-
-  .editorForm.open {
-    transform: translateX(0);
+  .writeSettings.isOpen {
+    display: block;
+    animation: writeSide 0.24s ease-out;
   }
-
-  .mobile-settings-header {
-    height: 56px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 20px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  .writer .writeScrim {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    border-radius: 0;
   }
-
-  .mobile-settings-header h3 {
-    margin: 0;
-    color: #fff;
-    font-size: 18px;
+  .writeSettingsHead button {
+    width: 32px;
+    height: 32px;
   }
-
-  /* 工作区 */
-  .editorWorkspace {
-    width: 100%;
+  .writeHeader {
+    height: 62px;
   }
-
-  .inputPane {
-    width: 100%;
-    border-right: none;
-    padding-bottom: 80px; /* 为 FAB/工具栏预留空间 */
+}
+@keyframes writeSide {
+  from {
+    transform: translateX(100%);
   }
-
-  .markdownInput {
+}
+@media (max-width: 760px) {
+  .writeHeader {
+    padding: 0 12px 43px;
+    height: 100px;
+  }
+  .writeModes {
+    bottom: 6px;
+    left: 14px;
+    transform: none;
+  }
+  .writer .writeModes button {
+    height: 26px;
+    font-size: 13px;
+  }
+  .writeIdentity strong {
     font-size: 16px;
-    line-height: 1.6;
-    padding: 16px;
-    /* 确保不触发系统缩放 */
-    touch-action: manipulation;
   }
-
-  .previewPane {
-    display: none; /* 移动端暂时隐藏预览 */
+  .writeHeader > div {
+    gap: 4px;
   }
-
-  /* 实用工具 */
-  .desktop-only {
-    display: none !important;
+  .writeHeader .writeSave {
+    display: none;
   }
-
-  .mobile-only {
-    display: flex !important;
+  .writer .writePrimary:not(.ant-btn) {
+    height: 33px;
+    padding: 0 15px;
+    font-size: 14px;
   }
-  
-  /* 移动端表单项调整 */
-  .metaGrid {
-    grid-template-columns: 1fr;
+  .writeSheet {
+    padding: 0 18px;
+  }
+  .writer .writeTitle {
+    margin: 18px 0 14px;
+    font-size: 25px;
+  }
+  .writer .writeBody:not(.ant-select-input),
+  .writePreview {
+    padding-top: 16px;
+    font-size: 16px;
+  }
+  .writeSheet footer {
+    padding: 10px 0 calc(10px + env(safe-area-inset-bottom));
+    font-size: 12px;
+  }
+  .writeDialog section {
+    padding: 19px;
+  }
+  .writeHeader button[aria-label='发布设置'] {
+    position: absolute;
+    right: 12px;
+    bottom: 5px;
+    font-size: 14px;
+  }
+  .writeHeader button[aria-label='发布设置']:after {
+    content: '发布设置';
   }
 }

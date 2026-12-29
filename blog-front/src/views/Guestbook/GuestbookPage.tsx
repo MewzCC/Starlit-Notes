@@ -75,13 +75,25 @@ export default function GuestbookPage() {
         title={island ? '海边邮局' : '留言板'}
       >
         <p>
-          {island ? '写一张明信片给我，或拆开一封路过小岛的来信。' : '欢迎留下你的想法和建议。'}
+          {island
+            ? '写一张明信片给我，或拆开一封路过小岛的来信。'
+            : '聊聊最近读到的文章，或是今天遇到的小事。'}
         </p>
       </IslandHeader>
 
       {enableGuestbook ? (
-        <form className="letterForm" onSubmit={handleSubmit}>
-          <label htmlFor="letterContent">{island ? '致星夜随笔' : '写留言'}</label>
+        <form className="letterForm" onSubmit={handleSubmit} data-posted={posted}>
+          {!island && (
+            <div className="postcardView" aria-hidden="true">
+              <span>Starlit Notes</span>
+            </div>
+          )}
+          {!island && (
+            <span className="postmark" aria-hidden="true">
+              {posted ? '已寄出' : '星夜随笔'}
+            </span>
+          )}
+          <label htmlFor="letterContent">{island ? '致星夜随笔' : '写一张明信片'}</label>
           {island && (
             <span className="mailStamp" aria-hidden="true" data-sent={posted}>
               <MailOutlined />
@@ -154,7 +166,7 @@ export default function GuestbookPage() {
               {id === opened && <p>{content}</p>}
             </article>
           ) : (
-            <article key={id} className="letterRow">
+            <article key={id} className="letterRow" data-new={posted && opened === id}>
               <Avatar src={user.avatar || undefined} size={44}>
                 {user.name.slice(0, 1)}
               </Avatar>

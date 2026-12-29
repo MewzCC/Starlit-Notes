@@ -2,7 +2,9 @@ package blog
 
 import (
 	"errors"
+	"maps"
 	"math"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -35,7 +37,9 @@ func summaries(db *gorm.DB, rows []article) ([]gin.H, error) {
 		authorIDs = append(authorIDs, a.AuthorID)
 	}
 	var items []struct{ ArticleID, TagName string }
-	if err := db.Table("article_tags").Where("article_id IN ? AND tag_name IS NOT NULL", ids).Find(&items).Error; err != nil {
+	if err := db.Raw(`SELECT DISTINCT t.article_id,n.name AS tag_name FROM article_tags t
+ JOIN article_tag_names n ON n.name=TRIM(t.tag_name) COLLATE utf8mb4_unicode_ci
+ WHERE t.article_id IN ?`, ids).Scan(&items).Error; err != nil {
 		return nil, err
 	}
 	tags := make(map[string][]string)
@@ -72,10 +76,12 @@ func articles(r *request) (any, error) {
 		q = q.Where("(LOCATE(?,LOWER(a.title))>0 OR LOCATE(?,LOWER(a.summary))>0 OR LOCATE(?,LOWER(a.content))>0)", k, k, k)
 	}
 	if c := strings.ToLower(strings.TrimSpace(r.Query("category"))); c != "" {
-		q = q.Where("(LOWER(a.category)=? OR LOWER(REPLACE(a.category,'-',''))=?)", c, c)
+		// Accept legacy unhyphenated links only when there is no exact category.
+		q = q.Where(`(LOWER(a.category)=? OR (LOWER(REPLACE(a.category,'-',''))=?
+ AND NOT EXISTS (SELECT 1 FROM articles WHERE status='APPROVED' AND LOWER(category)=?)))`, c, c, c)
 	}
 	if t := strings.ToLower(strings.TrimSpace(r.Query("tag"))); t != "" {
-		q = q.Where("EXISTS(SELECT 1 FROM article_tags t WHERE t.article_id=a.id AND LOWER(t.tag_name)=?)", t)
+		q = q.Where("EXISTS(SELECT 1 FROM article_tags t WHERE t.article_id=a.id AND TRIM(t.tag_name) COLLATE utf8mb4_unicode_ci=?)", t)
 	}
 	var total int64
 	if err := q.Count(&total).Error; err != nil {
@@ -159,7 +165,7 @@ func createArticle(r *request) (any, error) {
 	}
 	in.Title = strings.TrimSpace(in.Title)
 	in.Summary = strings.TrimSpace(in.Summary)
-	in.Category = strings.ToLower(strings.TrimSpace(in.Category))
+	in.Category = strings.TrimSpace(in.Category)
 	switch {
 	case in.Title == "":
 		return nil, bad("请输入文章标题")
@@ -167,31 +173,48 @@ func createArticle(r *request) (any, error) {
 		return nil, bad("请输入文章内容")
 	case in.Summary == "":
 		return nil, bad("请输入文章摘要")
-	case in.Category == "":
-		return nil, bad("请选择文章分类")
 	}
-	tags := map[string]bool{}
+	if err := categories.validate(in.Category); err != nil {
+		return nil, err
+	}
+	uniqueTags := map[string]bool{}
 	for _, tag := range in.Tags {
 		if t := strings.TrimSpace(tag); t != "" {
-			tags[t] = true
+			if err := tags.validate(t); err != nil {
+				return nil, err
+			}
+			uniqueTags[t] = true
 		}
 	}
-	if len(tags) == 0 {
+	if len(uniqueTags) == 0 {
 		return nil, bad("请至少填写一个标签")
 	}
 	id, t := uuid.NewString(), now()
 	err := r.db.Transaction(func(tx *gorm.DB) error {
+		// New names typed in the editor and managed categories share one spelling.
+		if err := tx.Exec(`INSERT INTO article_categories(id,name) VALUES (?,?)
+ ON DUPLICATE KEY UPDATE name=name`, uuid.NewString(), in.Category).Error; err != nil {
+			return err
+		}
+		if err := tx.Raw("SELECT name FROM article_categories WHERE name=? FOR UPDATE", in.Category).Row().Scan(&in.Category); err != nil {
+			return err
+		}
 		err := tx.Exec(`INSERT INTO articles(id,created_at,updated_at,title,summary,content,cover,category,publish_date,views,likes,favorites,author_id,status)
  VALUES (?,?,?,?,?,?,?,?,?,0,0,0,?,'APPROVED')`, id, t, t, in.Title, in.Summary, in.Content, in.Cover, in.Category, t, r.user.ID).Error
 		if err != nil {
 			return err
 		}
-		for tag := range tags {
-			if err := tx.Exec("INSERT INTO article_tags(article_id,tag_name) VALUES(?,?)", id, tag).Error; err != nil {
-				return err
-			}
+		// Insert from the registry so casing variants only create one association.
+		names := slices.Sorted(maps.Keys(uniqueTags))
+		rows := make([]metaItem, 0, len(names))
+		for _, tag := range names {
+			rows = append(rows, metaItem{ID: uuid.NewString(), Name: tag})
 		}
-		return nil
+		if err := tx.Table(tags.table).Select("id", "name").Clauses(clause.OnConflict{DoNothing: true}).Create(&rows).Error; err != nil {
+			return err
+		}
+		return tx.Exec(`INSERT INTO article_tags(article_id,tag_name)
+ SELECT ?,name FROM article_tag_names WHERE name IN ?`, id, names).Error
 	})
 	if err != nil {
 		return nil, err

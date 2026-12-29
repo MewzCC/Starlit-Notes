@@ -1,73 +1,52 @@
-import { useState } from 'react'
-import { Tooltip, Button } from 'antd'
-import { 
-  BoldOutlined, 
-  ItalicOutlined, 
-  OrderedListOutlined, 
+import {
+  BoldOutlined,
+  ItalicOutlined,
+  OrderedListOutlined,
   UnorderedListOutlined,
   LinkOutlined,
   PictureOutlined,
   CodeOutlined,
-  FontSizeOutlined,
-  PlusOutlined,
-  CloseOutlined
+  LineOutlined,
+  TableOutlined,
 } from '@ant-design/icons'
 import './markdown-toolbar.css'
 
-export type MarkdownFormat = 'h1' | 'h2' | 'h3' | 'bold' | 'italic' | 'quote' | 'link' | 'image' | 'code' | 'ul' | 'ol'
+const tools = [
+  ['h1', '一级标题', 'H1'],
+  ['h2', '二级标题', 'H2'],
+  ['h3', '三级标题', 'H3'],
+  ['bold', '加粗 · Ctrl+B', <BoldOutlined />],
+  ['italic', '斜体 · Ctrl+I', <ItalicOutlined />],
+  ['quote', '引用', <b className="quoteMark">“</b>],
+  ['ul', '无序列表', <UnorderedListOutlined />],
+  ['ol', '有序列表', <OrderedListOutlined />],
+  ['link', '链接 · Ctrl+K', <LinkOutlined />],
+  ['image', '图片链接', <PictureOutlined />],
+  ['code', '代码', <CodeOutlined />],
+  ['table', '表格', <TableOutlined />],
+  ['rule', '分隔线', <LineOutlined />],
+] as const
+export type MarkdownFormat = (typeof tools)[number][0]
 
-interface MarkdownToolbarProps {
+export default function MarkdownToolbar({
+  onFormat,
+}: {
   onFormat: (type: MarkdownFormat) => void
-}
-
-export default function MarkdownToolbar({ onFormat }: MarkdownToolbarProps) {
-  const [expanded, setExpanded] = useState(false)
-
-  const tools: { type: MarkdownFormat; icon: React.ReactNode; tip: string }[] = [
-    { type: 'h1', icon: <span style={{ fontWeight: 700, fontSize: 16 }}>H1</span>, tip: '一级标题' },
-    { type: 'h2', icon: <span style={{ fontWeight: 700, fontSize: 14 }}>H2</span>, tip: '二级标题' },
-    { type: 'h3', icon: <span style={{ fontWeight: 700, fontSize: 13 }}>H3</span>, tip: '三级标题' },
-    { type: 'bold', icon: <BoldOutlined />, tip: '加粗' },
-    { type: 'italic', icon: <ItalicOutlined />, tip: '斜体' },
-    { type: 'quote', icon: <FontSizeOutlined style={{ transform: 'rotate(90deg)' }} />, tip: '引用' },
-    { type: 'ul', icon: <UnorderedListOutlined />, tip: '无序列表' },
-    { type: 'ol', icon: <OrderedListOutlined />, tip: '有序列表' },
-    { type: 'link', icon: <LinkOutlined />, tip: '链接' },
-    { type: 'image', icon: <PictureOutlined />, tip: '图片' },
-    { type: 'code', icon: <CodeOutlined />, tip: '代码块' },
-  ]
-
+}) {
   return (
-    <>
-      {/* Mobile Overlay */}
-      {expanded && <div className="mobile-toolbar-overlay" onClick={() => setExpanded(false)} />}
-      
-      <div className={`markdownToolbar ${expanded ? 'mobile-expanded' : ''}`}>
-        <div className="toolbar-scroll-container">
-          {tools.map((tool) => (
-            <Tooltip key={tool.type} title={tool.tip} mouseEnterDelay={0.5} trigger={['hover']}>
-              <Button 
-                type="text" 
-                icon={tool.icon} 
-                onClick={() => {
-                  onFormat(tool.type)
-                }}
-                className="toolbarBtn"
-              />
-            </Tooltip>
-          ))}
-        </div>
-      </div>
-      
-      {/* Mobile Toggle Button */}
-      <Button 
-        className="mobile-toolbar-toggle"
-        type="primary"
-        shape="circle"
-        icon={expanded ? <CloseOutlined /> : <PlusOutlined />}
-        size="large"
-        onClick={() => setExpanded(!expanded)}
-      />
-    </>
+    <div className="writeTools" role="group" aria-label="Markdown 格式">
+      {tools.map(([type, tip, icon]) => (
+        <button
+          type="button"
+          key={type}
+          aria-label={tip.split(' ·')[0]}
+          title={tip}
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => onFormat(type)}
+        >
+          {icon}
+        </button>
+      ))}
+    </div>
   )
 }

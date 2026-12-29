@@ -4,6 +4,80 @@ import { demoAdapter } from './adapter'
 
 const client = axios.create({ adapter: demoAdapter })
 describe('isolated island demo', () => {
+  it('keeps empty groups private and transfers articles before deleting their category', async () => {
+    const path = '/admin/categories'
+    const create = async (name: string) => (await client.post(path, { name })).data.data
+    const a = await create('相册')
+    const b = await create('新分类')
+    expect((await client.post(path, { name: ' 相册 ' })).data.code).toBe(409)
+    expect((await client.get('/meta/categories')).data.data).not.toContainEqual(
+      expect.objectContaining({ name: '相册' }),
+    )
+    const { data: post } = await client.post('/articles', {
+      title: '一张照片',
+      content: '风景',
+      summary: '风景',
+      category: a.name,
+      tags: ['摄影'],
+    })
+    await client.put(path + '/' + a.id, { name: '影集' })
+    const read = async () => (await client.get('/articles/' + post.data.id)).data.data
+    expect((await read()).category).toBe('影集')
+    expect((await client.delete(path + '/' + a.id)).data.code).toBe(409)
+    await client.delete(path + '/' + a.id, { params: { moveTo: b.id } })
+    expect((await read()).category).toBe(b.name)
+    expect((await client.get(path)).data.data).toContainEqual({ ...b, count: 1 })
+    const empty = await create('未使用')
+    expect((await client.delete(path + '/' + empty.id)).data.code).toBe(200)
+  })
+  it('registers custom tags, keeps empty names private and merges without duplicate links', async () => {
+    const path = '/admin/tags'
+    const source = (await client.post(path, { name: ' 露营 ' })).data.data
+    expect((await client.post(path, { name: '露营' })).data.code).toBe(409)
+    expect((await client.get('/meta/tags')).data.data).not.toContainEqual(
+      expect.objectContaining({ name: '露营' }),
+    )
+    const article = (
+      await client.post('/articles', {
+        title: '山中',
+        category: '日记',
+        tags: ['露营', 'Tent', 'tent', '散步'],
+      })
+    ).data.data
+    const read = async () => (await client.get('/articles/' + article.id)).data.data.tags
+    const target = (await client.get(path)).data.data.find(
+      (t: { name: string }) => t.name === 'Tent',
+    )
+    expect(target.count).toBe(1)
+    await client.put(path + '/' + source.id, { name: '野营' })
+    expect(await read()).toEqual(['野营', 'Tent', '散步'])
+    expect((await client.delete(path + '/' + source.id)).data.code).toBe(409)
+    await client.delete(path + '/' + source.id, { params: { moveTo: target.id } })
+    expect(await read()).toEqual(['Tent', '散步'])
+    expect((await client.get(path)).data.data).toContainEqual(target)
+  })
+  it('publishes to the in-memory reader, feed and metadata', async () => {
+    const input = {
+      title: '窗外',
+      content: '雨停了',
+      category: '手记',
+      tags: ['天气'],
+      summary: '一场小雨',
+    }
+    const article = (await client.post('/articles', input)).data.data
+    expect((await client.get('/articles/' + article.id)).data.data).toMatchObject(input)
+    expect((await client.get('/articles')).data.data.list[0].id).toBe(article.id)
+    expect((await client.get('/meta/categories')).data.data).toContainEqual({
+      id: '手记',
+      name: '手记',
+      count: 1,
+    })
+    expect((await client.get('/meta/tags')).data.data).toContainEqual({
+      id: '天气',
+      name: '天气',
+      count: 1,
+    })
+  })
   it('supports the category routes, tag labels, search and pagination', async () => {
     const { data: categories } = await client.get('/meta/categories')
     const { data: tags } = await client.get('/meta/tags')

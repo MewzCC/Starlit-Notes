@@ -48,8 +48,12 @@ export const urlToRoute = (query = window.location.search): Route => {
         },
       }
     }
-    case 'admin':
-      return { name: 'admin' }
+    case 'admin': {
+      const tab = params.get('tab')
+      return tab === 'tags' || tab === 'categories' || tab === 'review' || tab === 'settings'
+        ? { name: 'admin', params: { tab } }
+        : { name: 'admin' }
+    }
     case 'auth':
       return { name: 'auth' }
     default:

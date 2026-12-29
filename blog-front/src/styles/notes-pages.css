@@ -1,0 +1,370 @@
+.classicPages {
+  --coast: url('/notes/coast-day.webp');
+  --page-shadow: 0 16px 45px -20px #37281833, 0 2px 6px #37281808;
+}
+[data-theme='dark'] .classicPages {
+  --coast: url('/notes/coast-night.webp');
+  --page-shadow: 0 16px 44px -18px #02040d88;
+}
+.classicPages .journalMain:is(.archiveRoot, .readingShelf, .guestbookRoot, .aboutRoot) {
+  width: min(1010px, calc(100% - clamp(120px, 11vw, 190px)));
+  margin: clamp(36px, 5vh, 64px) auto 100px;
+  border: 0;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  animation: paperEnter 0.38s ease-out;
+}
+@keyframes paperEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+.classicPages :is(.archiveRoot, .readingShelf, .guestbookRoot) h1 {
+  font-size: clamp(28px, 2.55vw, 40px);
+  margin: 0 0 9px;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+}
+.classicPages :is(.archiveRoot, .guestbookRoot) .islandHeader p {
+  margin: 0;
+  font-size: 15px;
+}
+.classicPages :is(.journalChip, .journalAction) .anticon {
+  transition: transform 0.3s;
+}
+.classicPages :is(.journalChip, .journalAction):hover .anticon {
+  transform: translateX(3px);
+}
+:where(.archivePreview, .readingShelf nav, .shelfBooks, .loginPageRoot) button,
+.profileStack {
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  padding: 0;
+}
+
+/* Archive */
+.classic .archiveRoot .islandHeader > div:first-child {
+  display: flex;
+  align-items: baseline;
+  gap: 18px;
+}
+.archiveIndex {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 32%;
+  gap: clamp(38px, 5vw, 80px);
+  align-items: start;
+}
+.classic .archiveShelf {
+  display: block;
+  margin: 0 0 22px;
+  border: 0;
+}
+.classic .archiveShelf h2 {
+  margin: 0;
+  font-size: 32px;
+}
+.classic .campYear {
+  font:
+    italic 520 34px 'Fraunces Variable',
+    serif;
+  color: var(--text-primary);
+  padding: 12px 0 20px;
+  border-bottom: 1px solid var(--line);
+}
+.classic .campYear:before {
+  display: none;
+}
+.classic .campYear small {
+  color: var(--accent);
+  border-radius: 10px;
+  background: var(--accent-soft);
+  padding: 5px 10px;
+}
+.classic .campYear .anticon {
+  color: var(--text-secondary);
+}
+.classic .archiveShelf > div {
+  animation: paperEnter 0.3s;
+}
+.classic .archiveItem {
+  position: relative;
+  grid-template-columns: 58px minmax(0, 1fr) auto 20px;
+  gap: 14px;
+  padding: 22px 0 22px 25px;
+  font-size: 14px;
+  border: 0;
+}
+.classic .archiveItem:before,
+.classic .archiveItem:after {
+  content: '';
+  position: absolute;
+  left: 5px;
+  top: 0;
+  height: 100%;
+  width: 1px;
+  background: var(--line);
+}
+.classic .archiveItem:last-child:before {
+  height: 50%;
+}
+.classic .archiveItem:after {
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--text-secondary);
+  box-shadow: 0 0 0 5px var(--paper);
+  transition: box-shadow 0.28s;
+}
+.classic .archiveItem strong {
+  font-size: clamp(15px, 1.23vw, 18px);
+  transition:
+    transform 0.25s,
+    color 0.25s;
+}
+.classic .archiveItem[data-preview='true']:after {
+  background: var(--accent);
+  box-shadow: 0 0 0 6px var(--accent-soft);
+}
+.classic .archiveItem[data-preview='true'] strong {
+  color: var(--accent);
+  transform: translateX(4px);
+}
+.archivePreview {
+  position: sticky;
+  top: calc(var(--top) + 42px);
+  margin-top: 12px;
+}
+.archivePreview button {
+  text-align: left;
+  display: block;
+  width: 100%;
+  animation: previewFlip 0.38s ease-out;
+}
+@keyframes previewFlip {
+  from {
+    opacity: 0.35;
+    transform: perspective(700px) rotateY(-12deg) translateX(10px);
+  }
+}
+.archivePreview img {
+  width: 100%;
+  aspect-ratio: 1.12;
+  display: block;
+  object-fit: cover;
+  border-radius: 18px;
+  margin-bottom: 22px;
+  box-shadow: var(--page-shadow);
+}
+.archivePreview strong {
+  text-wrap: balance;
+  display: block;
+  font-size: 21px;
+  line-height: 1.45;
+  margin-top: 9px;
+}
+.archivePreview small,
+.archivePreview p {
+  color: var(--text-secondary);
+}
+.archivePreview p {
+  font-size: 15px;
+  line-height: 1.8;
+  margin: 12px 0 20px;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+}
+.archivePreview button > span {
+  color: var(--accent);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+/* Reading shelf */
+.readingShelf nav {
+  display: flex;
+  gap: 24px;
+  border-bottom: 1px solid var(--line);
+  margin: 20px 0;
+}
+.readingShelf nav button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 3px 15px;
+  color: var(--text-secondary);
+  border-bottom: 3px solid transparent;
+}
+.readingShelf nav [aria-current] {
+  border-color: var(--accent);
+  color: var(--text-primary);
+  font-weight: 600;
+}
+.readingShelf nav [aria-current] .anticon {
+  color: var(--accent);
+}
+.shelfEmpty {
+  text-align: center;
+  padding: clamp(34px, 8vh, 100px) 0;
+  animation: paperEnter 0.45s;
+}
+.shelfFan {
+  height: 155px;
+  width: 260px;
+  margin: 0 auto 35px;
+  position: relative;
+}
+.shelfFan img {
+  position: absolute;
+  left: 66px;
+  width: 128px;
+  height: 153px;
+  object-fit: cover;
+  border: 6px solid var(--glass-bg);
+  border-bottom-width: 17px;
+  border-radius: 6px;
+  box-shadow: 0 5px 18px #17131c30;
+  transition: transform 0.48s cubic-bezier(0.18, 1.45, 0.42, 1);
+}
+.shelfFan img:first-child {
+  transform: translate(-59px, 9px) rotate(-16deg);
+}
+.shelfFan img:last-child {
+  transform: translate(59px, 9px) rotate(16deg);
+}
+.shelfFan img:nth-child(2) {
+  z-index: 1;
+}
+.shelfEmpty:hover img:first-child {
+  transform: translate(-72px, 8px) rotate(-22deg);
+}
+.shelfEmpty:hover img:last-child {
+  transform: translate(72px, 8px) rotate(22deg);
+}
+.shelfEmpty:hover img:nth-child(2) {
+  transform: translateY(-9px);
+}
+.shelfEmpty h2 {
+  font-size: 22px;
+  margin: 0;
+}
+.shelfEmpty p {
+  font-size: 15px;
+  color: var(--text-secondary);
+  margin: 10px 0 24px;
+}
+.shelfBooks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 255px), 1fr));
+  gap: 30px 22px;
+  margin-top: 30px;
+}
+.shelfBooks button {
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  animation: paperEnter 0.3s;
+  min-width: 0;
+}
+.shelfBooks button > span {
+  position: relative;
+  width: 100%;
+  border-radius: 16px;
+  overflow: hidden;
+  aspect-ratio: 1.47;
+}
+.shelfBooks img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.45s;
+}
+.shelfBooks button:hover img {
+  transform: scale(1.06);
+}
+.shelfBooks i {
+  position: absolute;
+  right: 18px;
+  top: 0;
+  width: 24px;
+  height: 38px;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 76%, 0 100%);
+  background: var(--accent);
+  transition: height 0.3s;
+}
+.shelfBooks button:hover i {
+  height: 50px;
+}
+.shelfBooks strong {
+  font-size: 18px;
+}
+.shelfBooks small {
+  display: flex;
+  justify-content: space-between;
+  color: var(--text-secondary);
+  margin-top: auto;
+  width: 100%;
+}
+.shelfBooks progress {
+  width: 100%;
+  height: 5px;
+  accent-color: var(--accent);
+}
+@media (max-width: 1050px) {
+  .archiveIndex {
+    display: block;
+  }
+  .archivePreview {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .classicPages .journalMain:is(.archiveRoot, .readingShelf, .guestbookRoot, .aboutRoot) {
+    width: calc(100% - 36px);
+    margin: 26px auto 60px;
+  }
+  .classic .archiveItem {
+    grid-template-columns: 46px minmax(0, 1fr) 16px;
+    gap: 8px;
+    padding: 16px 0 16px 20px;
+    font-size: 13px;
+  }
+  .classic .campYear {
+    font-size: 27px;
+  }
+  .classic .archiveRoot .islandHeader {
+    padding-bottom: 8px;
+  }
+  .shelfBooks {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px 12px;
+  }
+  .shelfBooks strong {
+    font-size: 15px;
+  }
+  .shelfBooks small {
+    font-size: 12px;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 760px) {
+  .classic:has(.classicPages) .noteDock:not(:hover):not(:focus-within) > button {
+    transform: translateX(14px);
+    opacity: 0.88;
+  }
+}

@@ -1,6 +1,36 @@
 import type { AxiosAdapter } from 'axios'
-import type { Comment } from '../types/api'
+import type { ArticleDetail, Comment, CreateArticleRequest } from '../types/api'
 import { articles, categories, comments, host, letters, tags, visitor } from './fixtures'
+
+const registry = {
+  categories: categories.map(({ name }, i) => ({ id: 'group-' + i, name })),
+  tags: tags.map(({ name }, i) => ({ id: 'tag-' + i, name })),
+}
+type Kind = keyof typeof registry
+const hasName = (article: ArticleDetail, kind: Kind, name: string) =>
+  kind === 'tags' ? article.tags.includes(name) : article.category === name
+function changeName(kind: Kind, old: string, name: string) {
+  for (const article of articles) {
+    if (!hasName(article, kind, old)) continue
+    if (kind === 'categories') article.category = name
+    else article.tags = [...new Set(article.tags.map((tag) => (tag === old ? name : tag)))]
+  }
+}
+const site = { enableGuestbook: true, enableSocials: true, enableUserEdit: false }
+const published = () => articles.filter((a) => !a.status || a.status === 'approved')
+const groupList = (kind: Kind, all: boolean) => {
+  const entries = all ? articles : published()
+  return registry[kind]
+    .map(({ id, name }) => ({
+      id: all ? id : name,
+      name,
+      count: entries.filter((a) => hasName(a, kind, name)).length,
+    }))
+    .filter((item) => all || item.count)
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
+}
+const groupFor = (kind: Kind, name: string) =>
+  registry[kind].find((g) => g.name.toLowerCase() === name.toLowerCase())
 
 // This adapter is loaded only by the Vite demo server. Even unsupported calls
 // stay in the browser, and no account credentials are saved.
@@ -19,14 +49,100 @@ export const demoAdapter: AxiosAdapter = async (config) => {
     user: visitor,
   })
   const submit = () => JSON.parse(config.data)
-  if (url === '/site/settings')
-    return respond({ enableGuestbook: true, enableSocials: true, enableUserEdit: false })
+  if (url === '/site/settings' || url === '/admin/settings') {
+    if (method === 'put') Object.assign(site, submit())
+    return respond(site)
+  }
+  if (url === '/admin/articles')
+    return respond(
+      articles.map((a) => ({
+        ...a,
+        author: a.author.name,
+        date: a.publishDate.slice(0, 10),
+        status: a.status || 'approved',
+      })),
+    )
+  if (url.startsWith('/admin/articles/') && method === 'post') {
+    const article = articles.find((a) => a.id === url.split('/')[3])
+    if (!article) return respond(null, 404, '文章不存在')
+    article.status = url.endsWith('/approve') ? 'approved' : 'rejected'
+    return respond(null)
+  }
+  const [, scope, resource, itemId] = url.split('/')
+  if (scope === 'admin' && (resource === 'categories' || resource === 'tags')) {
+    const kind = resource
+    const id = itemId
+    if (method === 'get' && !id) return respond(groupList(kind, true))
+    const label = kind === 'tags' ? '标签' : '分类'
+    const groups = registry[kind]
+    const group = groups.find((g) => g.id === id)
+    if (method !== 'post' && !group) return respond(null, 404, label + '不存在，请刷新列表')
+    if (method === 'delete' && group) {
+      const target = groups.find((g) => g.id === params.moveTo)
+      const affected = articles.some((a) => hasName(a, kind, group.name))
+      if (target === group || (!target && (affected || params.moveTo)))
+        return respond(null, 409, '请选择有效的接收' + label)
+      if (target) changeName(kind, group.name, target.name)
+      groups.splice(groups.indexOf(group), 1)
+      if (host.stats) host.stats[kind] = groupList(kind, false).length
+      return respond(null)
+    }
+    const name = String(submit().name ?? '').trim()
+    if (!name || name.length > 255 || (kind === 'tags' && /[,，\r\n]/.test(name)))
+      return respond(null, 400, '请输入有效的' + label + '名称')
+    const duplicate = groupFor(kind, name)
+    if (duplicate && duplicate !== group) return respond(null, 409, '该' + label + '已存在')
+    if (method === 'post') {
+      const next = { id: entry().id, name }
+      groups.push(next)
+      return respond({ ...next, count: 0 })
+    }
+    if (method === 'put' && group) {
+      changeName(kind, group.name, name)
+      group.name = name
+      return respond(null)
+    }
+  }
   if (url === '/blogger/profile') return respond(host)
-  if (url === '/meta/categories') return respond(categories)
-  if (url === '/meta/tags') return respond(tags)
+  if (url === '/meta/categories') return respond(groupList('categories', false))
+  if (url === '/meta/tags') return respond(groupList('tags', false))
+  if (url === '/articles' && method === 'post') {
+    const input: CreateArticleRequest = submit()
+    const register = (kind: Kind, name: string) => {
+      const existing = groupFor(kind, name)
+      if (existing) return existing.name
+      registry[kind].push({ id: entry().id, name })
+      return name
+    }
+    const names = input.tags.map((tag) => tag.trim()).filter(Boolean)
+    if (!names.length || names.some((n) => n.length > 255 || /[,，\r\n]/.test(n)))
+      return respond(null, 400, '请填写有效的标签')
+    input.category = register('categories', input.category.trim())
+    input.tags = [...new Set(names.map((name) => register('tags', name)))]
+    const article: ArticleDetail = {
+      ...input,
+      id: entry().id,
+      author: host,
+      cover: input.cover || '',
+      publishDate: new Date().toISOString(),
+      views: 0,
+      likes: 0,
+      comments: 0,
+      favorites: 0,
+      isLiked: false,
+      isFavorited: false,
+    }
+    articles.unshift(article)
+    host.stats = {
+      articles: articles.length,
+      categories: groupList('categories', false).length,
+      tags: groupList('tags', false).length,
+    }
+    return respond(article)
+  }
   if (url === '/articles' && method === 'get') {
     const { keyword = '', category, tag, page = 1, pageSize = 10 } = params
-    const list = articles.filter(
+    const list = published().filter(
       (a) =>
         (!category || a.category === category) &&
         (!tag || a.tags.includes(tag)) &&

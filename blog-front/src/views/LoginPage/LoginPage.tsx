@@ -10,6 +10,8 @@ import AuthCard, {
   type RegisterFormValue,
 } from '../../components/AuthCard/AuthCard'
 import { ArrowLeftOutlined } from '@ant-design/icons'
+import { useSettingsStore } from '../../stores/settingsStore'
+import NoteTheme from '../../components/Layout/NoteTheme'
 import StationArt from '../Drive/StationArt'
 import './login-page.css'
 
@@ -80,24 +82,50 @@ export default function LoginPage({
   onForgotRequestCode,
   onModeChange,
 }: LoginPageProps) {
+  const classic = useSettingsStore((s) => s.presentation === 'classic')
   return (
     <div className="loginPageRoot">
       <button type="button" className="journalChip loginHome" onClick={onHome}>
         <ArrowLeftOutlined /> 返回首页
       </button>
+      {classic && <NoteTheme />}
       <main className="loginPageStage">
-        <div className="loginIsland" aria-hidden="true">
-          <div className="islandFigure">
-            <span className="islandOrbit" />
-            <StationArt
-              id={mode === 'login' ? 'about' : mode === 'register' ? 'work' : 'guestbook'}
-            />
+        {classic ? (
+          <div
+            className="coastArt"
+            aria-hidden="true"
+            onPointerMove={(e) => {
+              const el = e.currentTarget
+              const rect = el.getBoundingClientRect()
+              el.style.setProperty('--dx', (0.5 - (e.clientX - rect.left) / rect.width) * 18 + 'px')
+              el.style.setProperty('--dy', (0.5 - (e.clientY - rect.top) / rect.height) * 18 + 'px')
+            }}
+          >
+            <span key={mode} className="coastFlight">
+              ✈
+            </span>
+            <strong>Starlit Notes</strong>
           </div>
-          <strong>
-            Starlit <em>Notes</em>
-          </strong>
-        </div>
+        ) : (
+          <div className="loginIsland" aria-hidden="true">
+            <div className="islandFigure">
+              <span className="islandOrbit" />
+              <StationArt
+                id={mode === 'login' ? 'about' : mode === 'register' ? 'work' : 'guestbook'}
+              />
+            </div>
+            <strong>
+              Starlit <em>Notes</em>
+            </strong>
+          </div>
+        )}
         <div className="loginDesk">
+          {classic && (
+            <div className="coastBrand">
+              <img width="32" height="32" src="/starlit-96.png" alt="" />
+              星夜随笔
+            </div>
+          )}
           {import.meta.env.DEV && import.meta.env.MODE === 'demo' && (
             <p className="loginDemoNotice">
               本地演示，请填写虚构账号和密码。

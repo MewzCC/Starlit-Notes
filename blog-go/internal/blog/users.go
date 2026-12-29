@@ -55,8 +55,9 @@ func profiles(db *gorm.DB, ids []string) (map[string]gin.H, error) {
 		AuthorID string
 		Stats    stats `gorm:"embedded"`
 	}
-	err := db.Raw(`SELECT a.author_id,COUNT(DISTINCT a.id) articles, COUNT(DISTINCT BINARY t.tag_name) tags,
+	err := db.Raw(`SELECT a.author_id,COUNT(DISTINCT a.id) articles, COUNT(DISTINCT n.id) tags,
  COUNT(DISTINCT BINARY a.category) categories FROM articles a LEFT JOIN article_tags t ON t.article_id=a.id
+ LEFT JOIN article_tag_names n ON n.name=TRIM(t.tag_name) COLLATE utf8mb4_unicode_ci
  WHERE a.author_id IN ? AND a.status='APPROVED' GROUP BY a.author_id`, ids).Scan(&counts).Error
 	if err != nil {
 		return nil, err

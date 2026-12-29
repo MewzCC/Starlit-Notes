@@ -1,24 +1,14 @@
-:root {
-  --admin-bg: #0f172a;
-  --admin-sidebar-bg: rgba(15, 23, 42, 0.85);
-  --admin-card-bg: rgba(30, 41, 59, 0.4);
-  --admin-card-hover: rgba(30, 41, 59, 0.6);
-  --admin-border: rgba(255, 255, 255, 0.08);
-  --primary-color: #818cf8;
-  --text-primary: #f8fafc;
-  --text-secondary: #94a3b8;
-  --glass-border: 1px solid rgba(255, 255, 255, 0.08);
-  --glass-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
-}
-
 .adminRoot {
+  --admin-bg: var(--paper);
+  --admin-sidebar-bg: var(--glass-bg);
+  --admin-card-bg: var(--glass-bg);
+  --admin-card-hover: var(--input-bg);
+  --primary-color: var(--accent-strong);
+  --glass-border: 1px solid var(--line);
+  --glass-shadow: 0 4px 30px var(--shadow-color);
   width: 100vw;
-  height: 100vh;
+  height: 100dvh;
   background: var(--admin-bg);
-  background-image:
-    radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.15) 0px, transparent 50%),
-    radial-gradient(at 100% 0%, rgba(168, 85, 247, 0.15) 0px, transparent 50%),
-    radial-gradient(at 100% 100%, rgba(56, 189, 248, 0.15) 0px, transparent 50%);
   display: flex;
   position: fixed;
   top: 0;
@@ -47,7 +37,7 @@
   height: 80px;
   display: flex;
   align-items: center;
-  padding: 0 24px;
+  padding: 0 12px;
   font-size: 18px;
   font-weight: 700;
   color: var(--text-primary);
@@ -65,10 +55,19 @@
   font-size: 11px;
   color: var(--text-secondary);
 }
+.adminLogo .noteTheme {
+  margin-left: auto;
+  background: transparent;
+  color: inherit;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 0;
+}
 
 .adminBackBtn {
   color: var(--text-secondary) !important;
-  margin-right: 12px;
+  margin-right: 4px;
   transition: all 0.3s ease !important;
 }
 
@@ -99,7 +98,7 @@
 }
 
 .adminMenu .ant-menu-item-selected {
-  background: rgba(129, 140, 248, 0.15) !important;
+  background: var(--accent-soft) !important;
   color: var(--primary-color) !important;
   font-weight: 600;
 }
@@ -107,7 +106,7 @@
 /* Content Area */
 .adminContent {
   padding: 32px 48px;
-  overflow: hidden;
+  overflow: auto;
   height: 100%;
   display: flex;
   flex-direction: column;
@@ -126,7 +125,7 @@
 .settingsGrid {
   display: grid;
   gap: 24px;
-  grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(380px, 100%), 1fr));
   max-width: 1400px;
 }
 
@@ -182,7 +181,7 @@
 }
 
 .reviewSearch .ant-input-affix-wrapper {
-  background: rgba(15, 23, 42, 0.5);
+  background: var(--input-bg);
   border: var(--glass-border);
   color: var(--text-primary);
 }
@@ -209,7 +208,7 @@
 }
 
 .reviewTable .ant-table-thead > tr > th {
-  background: rgba(15, 23, 42, 0.5);
+  background: var(--input-bg);
   color: var(--text-secondary);
   border-bottom: var(--glass-border);
   font-weight: 600;
@@ -251,21 +250,6 @@
   padding: 0 4px;
 }
 
-/* Drawer Dark Mode */
-.ant-drawer-content {
-  background: #1e293b !important;
-  color: var(--text-primary) !important;
-}
-
-.ant-drawer-header {
-  background: #1e293b !important;
-  border-bottom: var(--glass-border) !important;
-}
-
-.ant-drawer-title {
-  color: var(--text-primary) !important;
-}
-
 .articlePreview h1 {
   color: var(--text-primary);
   margin-bottom: 16px;
@@ -283,4 +267,63 @@
   color: var(--text-secondary);
   line-height: 1.8;
   font-size: 15px;
+}
+@media (max-width: 850px) {
+  .adminRoot > .ant-layout {
+    flex-direction: column;
+  }
+  .adminRoot .adminSidebar {
+    flex: none !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    border: 0;
+    border-bottom: var(--glass-border);
+  }
+  .adminLogo {
+    height: 58px;
+  }
+  .adminRoot .adminMenu {
+    display: flex;
+    padding: 4px 8px;
+  }
+  .adminRoot .adminMenu .ant-menu-item {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 1;
+    padding: 0 !important;
+    height: 38px !important;
+    font-size: 13px;
+  }
+  .adminRoot .adminMenu .ant-menu-title-content {
+    flex: none;
+    text-align: center;
+    margin-inline-start: 5px;
+  }
+  .adminRoot .ant-layout .adminContent {
+    width: 100%;
+    padding: 22px 16px;
+    height: auto;
+    min-height: 0;
+  }
+  .reviewHeader {
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .reviewModule .moduleTitle {
+    margin: 0;
+  }
+  .reviewTableWrapper {
+    overflow: auto;
+  }
+}
+
+@media (max-width: 420px) {
+  .adminRoot .adminMenu .ant-menu-item .anticon {
+    display: none;
+  }
+  .adminRoot .adminMenu .ant-menu-item .ant-menu-title-content {
+    margin-inline-start: 0;
+  }
 }

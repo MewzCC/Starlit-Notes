@@ -1,4 +1,4 @@
-import { flushSync } from 'react-dom'
+import NoteTheme from './NoteTheme'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import type { Route } from '../../types/route'
 import './navbar.css'
@@ -13,8 +13,6 @@ import {
   MessageOutlined,
   UserOutlined,
   EllipsisOutlined,
-  SunOutlined,
-  MoonOutlined,
   EditOutlined,
   BgColorsOutlined,
   CheckOutlined,
@@ -23,6 +21,7 @@ import {
 import { Button, Tooltip, Dropdown, type MenuProps } from 'antd'
 
 export type NavBarProps = {
+  favorites?: boolean
   current: Route['name']
   onNavigate: (route: Route) => void
   onOpenAuth: () => void
@@ -33,6 +32,7 @@ export type NavBarProps = {
 
 export default function NavBar({
   current,
+  favorites,
   onNavigate,
   onOpenAuth,
   onOpenRegister,
@@ -43,6 +43,7 @@ export default function NavBar({
   const [mobileOpen, setMobileOpen] = useState(false)
   const userInfo = useUserStore((s) => s.userInfo)
   const isAdmin = userInfo?.roles?.includes('admin')
+  const canWrite = isAdmin || (import.meta.env.DEV && import.meta.env.MODE === 'demo')
   const { theme, setTheme, enableGuestbook, presentation } = useSettingsStore()
   const classic = presentation === 'classic'
   const nav = useRef<HTMLElement>(null)
@@ -178,7 +179,7 @@ export default function NavBar({
       label: '账号设置',
       onClick: () => handleNav({ name: 'user', params: { tab: 'settings' } }),
     },
-    ...(isAdmin
+    ...(canWrite
       ? [
           {
             key: 'admin',
@@ -201,18 +202,24 @@ export default function NavBar({
   if (classic) {
     const more: MenuProps['items'] = [
       { key: 'category', label: '全部分类', onClick: () => handleNav(chapters.category) },
+      ...(canWrite
+        ? [
+            {
+              key: 'manageCategories',
+              label: '分类管理',
+              onClick: () => handleNav({ name: 'admin', params: { tab: 'categories' } }),
+            },
+            {
+              key: 'manageTags',
+              label: '标签管理',
+              onClick: () => handleNav({ name: 'admin', params: { tab: 'tags' } }),
+            },
+          ]
+        : []),
       { key: 'tag', label: '标签', onClick: () => handleNav(chapters.tag) },
       { key: 'theme', label: '阅读主题', children: themeItems },
       ...(!userInfo ? [{ key: 'register', label: '注册', onClick: onOpenRegister }] : []),
     ]
-    const dark =
-      theme === 'dark' || (theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)
-    const switchLight = () => {
-      const change = () => setTheme(dark ? 'light' : 'dark')
-      if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches)
-        return change()
-      document.startViewTransition(() => flushSync(change))
-    }
     return (
       <>
         <header className="noteTop">
@@ -228,14 +235,17 @@ export default function NavBar({
           </button>
           {searchForm}
           <div>
-            {isAdmin && (
-              <button aria-label="发布文章" onClick={() => handleNav({ name: 'editor' })}>
+            {canWrite && (
+              <button
+                className="noteWrite"
+                aria-label="写文章"
+                onClick={() => handleNav({ name: 'editor' })}
+              >
                 <EditOutlined />
+                <span>写文章</span>
               </button>
             )}
-            <button className="noteTheme" aria-label="切换明暗模式" onClick={switchLight}>
-              {dark ? <MoonOutlined /> : <SunOutlined />}
-            </button>
+            <NoteTheme />
             {userInfo ? (
               <Dropdown menu={{ items: userItems }} trigger={['click']}>
                 <button aria-label="账户菜单">
@@ -264,7 +274,10 @@ export default function NavBar({
             <HistoryOutlined aria-hidden="true" />
             归档
           </button>
-          <button onClick={() => handleNav({ name: 'user', params: { tab: 'favorites' } })}>
+          <button
+            aria-current={favorites ? 'page' : undefined}
+            onClick={() => handleNav({ name: 'user', params: { tab: 'favorites' } })}
+          >
             <StarOutlined aria-hidden="true" />
             收藏
           </button>
@@ -312,12 +325,12 @@ export default function NavBar({
 
       <div className="navActions">
         {searchForm}
-        {isAdmin && (
-          <Tooltip title="发布文章">
+        {canWrite && (
+          <Tooltip title="写文章">
             <Button
               type="text"
               icon={<EditOutlined />}
-              aria-label="发布文章"
+              aria-label="写文章"
               onClick={() => handleNav({ name: 'editor' })}
               className="navWriteBtn"
             />

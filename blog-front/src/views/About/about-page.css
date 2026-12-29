@@ -86,3 +86,181 @@
     font-size: 16px;
   }
 }
+
+.classicPages .aboutRoot .islandHeader {
+  padding: 16px 42% 56px 0;
+  min-height: clamp(334px, 30vw, 410px);
+}
+.profilePortrait {
+  display: block;
+  width: 58px;
+  height: 58px;
+  margin-bottom: 20px;
+  border-radius: 17px;
+}
+.classicPages .aboutRoot .islandHeader h1 {
+  font-size: clamp(26px, 2.3vw, 38px);
+  letter-spacing: 0;
+  line-height: 1.2;
+  margin: 0;
+}
+.classicPages .aboutRoot .islandHeader h1 em {
+  font-size: clamp(38px, 4.4vw, 64px);
+  letter-spacing: -0.04em;
+}
+.classic .aboutRoot .islandHeader p {
+  margin-top: 20px;
+  max-width: 33em;
+}
+.classic .aboutSection {
+  grid-template-columns: 26% minmax(0, 1fr);
+  padding: 30px 0;
+}
+.classic .aboutSection h2 {
+  font-size: 21px;
+}
+.classic .aboutSection h2 span {
+  display: none;
+}
+.classic .aboutTools {
+  gap: 9px;
+}
+.classic .aboutTools span {
+  border: 1px solid var(--line);
+  background: var(--glass-bg);
+  border-radius: 10px;
+  padding: 7px 14px;
+  font-size: 15px;
+  transition:
+    transform 0.25s,
+    color 0.25s;
+  cursor: default;
+}
+.classic .aboutTools span:before {
+  display: none;
+}
+.classic .aboutTools span:hover {
+  transform: translateY(-6px) rotate(-4deg);
+  color: var(--accent);
+}
+.classic .aboutSocials a {
+  color: var(--text-primary);
+}
+.classic .aboutSocials a:hover {
+  color: var(--accent);
+}
+.profileStack {
+  position: relative;
+  z-index: 1;
+  float: right;
+  width: 30%;
+  aspect-ratio: 1;
+  margin: 34px 5% 0 0;
+  perspective: 900px;
+}
+.profileStack > span {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 12px;
+  background: var(--glass-bg);
+  border: 1px solid var(--line);
+  box-shadow: 0 7px 20px #14142421;
+  border-radius: 10px;
+  padding: 12px 12px 14px;
+  transform-origin: center 90%;
+  text-align: left;
+  transition: transform 0.55s cubic-bezier(0.2, 0.85, 0.25, 1);
+}
+.profileStack img {
+  grid-column: 1/-1;
+  width: 100%;
+  aspect-ratio: 1.19;
+  object-fit: cover;
+  border-radius: 4px;
+}
+.profileStack em {
+  font:
+    17px KaiTi,
+    STKaiti,
+    serif;
+  margin-left: 4px;
+}
+.profileStack .anticon {
+  margin-right: 6px;
+  color: var(--accent);
+}
+.profileStack [data-order='0'] {
+  z-index: 3;
+  transform: rotate(3deg);
+  animation: dealPhoto 0.55s ease-out;
+}
+.profileStack [data-order='1'] {
+  z-index: 2;
+  transform: rotate(-7deg) translateY(-6px);
+}
+.profileStack [data-order='2'] {
+  transform: rotate(10deg) translateY(3px);
+}
+.profileStack:hover [data-order='0'] {
+  transform: translateY(-6px) rotate(0);
+}
+@keyframes dealPhoto {
+  from {
+    opacity: 0;
+    translate: 24px -12px;
+    rotate: 8deg;
+  }
+}
+@media (max-width: 960px) {
+  .profileStack {
+    width: 34%;
+  }
+  .classic .aboutSection {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .classic .aboutSection h2 {
+    margin: 0;
+  }
+}
+@media (max-width: 620px) {
+  .classicPages .aboutRoot .islandHeader {
+    padding: 0 0 28px;
+    min-height: 0;
+  }
+  .profileStack {
+    margin: 8px 5% 0 0;
+    width: 30%;
+  }
+  .profileStack > span {
+    padding: 5px;
+    gap: 2px;
+  }
+  .profileStack em {
+    display: none;
+  }
+  .profileStack .anticon {
+    margin: auto;
+    font-size: 11px;
+  }
+  .profilePortrait {
+    width: 44px;
+    height: 44px;
+    margin-bottom: 10px;
+  }
+  .classicPages .aboutRoot .islandHeader h1 {
+    font-size: 21px;
+    width: 60%;
+  }
+  .classicPages .aboutRoot .islandHeader h1 em {
+    font-size: clamp(25px, 7.4vw, 38px);
+  }
+  .classic .aboutTools span {
+    font-size: 13px;
+    padding: 6px 10px;
+  }
+}

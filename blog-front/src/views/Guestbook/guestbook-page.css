@@ -133,3 +133,169 @@
     font-size: 12px;
   }
 }
+
+.classic .letterForm {
+  padding: 36px 4% 30px 40%;
+  background: var(--glass-bg);
+  border-radius: 18px;
+  box-shadow: var(--page-shadow);
+  transition: border-color 0.3s;
+}
+.classic .letterForm:focus-within {
+  border-color: color-mix(in srgb, var(--accent) 50%, var(--line));
+}
+.classic .letterForm .postcardView {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 36%;
+  margin: 0;
+  isolation: isolate;
+  overflow: hidden;
+  align-items: flex-end;
+  padding: 20px 24px;
+  color: white;
+  font:
+    italic 520 28px 'Fraunces Variable',
+    serif;
+}
+.postcardView:before {
+  position: absolute;
+  content: '';
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(transparent 60%, #11203999),
+    var(--coast) center 56% / cover;
+  transition: transform 1.1s;
+}
+.letterForm:focus-within .postcardView:before {
+  transform: scale(1.07);
+}
+.classic .letterForm label {
+  padding-right: 74px;
+  margin-bottom: 26px;
+}
+.postmark {
+  position: absolute;
+  right: 4%;
+  top: 16px;
+  transform: rotate(12deg);
+  display: grid;
+  place-items: center;
+  border: 3px double currentColor;
+  border-radius: 50%;
+  width: 64px;
+  height: 64px;
+  font:
+    700 12px/1.4 'Songti SC',
+    serif;
+  color: var(--accent);
+  opacity: 0.76;
+}
+.postmark:before,
+.postmark:after {
+  content: '✦';
+  font-size: 14px;
+  line-height: 1;
+}
+.postmark:after {
+  content: '∿∿∿';
+}
+.letterForm[data-posted='true'] .postmark {
+  animation: inkDrop 0.46s both;
+}
+@keyframes inkDrop {
+  0% {
+    opacity: 0;
+    transform: scale(1.9) rotate(-16deg);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(0.9) rotate(14deg);
+  }
+}
+.classic .letterForm .journalAction:not(:disabled):hover .anticon {
+  transform: translate(4px, -4px) rotate(-22deg);
+}
+.classic .letterForm textarea:focus-visible {
+  outline: none;
+}
+.classic .letterForm .journalSub {
+  font-size: 13px;
+}
+.classic .letters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin-top: 38px;
+}
+.classic .letters :is(h2, .journalStatus) {
+  grid-column: 1/-1;
+}
+.classic .letters h2 {
+  font-size: 21px;
+  margin: 0 0 4px;
+}
+.classic .letters h2 span {
+  font-size: 21px;
+}
+.classic .letterRow {
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--glass-bg);
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 14px;
+  transition:
+    transform 0.3s,
+    box-shadow 0.3s;
+}
+.classic .letterRow:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--page-shadow);
+}
+.classic .letterRow[data-new='true'] {
+  animation: unfoldLetter 0.5s ease-out;
+}
+@keyframes unfoldLetter {
+  from {
+    opacity: 0;
+    transform: perspective(600px) rotateX(-25deg) translateY(-15px);
+  }
+}
+.classic .letterRow time {
+  font-size: 13px;
+}
+.classic .letterRow p {
+  line-height: 1.85;
+  font-size: 15px;
+}
+@media (max-width: 990px) {
+  .classic .letters {
+    grid-template-columns: 1fr;
+  }
+  .classic .letterForm {
+    padding: 166px 20px 20px;
+  }
+  .classic .letterForm .postcardView {
+    width: 100%;
+    height: 138px;
+    font-size: 23px;
+  }
+  .postcardView:before {
+    background-position: center 38%;
+  }
+  .postmark {
+    top: 150px;
+    right: 18px;
+    width: 55px;
+    height: 55px;
+    font-size: 11px;
+  }
+  .classic .letterForm label {
+    margin-bottom: 16px;
+  }
+  .classic .letterRow {
+    padding: 17px;
+  }
+}

@@ -122,6 +122,141 @@ func (c client) upload(file []byte, status int) any {
 	return c.do("POST", "/upload/video", &buf, m.FormDataContentType(), status)
 }
 
+func TestManageTags(t *testing.T) {
+	a := testApp(t)
+	guest := client{t, a.Router(), "", "tags"}
+	admin := guest
+	admin.token = guest.post("/auth/login", `{"username":"admin@example.test","password":"admin-test-pass"}`).(obj)["token"].(string)
+	const path = "/admin/tags"
+	guest.call("GET", path, "", 403)
+	guest.call("POST", path, `{"name":"private"}`, 403)
+	for _, name := range []string{" ", "x，y", strings.Repeat("a", 256)} {
+		admin.call("POST", path, jsonString(obj{"name": name}), 400)
+	}
+	empty := admin.post(path, `{"name":" DeleteMe "}`).(obj)
+	if empty["name"] != "DeleteMe" || len(guest.get("/meta/tags").([]any)) != 0 {
+		t.Fatal(empty)
+	}
+	admin.call("DELETE", path+"/"+empty["id"].(string), "", 200)
+	admin.post(path, `{"name":"Go"}`)
+	admin.call("POST", path, `{"name":"go"}`, 409)
+	post := func(names ...string) string {
+		return admin.post("/articles", jsonString(obj{"title": "note", "summary": "note", "category": "test", "content": "text", "tags": names})).(obj)["id"].(string)
+	}
+	first := post("go", "Go", "Golang", "Web")
+	second := post("Go")
+	if names := guest.get("/articles/" + first).(obj)["tags"].([]any); len(names) != 3 {
+		t.Fatal(names)
+	}
+	if err := a.db.Exec("DROP TABLE article_tag_names").Error; err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		if err := initTags(a.db); err != nil {
+			t.Fatal(err)
+		}
+	}
+	ids := map[string]string{}
+	for _, row := range admin.get(path).([]any) {
+		item := row.(obj)
+		ids[item["name"].(string)] = item["id"].(string)
+	}
+	if len(ids) != 3 || ids["Go"] == "" {
+		t.Fatal(ids)
+	}
+	source := path + "/" + ids["Go"]
+	guest.call("PUT", source, `{"name":"Backend"}`, 403)
+	guest.call("DELETE", source, "", 403)
+	guest.get("/meta/tags")
+	admin.call("PUT", source, `{"name":"Web"}`, 409)
+	admin.call("PUT", source, `{"name":"Backend"}`, 200)
+	if guest.get("/meta/tags").([]any)[0].(obj)["name"] != "Backend" {
+		t.Fatal("stale tags")
+	}
+	if guest.get("/articles?tag=backend").(obj)["total"] != float64(2) {
+		t.Fatal("rename")
+	}
+	admin.post("/admin/articles/"+second+"/reject", "")
+	admin.call("DELETE", source, "", 409)
+	admin.call("DELETE", source+"?moveTo="+ids["Go"], "", 400)
+	admin.call("DELETE", source+"?moveTo=missing", "", 404)
+	admin.call("DELETE", source+"?moveTo="+ids["Golang"], "", 200)
+	if len(admin.get(path).([]any)) != 2 || guest.get("/articles?tag=backend").(obj)["total"] != float64(0) {
+		t.Fatal("transfer failed")
+	}
+	if article := admin.get("/articles/" + second).(obj); article["status"] != "rejected" || article["tags"].([]any)[0] != "Golang" {
+		t.Fatal(article)
+	}
+	var links int64
+	if err := a.db.Table("article_tags").Where("article_id=?", first).Count(&links).Error; err != nil || links != 2 {
+		t.Fatal(links, err)
+	}
+	if guest.get("/articles?tag=golang").(obj)["total"] != float64(1) {
+		t.Fatal("visibility")
+	}
+}
+
+func TestManageCategories(t *testing.T) {
+	a := testApp(t)
+	guest := client{t, a.Router(), "", "categories"}
+	admin := guest
+	admin.token = guest.post("/auth/login", `{"username":"admin@example.test","password":"admin-test-pass"}`).(obj)["token"].(string)
+	const path = "/admin/categories"
+	guest.call("GET", path, "", 403)
+	guest.call("POST", path, `{"name":"test"}`, 403)
+	admin.call("POST", path, `{"name":" "}`, 400)
+	item := admin.post(path, `{"name":"  Go  "}`).(obj)
+	if item["name"] != "Go" || len(guest.get("/meta/categories").([]any)) != 0 {
+		t.Fatal("empty category must remain private")
+	}
+	admin.call("POST", path, `{"name":"go"}`, 409)
+	note := admin.post("/articles", `{"title":"A","content":"test","summary":"a","category":"go","tags":["one"]}`).(obj)
+	if note["category"] != "Go" {
+		t.Fatal("expected managed spelling", note)
+	}
+	// Simulate an upgrade from an installation that only has articles.
+	if err := a.db.Exec("DROP TABLE article_categories").Error; err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		if err := initCategories(a.db); err != nil {
+			t.Fatal(err)
+		}
+	}
+	items := admin.get(path).([]any)
+	if len(items) != 1 || items[0].(obj)["count"] != float64(1) {
+		t.Fatal(items)
+	}
+	source := path + "/" + items[0].(obj)["id"].(string)
+	to := admin.post(path, `{"name":"后端"}`).(obj)["id"].(string)
+	guest.get("/meta/categories")
+	guest.call("PUT", source, `{"name":"test"}`, 403)
+	admin.call("PUT", source, `{"name":"后端"}`, 409)
+	admin.call("PUT", source, `{"name":"开发"}`, 200)
+	if guest.get("/meta/categories").([]any)[0].(obj)["name"] != "开发" {
+		t.Fatal("stale category metadata")
+	}
+	admin.post("/admin/articles/"+note["id"].(string)+"/reject", "")
+	guest.call("DELETE", source, "", 403)
+	admin.call("DELETE", source, "", 409)
+	admin.call("DELETE", source+"?moveTo=missing", "", 404)
+	admin.call("DELETE", source+"?moveTo="+to, "", 200)
+	if admin.get("/articles/" + note["id"].(string)).(obj)["category"] != "后端" {
+		t.Fatal("lost rejected article")
+	}
+	empty := admin.post(path, `{"name":"空分类"}`).(obj)["id"].(string)
+	admin.call("DELETE", path+"/"+empty, "", 200)
+	if len(admin.get(path).([]any)) != 1 {
+		t.Fatal("unexpected category list")
+	}
+	for _, name := range []string{"front-end", "frontend"} {
+		admin.post("/articles", jsonString(obj{"title": "note", "content": "content", "summary": "summary", "category": name, "tags": []string{"post"}}))
+	}
+	if guest.get("/articles?category=frontend").(obj)["total"] != float64(1) {
+		t.Fatal("exact category shadowed by legacy alias")
+	}
+}
+
 func TestAPI(t *testing.T) {
 	a := testApp(t)
 	guest := client{t, a.Router(), "", "v-1"}

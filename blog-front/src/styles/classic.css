@@ -2,12 +2,10 @@
   text-align: left;
   background: none;
 }
-.classicPages .journalMain,
-.classicPages .loginDesk {
+.classicPages .journalMain {
   background: color-mix(in srgb, var(--bg-primary) 54%, var(--glass-bg));
 }
-.classicPages .journalMain,
-.classicPages .loginDesk {
+.classicPages .journalMain {
   border: 1px solid var(--border-color);
   border-radius: 26px;
   box-shadow: 0 24px 54px var(--shadow-color);
@@ -39,16 +37,6 @@
 }
 .classicPages .journalCopy h2 {
   font-size: clamp(20px, 1.8vw, 28px);
-}
-.classicPages .loginPageStage {
-  display: block;
-  justify-self: center;
-  align-self: center;
-  max-width: 550px;
-  width: 100%;
-}
-.classicPages .loginHome {
-  background: var(--bg-primary);
 }
 .classicPages .articleReading {
   top: 0;
@@ -198,6 +186,22 @@
 .noteTop > div {
   gap: clamp(14px, 2vw, 36px);
   font-size: 23px;
+}
+.noteTop .noteWrite {
+  gap: 6px;
+  font-size: 16px;
+  font-weight: 600;
+}
+.noteWrite:hover {
+  color: var(--accent);
+}
+@media (max-width: 980px) {
+  .noteWrite > span:last-child {
+    display: none;
+  }
+  .noteTop .noteWrite {
+    font-size: 20px;
+  }
 }
 .noteTop img {
   width: 38px;
@@ -416,7 +420,7 @@ html:active-view-transition .classic {
   box-shadow: 0 0 0 2px var(--accent-soft);
   background: var(--glass-bg);
 }
-.noteTop .noteTheme {
+.classic .noteTheme {
   width: 38px;
   height: 38px;
   border: 1px solid var(--line);
@@ -424,7 +428,7 @@ html:active-view-transition .classic {
   font-size: 19px;
   transition: transform 0.4s;
 }
-.noteTop .noteTheme:hover {
+.classic .noteTheme:hover {
   transform: rotate(30deg);
   color: var(--accent);
 }
@@ -512,7 +516,7 @@ html:active-view-transition .classic {
   .noteSearch kbd {
     display: none;
   }
-  .noteTop .noteTheme {
+  .classic .noteTheme {
     border: 0;
     width: 22px;
   }

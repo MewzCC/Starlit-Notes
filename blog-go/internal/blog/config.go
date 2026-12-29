@@ -159,6 +159,14 @@ func Open(cfg Config) (*App, error) {
 	pool.SetMaxOpenConns(25)
 	pool.SetMaxIdleConns(8)
 	a := &App{cfg: cfg, db: db, cache: redis.NewClient(&cfg.Redis)}
+	if err = initCategories(db); err != nil {
+		a.Close()
+		return nil, err
+	}
+	if err = initTags(db); err != nil {
+		a.Close()
+		return nil, err
+	}
 	if err = a.initAdmin(); err != nil {
 		a.Close()
 		return nil, err

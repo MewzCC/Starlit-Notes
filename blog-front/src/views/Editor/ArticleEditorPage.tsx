@@ -1,320 +1,465 @@
-import { useState, useRef, useEffect } from 'react'
-import { Input, Button, Select, Upload, message, Form } from 'antd'
-import { PlusOutlined, ArrowLeftOutlined, SaveOutlined, SendOutlined, SettingOutlined, CloseOutlined } from '@ant-design/icons'
-import type { RcFile } from 'antd/es/upload'
+import { useDeferredValue, useEffect, useRef, useState, type ReactNode } from 'react'
+import {
+  ArrowLeftOutlined,
+  CheckCircleOutlined,
+  CloseOutlined,
+  CloudUploadOutlined,
+  DeleteOutlined,
+  DownloadOutlined,
+  EditOutlined,
+  EyeOutlined,
+  FolderOpenOutlined,
+  PlusOutlined,
+  SendOutlined,
+  SettingOutlined,
+  LayoutOutlined,
+} from '@ant-design/icons'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import rehypeHighlight from 'rehype-highlight'
 import 'highlight.js/styles/atom-one-dark.css'
 import { createArticle } from '../../api/article'
-import MarkdownToolbar, { MarkdownFormat } from './MarkdownToolbar'
+import { useUserStore } from '../../stores/userStore'
+import { message } from '../../components/Message/MessageProvider'
+import NoteTheme from '../../components/Layout/NoteTheme'
+import MarkdownToolbar, { type MarkdownFormat } from './MarkdownToolbar'
+import { formatSelection } from './formatSelection'
+import ArticleSettings from './ArticleSettings'
+import { blankDraft, prepareArticle, readDrafts, useDrafts, type Draft } from './drafts'
+import type { CreateArticleRequest } from '../../types/api'
+import '../Article/article-page.css'
 import './article-editor.css'
 
-const { TextArea } = Input
-const { Option } = Select
+type Props = { onBack: () => void; onPublished: (id: string) => void }
+const demo = import.meta.env.DEV && import.meta.env.MODE === 'demo'
+const modes = [
+  ['write', '写作', <EditOutlined />],
+  ['split', '分屏', <LayoutOutlined />],
+  ['preview', '预览', <EyeOutlined />],
+] as const
 
-export default function ArticleEditorPage() {
-  const [form] = Form.useForm()
-  const textAreaRef = useRef<any>(null)
-  const [content, setContent] = useState('')
-  const [cover, setCover] = useState<string>('')
-  const [submitting, setSubmitting] = useState(false)
-  const [showSettings, setShowSettings] = useState(false)
-  
-  // 针对移动端键盘的动态可视视口处理
+function Panel({
+  title,
+  close,
+  children,
+}: {
+  title: string
+  close: () => void
+  children: ReactNode
+}) {
+  const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
-    const handleResize = () => {
-      if (window.visualViewport) {
-        document.documentElement.style.setProperty(
-          '--visual-viewport-height', 
-          `${window.visualViewport.height}px`
-        )
-      }
-    }
+    const dialog = ref.current!
+    dialog.showModal()
+    return () => dialog.close()
+  }, [])
+  return (
+    <dialog
+      ref={ref}
+      className="writeDialog"
+      aria-label={title}
+      onCancel={(e) => {
+        e.preventDefault()
+        close()
+      }}
+      onClick={(e) => {
+        if (e.target === ref.current) close()
+      }}
+    >
+      <section>
+        <header>
+          <h2>{title}</h2>
+          <button aria-label="关闭" onClick={close}>
+            <CloseOutlined />
+          </button>
+        </header>
+        {children}
+      </section>
+    </dialog>
+  )
+}
 
-    if (window.visualViewport) {
-      window.visualViewport.addEventListener('resize', handleResize)
-      handleResize() // 初始设置
-    }
+export default function ArticleEditorPage(props: Props) {
+  const account = useUserStore((s) => s.userInfo)
+  const prefix = 'starlit:draft:' + (demo ? 'demo' : account ? 'user:' + account.id : 'guest') + ':'
+  return (
+    <Writer
+      key={prefix}
+      {...props}
+      prefix={prefix}
+      canPublish={demo || !!account?.roles?.includes('admin')}
+    />
+  )
+}
 
+function Writer({
+  onBack,
+  onPublished,
+  prefix,
+  canPublish,
+}: Props & { prefix: string; canPublish: boolean }) {
+  const { draft, save, update, status, select, remove } = useDrafts(prefix)
+  const [mode, setMode] = useState<(typeof modes)[number][0]>('write')
+  const [settings, setSettings] = useState(false)
+  const [library, setLibrary] = useState<Draft[]>()
+  const [review, setReview] = useState<CreateArticleRequest>()
+  const [sending, setSending] = useState(false)
+  const [discard, setDiscard] = useState<string>()
+  const title = useRef<HTMLInputElement>(null)
+  const body = useRef<HTMLTextAreaElement>(null)
+  const editor = useRef<HTMLDivElement>(null)
+  const preview = useDeferredValue(draft.content)
+  const count = draft.content.replace(/\s/g, '').length
+  const [small, setSmall] = useState(() => matchMedia('(max-width: 900px)').matches)
+  const view = small && mode === 'split' ? 'write' : mode
+  const mounted = useRef(false)
+  useEffect(() => {
+    mounted.current = true
+    const viewport = window.visualViewport
+    const resize = () => {
+      if (viewport && viewport.scale === 1)
+        editor.current?.style.setProperty('--writer-height', viewport.height + 'px')
+    }
+    resize()
+    viewport?.addEventListener('resize', resize)
+    const media = matchMedia('(max-width: 900px)')
+    const change = () => {
+      setSmall(media.matches)
+      setSettings(false)
+    }
+    media.addEventListener('change', change)
     return () => {
-      if (window.visualViewport) {
-        window.visualViewport.removeEventListener('resize', handleResize)
-      }
+      mounted.current = false
+      viewport?.removeEventListener('resize', resize)
+      media.removeEventListener('change', change)
     }
   }, [])
-
-  const handleFormat = (type: MarkdownFormat) => {
-    const textArea = textAreaRef.current?.resizableTextArea?.textArea
-    if (!textArea) return
-
-    const start = textArea.selectionStart
-    const end = textArea.selectionEnd
-    const text = textArea.value
-    const selected = text.substring(start, end)
-    
-    let insert = ''
-
-    switch (type) {
-      case 'bold':
-        insert = `**${selected || '加粗文字'}**`
-        break
-      case 'italic':
-        insert = `*${selected || '斜体文字'}*`
-        break
-      case 'h1':
-        insert = `# ${selected || '标题'}`
-        break
-      case 'h2':
-        insert = `## ${selected || '标题'}`
-        break
-      case 'h3':
-        insert = `### ${selected || '标题'}`
-        break
-      case 'quote':
-        insert = `> ${selected || '引用内容'}`
-        break
-      case 'ul':
-        insert = `- ${selected || '列表项'}`
-        break
-      case 'ol':
-        insert = `1. ${selected || '列表项'}`
-        break
-      case 'link':
-        insert = `[${selected || '链接文字'}](url)`
-        break
-      case 'image':
-        insert = `![${selected || '图片描述'}](url)`
-        break
-      case 'code':
-        if (selected.includes('\n')) {
-          insert = `\n\`\`\`\n${selected}\n\`\`\`\n`
-        } else {
-          insert = `\`${selected || '代码'}\``
-        }
-        break
-    }
-
-    // 简化插入逻辑
-    const newText = text.substring(0, start) + insert + text.substring(end)
-    setContent(newText)
-    
-    setTimeout(() => {
-      textArea.focus()
-      if (!selected) {
-        let selStart = start + insert.length
-        let selEnd = start + insert.length
-
-        if (type === 'bold') { selStart = start + 2; selEnd = start + insert.length - 2 }
-        else if (type === 'italic') { selStart = start + 1; selEnd = start + insert.length - 1 }
-        else if (type === 'code' && !insert.includes('\n')) { selStart = start + 1; selEnd = start + insert.length - 1 }
-        else if (type === 'link') { selStart = start + 1; selEnd = start + insert.indexOf(']') }
-        else if (type === 'image') { selStart = start + 2; selEnd = start + insert.indexOf(']') }
-        else if (['h1', 'h2', 'h3', 'quote', 'ul', 'ol'].includes(type)) {
-           // # text
-           const prefixLen = insert.indexOf(' ') + 1
-           selStart = start + prefixLen
-           selEnd = start + insert.length
-        }
-        
-        textArea.setSelectionRange(selStart, selEnd)
-      } else {
-        const newEnd = start + insert.length
-        textArea.setSelectionRange(newEnd, newEnd)
-      }
-    }, 0)
+  const manualSave = () => {
+    if (status === 'empty') return message.info('写点内容后就可以保存草稿了')
+    if (save()) message.success('草稿已保存到当前浏览器')
+    else message.error('无法保存，请导出 Markdown 备份正文')
   }
-
-  const handlePublish = async () => {
+  useEffect(() => {
+    const keys = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault()
+        manualSave()
+      }
+      if (e.key === 'Escape' && settings) setSettings(false)
+    }
+    document.addEventListener('keydown', keys)
+    return () => document.removeEventListener('keydown', keys)
+  })
+  const format = (type: MarkdownFormat) => {
+    const el = body.current
+    if (!el) return
+    const result = formatSelection(type, draft.content, el.selectionStart, el.selectionEnd)
+    update({ content: result.content })
+    requestAnimationFrame(() => {
+      el.focus()
+      el.setSelectionRange(result.start, result.end)
+    })
+  }
+  const exportFile = () => {
+    const link = document.createElement('a')
+    link.download = (draft.title.trim() || '未命名文章') + '.md'
+    link.href = URL.createObjectURL(
+      new Blob([(draft.title ? '# ' + draft.title + '\n\n' : '') + draft.content], {
+        type: 'text/markdown;charset=utf-8',
+      }),
+    )
+    link.click()
+    window.setTimeout(() => URL.revokeObjectURL(link.href), 1000)
+  }
+  const showDrafts = () => {
+    if (!save()) return message.error('请先导出正文，或移除过大的封面后重试')
     try {
-      const values = await form.validateFields()
-      if (!content.trim()) {
-        message.error('文章内容不能为空')
-        return
+      setLibrary(readDrafts(prefix))
+    } catch {
+      message.error('浏览器禁止读取本地草稿')
+    }
+  }
+  const load = (item: Draft) => {
+    if (!select(item)) return
+    setMode('write')
+    setLibrary(undefined)
+    setDiscard(undefined)
+    requestAnimationFrame(() => title.current?.focus())
+  }
+  const check = () => {
+    try {
+      setReview(prepareArticle(draft))
+      if (!save() && demo) {
+        setReview(undefined)
+        message.error('本地保存失败，请先导出正文或移除过大的封面')
       }
-
-      // 规范化分类（如果是数组，取第一个字符串）
-      const category = Array.isArray(values.category) ? values.category[0] : values.category
-      const submitData = { ...values, category, content, cover }
-      setSubmitting(true)
-      const res = await createArticle(submitData)
-      if (res.data.code === 200) {
-        message.success('文章已发布！')
-        window.history.back()
-        return
-      }
-      message.error(res.data.message || '发布失败')
     } catch (error) {
-      console.error(error)
-      message.error('发布失败')
+      message.error((error as Error).message)
+      if (!draft.title.trim() || !draft.content.trim()) {
+        setMode('write')
+        requestAnimationFrame(() =>
+          !draft.title.trim() ? title.current?.focus() : body.current?.focus(),
+        )
+      } else if (small) setSettings(true)
+    }
+  }
+  const publish = async () => {
+    if (!canPublish || !review || sending) return
+    setSending(true)
+    try {
+      const { data } = await createArticle(review)
+      if (!mounted.current) return
+      if (data.code !== 200 || !data.data?.id) {
+        setReview(undefined)
+        message.error(data.message || '发布失败，请重试')
+        return
+      }
+      if (!demo) {
+        try {
+          remove(draft.id)
+        } catch {
+          message.warning('文章已发布，本地草稿未能清除')
+        }
+      }
+      message.success(demo ? '已模拟发布，草稿仍保存在本机' : '文章已发布')
+      onPublished(data.data.id)
+    } catch {
+      setReview(undefined)
     } finally {
-      setSubmitting(false)
+      setSending(false)
     }
   }
-
-  const beforeUpload = (file: RcFile) => {
-    const isJpgOrPng = file.type === 'image/jpeg' || file.type === 'image/png'
-    if (!isJpgOrPng) {
-      message.error('只能上传 JPG/PNG 文件!')
-      return Upload.LIST_IGNORE
-    }
-    const isLt2M = file.size / 1024 / 1024 < 2
-    if (!isLt2M) {
-      message.error('图片必须小于 2MB!')
-      return Upload.LIST_IGNORE
-    }
-    
-    const reader = new FileReader()
-    reader.readAsDataURL(file)
-    reader.onload = () => {
-      setCover(reader.result as string)
-    }
-    return false
-  }
-
-  const uploadButton = (
-    <div>
-      <PlusOutlined />
-      <div style={{ marginTop: 8 }}>上传封面</div>
-    </div>
+  const sidebar = (
+    <ArticleSettings
+      key={draft.id}
+      canPublish={canPublish}
+      draft={draft}
+      update={update}
+      onClose={() => setSettings(false)}
+    />
   )
-
+  const saved =
+    status === 'error'
+      ? '保存失败，请导出'
+      : status === 'dirty'
+        ? '正在保存…'
+        : status === 'saved'
+          ? '已保存到本机'
+          : '本地草稿'
   return (
-    <div className="editorRoot">
-      <header className="editorHeader">
-        <div className="editorHeaderLeft">
-          <Button 
-            type="text" 
-            icon={<ArrowLeftOutlined />} 
-            onClick={() => window.history.back()}
-            className="backBtn"
-          />
-          <h1 className="editorTitle">写文章</h1>
-        </div>
-        <div className="editorActions">
-          <Button 
-            icon={<SettingOutlined />} 
-            className="actionBtn mobile-only" 
-            onClick={() => setShowSettings(true)}
-          />
-          <Button icon={<SaveOutlined />} className="actionBtn desktop-only">保存草稿</Button>
-          <Button 
-            type="primary" 
-            icon={<SendOutlined />} 
-            loading={submitting}
-            onClick={handlePublish}
-            className="publishBtn"
+    <div className="writer" ref={editor}>
+      <header className="writeHeader">
+        <div className="writeIdentity">
+          <button
+            aria-label="返回"
+            onClick={() => {
+              if (save() || window.confirm('本地保存失败，确定放弃本次修改？')) onBack()
+            }}
           >
-            发布
-          </Button>
+            <ArrowLeftOutlined />
+          </button>
+          <strong>写文章</strong>
+          <button
+            className="writeSave"
+            data-status={status}
+            title="保存草稿 · Ctrl+S"
+            aria-label="保存草稿"
+            onClick={manualSave}
+          >
+            {status === 'saved' ? <CheckCircleOutlined /> : <CloudUploadOutlined />}
+            <span>{saved}</span>
+          </button>
+        </div>
+        <nav className="writeModes" aria-label="编辑视图">
+          {modes.map(([value, label, icon]) =>
+            small && value === 'split' ? null : (
+              <button
+                key={value}
+                aria-label={label}
+                aria-pressed={view === value}
+                onClick={() => setMode(value)}
+              >
+                {icon}
+                {label}
+              </button>
+            ),
+          )}
+        </nav>
+        <div className="writeActions">
+          <NoteTheme />
+          <button onClick={showDrafts} aria-label="草稿箱">
+            <FolderOpenOutlined />
+            <span>草稿箱</span>
+          </button>
+          <button onClick={exportFile} aria-label="导出 Markdown" title="导出 Markdown">
+            <DownloadOutlined />
+          </button>
+          <button className="writeMobile" onClick={() => setSettings(true)} aria-label="发布设置">
+            <SettingOutlined />
+          </button>
+          {canPublish && (
+            <button className="writePrimary" aria-label="发布" onClick={check}>
+              <SendOutlined />
+              发布
+            </button>
+          )}
         </div>
       </header>
-
-      <div className="editorBody">
-        <div className={`editorForm ${showSettings ? 'open' : ''}`}>
-          <div className="mobile-settings-header mobile-only">
-             <h3>文章设置</h3>
-             <Button type="text" icon={<CloseOutlined />} onClick={() => setShowSettings(false)} style={{ color: '#fff' }} />
-          </div>
-          <Form form={form} layout="vertical">
-            <Form.Item name="title" rules={[{ required: true, message: '请输入标题' }]}>
-              <Input placeholder="请输入文章标题..." className="titleInput" maxLength={100} />
-            </Form.Item>
-
-            <div className="metaGrid">
-              <Form.Item name="category" label="分类" rules={[{ required: true, message: '请选择分类' }]}>
-                <Select 
-                  placeholder="选择或输入分类" 
-                  className="metaSelect"
-                  showSearch
-                  mode="tags"
-                  maxTagCount={1}
-                  onChange={(val) => {
-                    // 强制单选行为以支持自定义输入
-                    if (Array.isArray(val) && val.length > 1) {
-                      const last = val[val.length - 1]
-                      form.setFieldsValue({ category: [last] })
+      <div className="writeLayout">
+        <main className={'writeSheet mode-' + view}>
+          <input
+            className="writeTitle"
+            ref={title}
+            aria-label="文章标题"
+            value={draft.title}
+            onChange={(e) => update({ title: e.target.value })}
+            maxLength={200}
+            placeholder="输入文章标题"
+          />
+          {view !== 'preview' && <MarkdownToolbar onFormat={format} />}
+          <div className="writePanes">
+            {view !== 'preview' && (
+              <textarea
+                key={draft.id}
+                className="writeBody"
+                aria-label="文章正文"
+                ref={body}
+                value={draft.content}
+                onChange={(e) => update({ content: e.target.value })}
+                placeholder="从这里开始写，支持 Markdown…"
+                onKeyDown={(e) => {
+                  if ((e.ctrlKey || e.metaKey) && !e.nativeEvent.isComposing) {
+                    const type = (
+                      { b: 'bold', i: 'italic', k: 'link' } as Record<string, MarkdownFormat>
+                    )[e.key.toLowerCase()]
+                    if (type) {
+                      e.preventDefault()
+                      format(type)
                     }
-                  }}
-                >
-                  <Option value="frontend">前端开发</Option>
-                  <Option value="backend">后端技术</Option>
-                  <Option value="devops">DevOps</Option>
-                  <Option value="ai">人工智能</Option>
-                  <Option value="life">生活随笔</Option>
-                </Select>
-              </Form.Item>
-
-              <Form.Item name="tags" label="标签" rules={[{ required: true, message: '请添加标签' }]}>
-                <Select 
-                  mode="tags" 
-                  placeholder="输入标签按回车或逗号" 
-                  className="metaSelect"
-                  tokenSeparators={[',']}
-                  maxTagCount="responsive"
-                >
-                  <Option value="React">React</Option>
-                  <Option value="Vue">Vue</Option>
-                  <Option value="TypeScript">TypeScript</Option>
-                </Select>
-              </Form.Item>
-            </div>
-
-            <Form.Item label="文章封面">
-              <Upload
-                name="cover"
-                listType="picture-card"
-                className="coverUploader"
-                showUploadList={false}
-                beforeUpload={beforeUpload}
-              >
-                {cover ? <img src={cover} alt="cover" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : uploadButton}
-              </Upload>
-            </Form.Item>
-
-            <Form.Item name="summary" label="摘要" rules={[{ required: true, message: '请输入摘要' }]}>
-              <TextArea 
-                placeholder="请输入文章摘要（100-200字）..." 
-                autoSize={{ minRows: 3, maxRows: 5 }} 
-                className="summaryInput"
-                maxLength={300}
-                showCount
+                  }
+                }}
               />
-            </Form.Item>
-          </Form>
-        </div>
-
-        <div className="editorWorkspace">
-          <div className="editorPane inputPane" style={{ display: 'flex', flexDirection: 'column' }}>
-            <MarkdownToolbar onFormat={handleFormat} />
-            <div style={{ flex: 1, position: 'relative' }}>
-              <TextArea
-                ref={textAreaRef}
-                value={content}
-                onChange={e => setContent(e.target.value)}
-                placeholder="开始你的创作..."
-                className="markdownInput"
-                bordered={false}
-                style={{ height: '100%', resize: 'none' }}
-              />
-            </div>
+            )}
+            {view !== 'write' && (
+              <article className="writePreview journalMarkdown" aria-label="文章预览">
+                {view === 'preview' && draft.cover && (
+                  <img className="writePreviewCover" alt="文章封面" src={draft.cover} />
+                )}
+                {preview ? (
+                  <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeHighlight]}>
+                    {preview}
+                  </ReactMarkdown>
+                ) : (
+                  <p className="writeHint">写下正文后，这里会显示排版效果。</p>
+                )}
+              </article>
+            )}
           </div>
-          <div className="editorPane previewPane">
-            <div className="markdownPreview">
-              {content ? (
-                <ReactMarkdown 
-                  remarkPlugins={[remarkGfm]} 
-                  rehypePlugins={[rehypeHighlight]}
-                >
-                  {content}
-                </ReactMarkdown>
+          <footer>
+            <span>
+              {count.toLocaleString()} 字 · 约 {Math.ceil(count / 400)} 分钟阅读
+            </span>
+            <button className="writeMobile" onClick={manualSave} data-status={status}>
+              {saved}
+            </button>
+            <span className="writeDesktop">
+              {status === 'error'
+                ? saved
+                : demo
+                  ? '本地演示 · 发布仅在本次浏览可见'
+                  : canPublish
+                    ? 'Markdown'
+                    : '仅管理员可发布，可在本机写作和导出'}
+            </span>
+          </footer>
+        </main>
+        {settings && (
+          <button className="writeScrim" aria-label="收起设置" onClick={() => setSettings(false)} />
+        )}
+        <aside className={'writeSettings' + (settings ? ' isOpen' : '')} aria-label="文章设置">
+          {sidebar}
+        </aside>
+      </div>
+      {library && (
+        <Panel
+          title="本地草稿箱"
+          close={() => {
+            setLibrary(undefined)
+            setDiscard(undefined)
+          }}
+        >
+          <p>草稿只保存在当前浏览器。清除网站数据前，请导出重要文章。</p>
+          <button className="writeNew" aria-label="新建文章" onClick={() => load(blankDraft())}>
+            <PlusOutlined />
+            新建文章
+          </button>
+          {library.map((item) => (
+            <div className="writeDraft" key={item.id}>
+              <button onClick={() => load(item)}>
+                {item.cover && <img src={item.cover} alt="" />}
+                <span>
+                  <strong>{item.title || '未命名文章'}</strong>
+                  <small>
+                    {new Date(item.updated).toLocaleString('zh-CN')}{' '}
+                    {item.id === draft.id ? ' · 当前编辑' : ''}
+                  </small>
+                </span>
+              </button>
+              {discard === item.id ? (
+                <>
+                  <button onClick={() => setDiscard(undefined)}>取消</button>
+                  <button
+                    className="writeDanger"
+                    onClick={() => {
+                      try {
+                        remove(item.id)
+                        setLibrary(library.filter((d) => d.id !== item.id))
+                        setDiscard(undefined)
+                      } catch {
+                        message.error('删除失败')
+                      }
+                    }}
+                  >
+                    确认删除
+                  </button>
+                </>
               ) : (
-                <div className="emptyPreview">预览区域</div>
+                <button aria-label="删除草稿" onClick={() => setDiscard(item.id)}>
+                  <DeleteOutlined />
+                </button>
               )}
             </div>
+          ))}
+        </Panel>
+      )}
+      {review && (
+        <Panel
+          title={demo ? '模拟发布' : '确认发布'}
+          close={() => {
+            if (!sending) setReview(undefined)
+          }}
+        >
+          {review.cover && <img src={review.cover} className="writeReviewCover" alt="文章封面" />}
+          <h3>{review.title}</h3>
+          <p>{review.summary}</p>
+          <small>
+            {review.category} · {review.tags.map((t) => '#' + t).join('  ')}
+          </small>
+          <p>
+            {demo
+              ? '仅在当前页面模拟发布，刷新后清空。草稿会保留在本机。'
+              : '发布后所有访客均可阅读，当前本地草稿将移除。'}
+          </p>
+          <div className="writeReviewActions">
+            <button disabled={sending} onClick={() => setReview(undefined)}>
+              继续编辑
+            </button>
+            <button className="writePrimary" disabled={sending} onClick={publish}>
+              {sending ? '发布中…' : demo ? '确认模拟发布' : '确认发布'}
+            </button>
           </div>
-        </div>
-      </div>
+        </Panel>
+      )}
     </div>
   )
 }

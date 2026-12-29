@@ -119,6 +119,13 @@ function Feed({
   const { articles } = results
   const [reactions, setReactions] = useState<Record<string, Reaction>>({})
   const [busy, setBusy] = useState('')
+  const [closingId, setClosingId] = useState<string>()
+  const closing = !!id && closingId === id
+  const close = () => setClosingId(id)
+  const motion = matchMedia('(prefers-reduced-motion: reduce)').matches ? '' : undefined
+  useEffect(() => {
+    if (!id) setClosingId(undefined)
+  }, [id])
   const grid = useRef<HTMLDivElement>(null)
   const [columns, setColumns] = useState(3)
   useEffect(() => {
@@ -220,33 +227,37 @@ function Feed({
         ))}
       </div>
       <ArticleListStatus results={results} empty="还没有发布文章。" />
-      {id && (
-        <Modal
-          open
-          centered
-          className="noteModal"
-          rootClassName="noteLayer"
-          getContainer={false}
-          width="min(1140px, 82vw)"
-          closable={false}
-          footer={null}
-          onCancel={onClose}
-          aria-label="文章详情"
-        >
-          <button className="noteExit" onClick={onClose} aria-label="关闭文章">
-            <CloseOutlined />
+      <Modal
+        open={!!id && !closing}
+        destroyOnHidden
+        transitionName={motion}
+        maskTransitionName={motion}
+        centered
+        className="noteModal"
+        rootClassName="noteLayer"
+        getContainer={false}
+        width="min(1140px, 82vw)"
+        closable={false}
+        footer={null}
+        onCancel={close}
+        afterClose={closing ? onClose : undefined}
+        aria-label="文章详情"
+      >
+        <button className="noteExit" onClick={close} aria-label="关闭文章">
+          <CloseOutlined />
+        </button>
+        {prev && (
+          <button className="notePrevious" aria-label="上一篇" onClick={() => open(prev.id)}>
+            <LeftOutlined />
           </button>
-          {prev && (
-            <button className="notePrevious" aria-label="上一篇" onClick={() => open(prev.id)}>
-              <LeftOutlined />
-            </button>
-          )}
-          {next && (
-            <button className="noteNext" aria-label="下一篇" onClick={() => open(next.id)}>
-              <RightOutlined />
-            </button>
-          )}
-          <Suspense fallback={<div className="journalStatus">正在加载…</div>}>
+        )}
+        {next && (
+          <button className="noteNext" aria-label="下一篇" onClick={() => open(next.id)}>
+            <RightOutlined />
+          </button>
+        )}
+        <Suspense fallback={<div className="journalStatus">正在加载…</div>}>
+          {id && (
             <ArticlePage
               key={id}
               id={id}
@@ -254,9 +265,9 @@ function Feed({
               note
               onReaction={(r) => update(id, r)}
             />
-          </Suspense>
-        </Modal>
-      )}
+          )}
+        </Suspense>
+      </Modal>
     </>
   )
 }
