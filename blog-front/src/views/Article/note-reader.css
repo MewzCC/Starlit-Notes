@@ -29,7 +29,7 @@
 .notePrevious {
   left: -60px;
 }
-.noteModal .ant-modal-body > .noteExit {
+.noteModal .ant-modal-body > :is(.noteExit, .noteExpand) {
   top: 24px;
   right: 20px;
   width: 36px;
@@ -38,6 +38,9 @@
   place-items: center;
   box-shadow: none;
   background: var(--input-bg);
+}
+.noteModal .ant-modal-body > .noteExpand {
+  right: 68px;
 }
 .noteNext {
   right: -60px;
@@ -55,9 +58,6 @@
     opacity: 0;
     transform: scale(0.94);
   }
-}
-.noteReader.isWide {
-  --photo: 0%;
 }
 .notePhoto {
   position: absolute;
@@ -119,10 +119,6 @@
   width: 38px;
   height: 38px;
   border-radius: 50%;
-}
-.noteCopy > header button {
-  margin-left: auto;
-  font-size: 18px;
 }
 .noteCopy h1 {
   text-wrap: balance;
@@ -234,7 +230,7 @@
   }
   .noteReader {
     height: 100dvh;
-    padding-top: 54px;
+    padding-top: calc(54px + env(safe-area-inset-top));
     --photo: 0%;
     border-radius: 0;
   }
@@ -246,21 +242,21 @@
     width: 100%;
     height: min(39dvh, 85vw);
   }
-  .isWide .notePhoto {
-    display: none;
-  }
   .noteModal .ant-modal-body > button {
     box-shadow: none;
     background: var(--input-bg);
     height: 34px;
     width: 34px;
     font-size: 14px;
-    top: 10px;
+    top: calc(10px + env(safe-area-inset-top));
   }
-  .noteModal .ant-modal-body > .noteExit {
-    top: 10px;
+  .noteModal .ant-modal-body > :is(.noteExit, .noteExpand) {
+    top: calc(10px + env(safe-area-inset-top));
     right: 12px;
     box-shadow: none;
+  }
+  .noteModal .ant-modal-body > .noteExpand {
+    right: 58px;
   }
   .notePrevious,
   .noteNext {
@@ -269,6 +265,10 @@
   }
   .notePrevious + .noteNext {
     left: 56px;
+  }
+  .noteModal .blogBot.paperBot.inReader .bot-launch {
+    top: calc(5px + env(safe-area-inset-top));
+    right: 102px;
   }
   .notePhoto > span {
     top: auto;
@@ -292,15 +292,6 @@
   margin-top: 2px;
   font-size: 12px;
 }
-.noteCopy > header button {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: var(--input-bg);
-}
-.noteCopy > header button:hover,
 .noteReader footer button:hover {
   color: var(--accent);
 }
@@ -314,7 +305,7 @@
   background: var(--accent);
   vertical-align: -0.04em;
 }
-.noteReader.isWide .articleContent {
+.noteFullscreen .noteReader .articleContent {
   font-size: clamp(16px, 1.4vw, 19px);
 }
 .noteModal .ant-modal-body > button {
@@ -328,7 +319,7 @@
 }
 @media (min-width: 801px) {
   .noteCopy > header {
-    padding-right: 50px;
+    padding-right: 96px;
     position: sticky;
     top: 2px;
     background: var(--glass-bg);
@@ -337,14 +328,49 @@
   .noteScroll {
     scroll-padding-top: 92px;
   }
-  .notePhoto {
-    transition: width 0.35s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.classic .noteModal.noteFullscreen {
+  margin: 0;
+  top: 0;
+  height: 100dvh;
+  background: var(--glass-bg);
+}
+.classic .noteLayer .noteFullscreen .ant-modal-container,
+.noteFullscreen .noteReader {
+  height: 100dvh;
+  border-radius: 0;
+  box-shadow: none;
+}
+.noteFullscreen .noteReader footer {
+  height: calc(66px + env(safe-area-inset-bottom));
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.noteFullscreen .noteScroll {
+  height: calc(100% - 66px - env(safe-area-inset-bottom));
+}
+@media (min-width: 801px) {
+  .noteFullscreen {
+    --full-photo: 45%;
   }
-  .noteScroll,
-  .noteReader footer {
-    transition: margin-left 0.35s cubic-bezier(0.22, 0.61, 0.36, 1);
+  .noteFullscreen .blogBot.inReader .bot-launch {
+    right: calc(100% - var(--full-photo) + 16px);
   }
-  .isWide .notePhoto {
-    visibility: hidden;
+  .noteFullscreen .noteReader {
+    --photo: var(--full-photo);
+  }
+  .noteFullscreen .ant-modal-body > :is(.notePrevious, .noteNext) {
+    top: 24px;
+    left: 20px;
+    right: auto;
+    width: 36px;
+    height: 36px;
+    background: var(--glass-bg);
+  }
+  .noteFullscreen .ant-modal-body > .notePrevious + .noteNext {
+    left: 66px;
+  }
+  .noteFullscreen .noteReader footer {
+    padding-inline: max(24px, calc((100% - var(--photo) - 820px) / 2 + 30px));
   }
 }

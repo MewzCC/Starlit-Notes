@@ -12,6 +12,7 @@ shutdown() {
   wait "$BLOG_PID" 2>/dev/null || true
 }
 
+/app/migrate up
 /app/blog-go &
 BLOG_PID=$!
 

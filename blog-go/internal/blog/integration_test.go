@@ -21,7 +21,7 @@ import (
 	"github.com/redis/go-redis/v9"
 )
 
-func testApp(t *testing.T) *App {
+func testDatabase(t *testing.T) *driver.Config {
 	t.Helper()
 	dsn := os.Getenv("BLOG_TEST_MYSQL_DSN")
 	if dsn == "" {
@@ -48,6 +48,12 @@ func testApp(t *testing.T) *App {
 	})
 	cfg.DBName = name
 	cfg.ParseTime = true
+	return cfg
+}
+
+func testApp(t *testing.T) *App {
+	t.Helper()
+	cfg := testDatabase(t)
 	schema, err := os.ReadFile("../../migrations/全量/001_schema.sql")
 	if err != nil {
 		t.Fatal(err)
@@ -153,7 +159,7 @@ func TestManageTags(t *testing.T) {
 	if names := guest.get("/articles/" + first).(obj)["tags"].([]any); len(names) != 3 {
 		t.Fatal(names)
 	}
-	if err := a.db.Exec("DROP TABLE article_tag_names").Error; err != nil {
+	if err := a.db.Exec("DELETE FROM article_tag_names").Error; err != nil {
 		t.Fatal(err)
 	}
 	for range 2 {
@@ -219,8 +225,8 @@ func TestManageCategories(t *testing.T) {
 	if note["category"] != "Go" {
 		t.Fatal("expected managed spelling", note)
 	}
-	// Simulate an upgrade from an installation that only has articles.
-	if err := a.db.Exec("DROP TABLE article_categories").Error; err != nil {
+	// Simulate an empty category table immediately after migration.
+	if err := a.db.Exec("DELETE FROM article_categories").Error; err != nil {
 		t.Fatal(err)
 	}
 	for range 2 {

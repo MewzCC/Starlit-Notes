@@ -2,6 +2,8 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Modal } from 'antd'
 import {
   CloseOutlined,
+  CompressOutlined,
+  ExpandOutlined,
   LeftOutlined,
   RightOutlined,
   HeartOutlined,
@@ -113,6 +115,46 @@ export default function ClassicHome(props: Props) {
   )
 }
 
+// Use the entire modal so the reader, arrows and close button stay together.
+function useReaderFullscreen(open: boolean) {
+  const [target, setTarget] = useState<HTMLElement | null>(null)
+  useEffect(() => {
+    if (!open) {
+      setTarget(null)
+      return
+    }
+    if (!target) return
+    const sync = () => {
+      if (!document.fullscreenElement) setTarget(null)
+    }
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.isComposing || event.defaultPrevented) return
+      if (document.fullscreenElement && document.fullscreenElement !== target) return
+      event.preventDefault()
+      event.stopPropagation()
+      setTarget(null)
+    }
+    document.addEventListener('fullscreenchange', sync)
+    document.addEventListener('keydown', escape, true)
+    return () => {
+      document.removeEventListener('fullscreenchange', sync)
+      document.removeEventListener('keydown', escape, true)
+      if (document.fullscreenElement === target) void document.exitFullscreen().catch(() => {})
+    }
+  }, [open, target])
+
+  function toggle(button: HTMLButtonElement) {
+    if (target) return setTarget(null)
+    const modal = button.closest<HTMLElement>('.noteModal')
+    if (!modal) return
+    setTarget(modal)
+    // Keep the viewport layout if the browser or embedded view denies native fullscreen.
+    if (document.fullscreenEnabled && !document.fullscreenElement)
+      void modal.requestFullscreen().catch(() => {})
+  }
+  return { fullscreen: !!target, toggle }
+}
+
 function Feed({
   assistantHost,
   list,
@@ -128,6 +170,8 @@ function Feed({
   const [closingId, setClosingId] = useState<string>()
   const closing = !!id && closingId === id
   const close = () => setClosingId(id)
+  const { fullscreen, toggle } = useReaderFullscreen(!!id && !closing)
+  const fullscreenLabel = fullscreen ? '退出全屏' : '全屏阅读'
   const motion = matchMedia('(prefers-reduced-motion: reduce)').matches ? '' : undefined
   useEffect(() => {
     if (!id) setClosingId(undefined)
@@ -239,16 +283,26 @@ function Feed({
         transitionName={motion}
         maskTransitionName={motion}
         centered
-        className="noteModal"
+        keyboard={!fullscreen}
+        className={fullscreen ? 'noteModal noteFullscreen' : 'noteModal'}
         rootClassName="noteLayer"
         getContainer={false}
-        width="min(1140px, 82vw)"
+        width={fullscreen ? '100%' : 'min(1140px, 82vw)'}
         closable={false}
         footer={null}
         onCancel={close}
         afterClose={closing ? onClose : undefined}
         aria-label="文章详情"
       >
+        <button
+          className="noteExpand"
+          onClick={(event) => toggle(event.currentTarget)}
+          title={fullscreenLabel}
+          aria-label={fullscreenLabel}
+          aria-pressed={fullscreen}
+        >
+          {fullscreen ? <CompressOutlined /> : <ExpandOutlined />}
+        </button>
         <button className="noteExit" onClick={close} aria-label="关闭文章">
           <CloseOutlined />
         </button>

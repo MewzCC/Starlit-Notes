@@ -16,7 +16,8 @@ WORKDIR /src/blog-go
 COPY blog-go/go.mod blog-go/go.sum ./
 RUN go mod download
 COPY blog-go/ ./
-RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/blog-go ./cmd/server
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/blog-go ./cmd/server && \
+    CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/migrate ./cmd/migrate
 
 FROM nginx:alpine
 ADD --checksum=sha256:6521281ff8f6a9c03559cf8b140fc7d7e884e1d56fb439cc3e32dc533c8aea4e https://raw.githubusercontent.com/lionsoul2014/ip2region/e31db9f94e88/data/ip2region_v4.xdb /app/
@@ -30,6 +31,7 @@ COPY deploy/nginx.conf /etc/nginx/conf.d/blog.conf
 COPY deploy/entrypoint.sh /entrypoint.sh
 COPY --from=frontend /src/blog-front/dist /usr/share/nginx/html
 COPY --from=backend /out/blog-go /app/blog-go
+COPY --from=backend /out/migrate /app/migrate
 RUN chmod +x /entrypoint.sh
 EXPOSE 80
 VOLUME ["/data/uploads"]

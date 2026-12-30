@@ -8,8 +8,6 @@ import {
   ShareAltOutlined,
   LeftOutlined,
   RightOutlined,
-  ExpandOutlined,
-  CompressOutlined,
 } from '@ant-design/icons'
 import type { ArticleDetail } from '../../types/api'
 import type { Route } from '../../types/route'
@@ -41,7 +39,6 @@ export default function NoteReader({
   const scroll = useRef<HTMLDivElement>(null)
   const [images, setImages] = useState([a.cover || noteCover(a.id)])
   const [frame, setFrame] = useState(0)
-  const [wide, setWide] = useState(false)
   const [busy, setBusy] = useState(false)
   const touch = useRef(0)
   useEffect(() => {
@@ -68,7 +65,7 @@ export default function NoteReader({
       ?.querySelector<HTMLTextAreaElement>('.commentSection > .commentInput textarea')
       ?.focus()
   return (
-    <article className={'noteReader' + (wide ? ' isWide' : '')}>
+    <article className="noteReader">
       <div className="noteScroll" ref={scroll}>
         <div
           className="notePhoto"
@@ -111,13 +108,6 @@ export default function NoteReader({
                 {new Date(a.publishDate).toLocaleDateString('zh-CN')} · {a.views} 阅读
               </time>
             </div>
-            <button
-              title={wide ? '恢复图文' : '专注阅读'}
-              onClick={() => setWide(!wide)}
-              aria-label={wide ? '恢复图文' : '专注阅读'}
-            >
-              {wide ? <CompressOutlined /> : <ExpandOutlined />}
-            </button>
           </header>
           <h1>{a.title}</h1>
           {children}

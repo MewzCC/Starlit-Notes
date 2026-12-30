@@ -6,8 +6,6 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"myblog/migrations"
-
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
@@ -31,11 +29,6 @@ var tags = taxonomy{"article_tag_names", "标签",
 
 // Preserve existing article rows when registering names from older installations.
 func initCategories(db *gorm.DB) error {
-	if !db.Migrator().HasTable(categories.table) {
-		if err := db.Exec(migrations.Categories).Error; err != nil {
-			return err
-		}
-	}
 	return db.Exec(`INSERT INTO article_categories(id,name)
  SELECT UUID(), legacy.category FROM (SELECT DISTINCT category FROM articles) legacy
  LEFT JOIN article_categories c ON c.name=legacy.category COLLATE utf8mb4_unicode_ci
@@ -43,11 +36,6 @@ func initCategories(db *gorm.DB) error {
 }
 
 func initTags(db *gorm.DB) error {
-	if !db.Migrator().HasTable(tags.table) {
-		if err := db.Exec(migrations.Tags).Error; err != nil {
-			return err
-		}
-	}
 	return db.Exec(`INSERT INTO article_tag_names(id,name)
  SELECT UUID(), legacy.tag FROM (SELECT DISTINCT TRIM(tag_name) tag FROM article_tags
  WHERE TRIM(tag_name)<>'') legacy

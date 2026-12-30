@@ -52,8 +52,6 @@ npm run demo -- --host 127.0.0.1 --port 4173
 
 ```sql
 CREATE DATABASE blog CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-USE blog;
-SOURCE blog-go/migrations/全量/001_schema.sql;
 ```
 
 ### 2. 启动 Go 服务
@@ -73,6 +71,7 @@ SOURCE blog-go/migrations/全量/001_schema.sql;
 
 ```sh
 cd blog-go
+go run ./cmd/migrate up
 go run ./cmd/server
 ```
 
@@ -113,10 +112,12 @@ git clone https://github.com/MewzCC/Starlit-Notes.git /opt/starlit-notes
 cd /opt/starlit-notes
 cp deploy/.env.example .env
 # 编辑 .env：数据库、Redis、JWT_SECRET、HTTP_PORT
-docker compose up -d --build
+docker compose build blog
+docker compose run --rm --no-deps -T --entrypoint /app/migrate blog up
+docker compose up -d --no-build --wait
 ```
 
-更新时执行 `deploy/update.sh`（`git pull --ff-only` 后本地重新构建镜像并重启容器），可交给服务器 agent 或 cron 定时执行。MySQL 和 Redis 使用外部实例，上传文件挂载在仓库目录的 `./uploads`。
+服务器每两分钟轮询 GitHub Actions 时，先检出通过 CI 的提交，再将该次 CI 的完整 SHA 作为 `DEPLOY_SHA` 传给 `sh deploy/update.sh`。脚本在旧容器运行期间执行 Goose，成功后替换容器并等待健康检查。首次上线前先备份数据库。详见 [部署、轮询与故障恢复](deploy/README.md)。
 
 国内服务器访问 `proxy.golang.org` 受限时，可在 `.env` 中设置 `GOPROXY=https://goproxy.cn,direct` 和 `GOSUMDB=sum.golang.google.cn`，或构建时传入 `--build-arg GOPROXY=... --build-arg GOSUMDB=...`，无需修改 Dockerfile。
 

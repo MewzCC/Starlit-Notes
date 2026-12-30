@@ -8,22 +8,27 @@ Go 1.26+、Gin、GORM、MySQL、Redis。业务代码按功能拆分在 [internal
 
 ```powershell
 $env:BLOG_ENV_FILE = 'D:\config\myblog.env'
+go run ./cmd/migrate up
 go run ./cmd/server
 ```
 
 也可以直接运行编译产物。Windows 使用 `.\bin\blog-go.exe`，Linux 使用 `./bin/blog-go`。
 
 ```sh
+go build -o bin/migrate ./cmd/migrate
 go build -o bin/blog-go ./cmd/server
 ```
 
-### 新建空库
+### 数据库迁移
 
-在已创建的空数据库中执行 [001_schema.sql](migrations/全量/001_schema.sql)。全量脚本已包含分类、标签和 AI 配置表，执行后无需再导入增量。复制 [.env.example](.env.example) 为 `.env`，填入数据库、Redis、邮件和账号配置。新项目可用 `openssl rand -base64 48` 生成密钥。只有 `users` 表为空且配置了 `DEFAULT_ADMIN_PASSWORD` 才会创建首个管理员。首次启动后可移除该密码。
+复制 [.env.example](.env.example) 为 `.env` 并配置连接。迁移命令只读取 MySQL 配置，支持 `BLOG_ENV_FILE` 和环境变量覆盖。先创建空数据库，执行 `go run ./cmd/migrate status` 查看当前和目标版本，执行 `go run ./cmd/migrate up` 后再启动服务。Docker 镜像内命令为 `/app/migrate`，详见 [服务器部署](../deploy/README.md)。
 
-### 旧库增量升级
+- 空库自动执行 [全量 SQL](migrations/全量/001_schema.sql)，也可手动向空库导入这一份文件。全量末尾登记所有 Goose 版本。
+- 未登记的旧库先与 [008 结构快照](migrations/baseline_008.sql) 比对。仅允许补建下表列出的缺失表。已有表不匹配或缺核心表会中止。通过后从 [009](migrations/增量/009_goose_version.sql) 开始登记，后续由 Goose 按版本升级。
+- SQL 通过 `go:embed` 编译到迁移命令，修改后需重新构建。新版本按 [项目规则](../AGENTS.md) 同步全量和增量。不要用通用 Goose CLI 直接扫描旧脚本。
+- 服务启动仍会补录分类、标签及当天访问记录。仅当用户表为空且设置了 `DEFAULT_ADMIN_PASSWORD` 时创建管理员，首次启动后可移除该密码。
 
-服务启动时检查缺失的表，并从已有文章补录分类和标签。有建表权限时可自动升级。手动升级请先备份数据库，在 [增量目录](migrations/增量) 按编号仅执行缺少的版本。
+#### 历史脚本
 
 | 版本 | 新增表 |
 | --- | --- |

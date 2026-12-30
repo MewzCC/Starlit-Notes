@@ -6,7 +6,7 @@
 
 - `styles/classic.css` 和 `views/Home/ClassicHome.tsx` 控制导航和内容流。正文基准 16px、行高 1.55，沿用系统字体、苹方、微软雅黑回退。保留左侧导航、文章封面、清晰标题和红色交互重点。760px 及以下注意顶部栏、底部导航和安全区，检查 360px 小屏。
 - `styles/notes-pages.css` 负责归档、收藏、留言和关于等经典内页。沿用 `--coast` 的日夜成对素材和 `--page-shadow`。文章缩略图有封面时用封面，缺失时沿用 `utils/noteCover.ts` 的稳定回退。图片设置明确比例、裁切和加载占位。
-- 文章阅读参考 `views/Article/NoteReader.tsx` 和 `note-reader.css`。退出键在右上角，保留开关动效、焦点和原列表滚动位置。不要重新引入已撤销的卡片原位缩放。Markdown 预览沿用 ReactMarkdown 与 remark-gfm，图片限宽，表格和代码块局部滚动。
+- 文章阅读参考 `views/Article/NoteReader.tsx` 和 `note-reader.css`。右上角并排放置全屏与关闭键。全屏覆盖整个图文弹窗，浏览器拒绝原生全屏时铺满网页。Esc 先还原弹窗，关闭键直接退出文章。保持换篇、评论和助手入口可用，保留开关动效、焦点和原列表滚动位置。不要重新引入已撤销的卡片原位缩放。Markdown 预览沿用 ReactMarkdown 与 remark-gfm，图片限宽，表格和代码块局部滚动。
 - 写作参考 `views/Editor/ArticleEditorPage.tsx`、`article-editor.css`、`drafts.ts`。利用 `--writer-height` 适应软键盘。900px 及以下保留写作与预览切换、设置抽屉。测试分类、回车建标签、图库封面和草稿恢复。修改文章与新建文章的本地草稿分开，区分保存修改和发布。
 
 ## 管理后台

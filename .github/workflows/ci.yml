@@ -79,7 +79,6 @@ jobs:
         run: |
           set -eu
           docker run --rm -i --add-host host.docker.internal:host-gateway mysql:8.4 mysql -hhost.docker.internal -uroot -pci-only -e 'CREATE DATABASE blog_ci CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci'
-          docker run --rm -i --add-host host.docker.internal:host-gateway mysql:8.4 mysql -hhost.docker.internal -uroot -pci-only blog_ci < blog-go/migrations/001_schema.sql
           docker run -d --name blog-ci \
             --add-host host.docker.internal:host-gateway \
             -p 127.0.0.1:18080:80 \
@@ -105,6 +104,8 @@ jobs:
           [ "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:18080/)" = 200 ]
           [ "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:18080/uploads/missing.mp4)" = 404 ]
           [ "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:18080/api/admin/settings)" = 403 ]
+          docker exec blog-ci /app/migrate up
+          docker exec blog-ci /app/migrate status
           echo "image verification passed"
       - name: Show container logs
         if: failure()

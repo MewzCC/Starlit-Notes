@@ -10,8 +10,6 @@ import (
 	"strings"
 	"time"
 
-	"myblog/migrations"
-
 	driver "github.com/go-sql-driver/mysql"
 	"github.com/redis/go-redis/v9"
 	"gorm.io/driver/mysql"
@@ -85,21 +83,37 @@ func readEnv(path string) (map[string]string, error) {
 	return values, nil
 }
 
-func LoadConfig() (Config, error) {
-	var c Config
+func loadEnv() (func(string) string, error) {
 	path := os.Getenv("BLOG_ENV_FILE")
 	if path == "" {
 		path = ".env"
 	}
 	values, err := readEnv(path)
 	if err != nil && (!os.IsNotExist(err) || os.Getenv("BLOG_ENV_FILE") != "") {
-		return c, err
+		return nil, err
 	}
 	get := func(key string) string {
 		if v, ok := os.LookupEnv(key); ok {
 			return v
 		}
 		return values[key]
+	}
+	return get, nil
+}
+
+func LoadMySQLDSN() (string, error) {
+	get, err := loadEnv()
+	if err != nil {
+		return "", err
+	}
+	return mysqlDSN(get("MYSQL_URL"), get("MYSQL_USERNAME"), get("MYSQL_PASSWORD"))
+}
+
+func LoadConfig() (Config, error) {
+	var c Config
+	get, err := loadEnv()
+	if err != nil {
+		return c, err
 	}
 	env := func(key, fallback string) string {
 		if v := get(key); v != "" {
@@ -173,18 +187,6 @@ func Open(cfg Config) (*App, error) {
 	if err = initTags(db); err != nil {
 		a.Close()
 		return nil, err
-	}
-	if err = initAssistant(db); err != nil {
-		a.Close()
-		return nil, err
-	}
-	for table, ddl := range map[string]string{"image_assets": migrations.Images, "daily_views": migrations.DailyViews, "operation_logs": migrations.OperationLogs} {
-		if !db.Migrator().HasTable(table) {
-			if err = db.Exec(ddl).Error; err != nil {
-				a.Close()
-				return nil, err
-			}
-		}
 	}
 	if err = db.Exec("INSERT IGNORE INTO daily_views(view_day) VALUES (?)", viewDay()).Error; err != nil {
 		a.Close()
