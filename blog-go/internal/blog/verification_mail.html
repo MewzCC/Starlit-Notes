@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="supported-color-schemes" content="light dark">
+  <title>{{.Title}}</title>
+  <style>
+    @media (prefers-color-scheme: dark) {
+      .paper { background-color: #181921 !important; }
+      .card { background-color: #22242f !important; border-color: #393b48 !important; }
+      .title { color: #f7f6f3 !important; }
+      .copy { color: #babccf !important; border-color: #393b48 !important; }
+      .ticket { background-color: #3c2634 !important; border-color: #784051 !important; }
+      .digits { color: #ff91a4 !important; }
+    }
+    @media (max-width: 480px) {
+      .outer { padding: 16px 8px !important; }
+      .content { padding: 24px 16px 20px !important; }
+      .title { font-size: 22px !important; line-height: 32px !important; }
+      .digits { font-size: 34px !important; letter-spacing: 5px !important; padding-left: 5px !important; }
+      .copy { font-size: 14px !important; }
+    }
+  </style>
+</head>
+<body class="paper" style="margin:0;padding:0;background-color:#fdfbf7;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" class="paper" style="background-color:#fdfbf7;">
+    <tr><td align="center" class="outer" style="padding:32px 12px;">
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" class="card"
+        style="max-width:560px;border:1px solid #e9e4dc;border-radius:20px;background-color:#fffefa;box-shadow:0 8px 24px #31231c0c;font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif;">
+        <tr><td>
+          <img src="cid:coast@starlit-notes" alt="星夜随笔" width="560"
+            style="display:block;width:100%;max-width:560px;height:auto;border:0;border-radius:19px 19px 0 0;background-color:#22294e;color:#fffefa;text-align:center;line-height:48px;">
+        </td></tr>
+        <tr><td align="center" class="content" style="padding:32px 40px 26px;">
+          <h1 class="title" style="margin:0;color:#252421;font-size:26px;line-height:38px;font-weight:700;">{{.Title}}</h1>
+          <p class="copy" style="margin:10px 0 24px;color:#66625e;font-size:15px;line-height:24px;">{{.Instruction}}</p>
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+            <tr><td align="center" class="ticket" style="padding:18px 0;background-color:#fff1ef;border:1px dashed #efb2b6;border-radius:14px;">
+              <div class="digits" style="padding-left:10px;font:bold 42px/52px Consolas,'Courier New',monospace;letter-spacing:10px;color:#b51433;white-space:nowrap;user-select:all;">{{.Code}}</div>
+              <div class="copy" style="margin-top:4px;color:#66625e;font-size:14px;line-height:22px;">验证码在 <strong>{{.Minutes}} 分钟</strong> 内有效</div>
+            </td></tr>
+          </table>
+          <p class="copy" style="margin:24px 0 0;padding-top:18px;border-top:1px solid #e9e4dc;color:#66625e;font-size:13px;line-height:22px;">
+            请勿将验证码告诉他人。<br>如果不是你本人操作，请忽略此邮件。
+          </p>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>

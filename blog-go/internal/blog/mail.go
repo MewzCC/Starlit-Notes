@@ -2,8 +2,6 @@ package blog
 
 import (
 	"crypto/tls"
-	"fmt"
-	"mime"
 	"net"
 	"net/smtp"
 	"time"
@@ -15,9 +13,13 @@ type mailConfig struct {
 }
 
 // Wait for SMTP acceptance before reporting delivery. Never expose the code on failure.
-func (m mailConfig) send(to, subject, code string) error {
+func (m mailConfig) send(to, scene, code string) error {
 	if m.Host == "" || m.Username == "" || m.Password == "" {
 		return fail(500, "SMTP 账号或授权码未配置")
+	}
+	message, err := verificationMail(m.From, to, scene, code)
+	if err != nil {
+		return err
 	}
 	conn, err := net.DialTimeout("tcp", net.JoinHostPort(m.Host, m.Port), 8*time.Second)
 	if err != nil {
@@ -52,8 +54,7 @@ func (m mailConfig) send(to, subject, code string) error {
 	if err != nil {
 		return err
 	}
-	_, err = fmt.Fprintf(w, "From: %s\r\nTo: %s\r\nSubject: %s\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n您的验证码是 %s，10 分钟内有效。\r\n", m.From, to, mime.BEncoding.Encode("UTF-8", subject), code)
-	if err != nil {
+	if _, err = w.Write(message); err != nil {
 		return err
 	}
 	return w.Close()

@@ -178,6 +178,8 @@ func (r *request) consume(key, code string) bool {
 
 type credentials struct{ Email, Code, Password string }
 
+const verificationCodeTTL = 10 * time.Minute
+
 func (r *request) credentials(scene string) (credentials, *account, error) {
 	var in credentials
 	if err := r.bind(&in); err != nil {
@@ -215,19 +217,15 @@ func sendCode(scene string) endpoint {
 			return nil, err
 		}
 		code := strconv.Itoa(int(n.Int64()) + 100000)
-		subject := "博客注册验证码"
-		if scene == "password" {
-			subject = "博客重置密码验证码"
-		}
 		result := gin.H{"delivery": "email", "debugCode": nil}
 		r.message = "验证码已发送"
 		if r.cfg.Mail.Mock && r.cfg.Mail.Host == "" {
 			r.message = "开发环境验证码已生成"
 			result = gin.H{"delivery": "mock", "debugCode": code}
-		} else if err := r.cfg.Mail.send(in.Email, subject, code); err != nil {
+		} else if err := r.cfg.Mail.send(in.Email, scene, code); err != nil {
 			return nil, err
 		}
-		r.store("auth:code:"+scene+":"+in.Email, code, 10*time.Minute)
+		r.store("auth:code:"+scene+":"+in.Email, code, verificationCodeTTL)
 		return result, nil
 	}
 }
