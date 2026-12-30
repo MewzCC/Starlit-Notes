@@ -74,7 +74,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Build image
-        run: docker build -t starlit-notes:ci .
+        run: |
+          # Simulate a checkout made with a restrictive umask on the deployment host.
+          chmod 600 blog-front/public/starlit-96.png blog-front/public/notes/coast-*.webp
+          docker build -t starlit-notes:ci .
       - name: Verify image in isolation
         run: |
           set -eu
@@ -102,6 +105,11 @@ jobs:
           fi
           curl -fsS http://127.0.0.1:18080/api/site/settings | grep -q '"code":200'
           [ "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:18080/)" = 200 ]
+          for asset in starlit-96.png notes/coast-day.webp notes/coast-night.webp notes/0.webp assets/landmarks/notes.webp; do
+            echo "Checking /$asset"
+            curl -fsS "http://127.0.0.1:18080/$asset" -o "$RUNNER_TEMP/blog-static-check"
+            cmp "blog-front/public/$asset" "$RUNNER_TEMP/blog-static-check"
+          done
           [ "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:18080/uploads/missing.mp4)" = 404 ]
           [ "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:18080/api/admin/settings)" = 403 ]
           docker exec blog-ci /app/migrate up

@@ -19,6 +19,7 @@ export default defineConfig({
   server: {
     port: 3000,
     proxy: {
+      '^/(rss\\.xml|sitemap\\.xml|robots\\.txt)$': 'http://localhost:8080',
       '/uploads/': {
         target: 'http://localhost:8080',
         changeOrigin: true,

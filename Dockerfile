@@ -6,6 +6,8 @@ COPY blog-front/package.json blog-front/package-lock.json ./
 RUN npm ci
 COPY blog-front/ ./
 RUN npm run build
+# Vite copies public files with their source modes, which may be owner-only on the build host.
+RUN find dist -type d -exec chmod 755 {} + && find dist -type f -exec chmod 644 {} +
 
 FROM golang:1.26-alpine AS backend
 ARG GOPROXY=https://proxy.golang.org,direct
@@ -24,6 +26,7 @@ ADD --checksum=sha256:6521281ff8f6a9c03559cf8b140fc7d7e884e1d56fb439cc3e32dc533c
 ADD --checksum=sha256:ff19d609aed160428dc1070af2a9bcd1ddefbb2e74704086f6da701e4ef586f4 https://raw.githubusercontent.com/lionsoul2014/ip2region/e31db9f94e88/data/ip2region_v6.xdb /app/
 ENV IP2REGION_DIR=/app
 ENV SERVER_HOST=127.0.0.1 \
+    BLOG_INDEX_FILE=/usr/share/nginx/html/index.html \
     SERVER_PORT=8080 \
     UPLOAD_DIR=/data/uploads
 RUN rm -f /etc/nginx/conf.d/default.conf && mkdir -p /data/uploads /app

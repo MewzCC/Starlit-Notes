@@ -32,6 +32,31 @@ docker compose up -d --no-build --remove-orphans --wait
 
 ## 故障处理
 
+### 静态图片返回 403
+
+如果网页能打开但图标和封面加载失败，先在部署目录比较容器内和公网对同一图片的响应。把示例域名替换为实际站点。
+
+```sh
+docker compose exec -T blog wget -S -O /dev/null http://127.0.0.1/notes/coast-night.webp
+curl -sS -o /dev/null -w '%{http_code} %{content_type}\n' https://blog.example.com/notes/coast-night.webp
+```
+
+- 容器内返回 403 时，查看 `docker compose logs --tail=100 blog` 是否有对应路径的 `Permission denied`。镜像构建时将前端发布目录设为 755、普通文件设为 644。按原流程重建并更新容器后复测。不要递归更改项目、密钥或上传目录的权限。
+- 容器内返回 200 而公网返回 403 时，检查外层反向代理的静态文件匹配、访问规则和防盗链配置。两处都应返回 200 和图片对应的媒体类型。返回 HTML 通常表示请求落到了页面回退规则。
+
+### 数据库迁移
+
 - `status` 只读版本，未登记时显示 `tracked=false`，不能替代结构检查。对照迁移输出和 `docker compose logs --tail=100 blog` 排查。迁移失败时保留旧容器，暂停该 SHA 自动重试并告警，不更新部署记录。
 - 遇到表结构差异，核对目标库、`SHOW CREATE TABLE` 和 [008 快照](../blog-go/migrations/baseline_008.sql)。确认原因并修复后再运行。禁止删表重建、手改版本或强制跳过。
 - MySQL DDL 可能已部分生效。检查实际结构和数据，优先前向修复。若健康检查在容器替换后失败，旧容器可能已经停止。仅在数据库兼容时恢复旧镜像，数据库恢复须另行确认，不自动执行 Down。
+
+## RSS 订阅与搜索收录
+
+在部署目录的 `.env` 中设置 `BLOG_PUBLIC_URL=https://blog.example.com`，替换为实际公开地址，仅包含协议、域名和可选端口。留空时按请求地址生成链接。使用外层 HTTPS 代理时请明确填写 HTTPS 地址，容器内部看到的协议可能是 HTTP。修改后重建应用容器使配置生效，无需修改数据库。
+
+完整部署由 Nginx 提供静态资源，Go 读取镜像内的 `/usr/share/nginx/html/index.html` 并为首页和公开文章生成首屏 HTML。自建反向代理请保留查询参数，将 `/`、`/index.html`、`/rss.xml`、`/sitemap.xml` 和 `/robots.txt` 转发至应用。不要将不同查询参数的网页缓存为同一份 HTML。纯静态演示站不提供这些后端能力。
+
+- 归档页的 RSS 订阅链接指向 `/rss.xml`，提供最新 20 篇公开文章的摘要。
+- 检查 `/robots.txt` 中的站点地图地址。确认 `/sitemap.xml` 中的首页和文章链接使用正式域名，当前单文件最多包含 49,999 篇文章。
+- 打开公开文章的网页源代码，核对标题、摘要、canonical、分享封面与 BlogPosting 数据。确认后可在搜索引擎站长平台验证域名并提交站点地图。
+- 换域名时调整公开地址并在旧站保留 301 跳转，保留原路径和查询参数，包括 RSS 地址和文章 ID。无法保留旧站时需通知订阅者更换地址。

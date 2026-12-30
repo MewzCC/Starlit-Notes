@@ -18,6 +18,7 @@ import (
 )
 
 type Config struct {
+	PublicURL, IndexFile                               string
 	GeoDir                                             string
 	Assistant                                          assistantConfig
 	Address, DSN, UploadDir, AdminEmail, AdminPassword string
@@ -139,6 +140,11 @@ func LoadConfig() (Config, error) {
 	c.AdminEmail = env("DEFAULT_ADMIN_EMAIL", "admin@example.com")
 	c.AdminPassword = get("DEFAULT_ADMIN_PASSWORD")
 	c.UploadDir = env("UPLOAD_DIR", "uploads")
+	c.IndexFile = env("BLOG_INDEX_FILE", "../blog-front/dist/index.html")
+	c.PublicURL = strings.TrimSuffix(get("BLOG_PUBLIC_URL"), "/")
+	if c.PublicURL != "" && !validOrigin(c.PublicURL) {
+		return c, errors.New("BLOG_PUBLIC_URL must be an HTTP(S) origin without a path")
+	}
 	redisDB, err := strconv.Atoi(env("REDIS_DB", "0"))
 	if err != nil || redisDB < 0 {
 		return c, errors.New("invalid REDIS_DB")

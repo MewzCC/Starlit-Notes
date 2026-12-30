@@ -91,6 +91,11 @@ export default function ArchivePage({ onArticleClick }: ArchivePageProps) {
         {!results.pending && !results.failed && (
           <p>
             {island ? '从最近的一篇读起，' : ''}共 {results.total} 篇文章
+            {document.querySelector('link[type="application/rss+xml"]') && (
+              <a className="archiveFeed" href="/rss.xml" target="_blank" rel="noopener">
+                RSS 订阅
+              </a>
+            )}
           </p>
         )}
       </IslandHeader>

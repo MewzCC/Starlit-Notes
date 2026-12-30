@@ -106,6 +106,10 @@ func (a *App) Router() *gin.Engine {
 			c.AbortWithStatus(204)
 		}
 	})
+	for _, path := range []string{"/", "/index.html", "/rss.xml", "/robots.txt", "/sitemap.xml"} {
+		g.GET(path, a.discovery)
+		g.HEAD(path, a.discovery)
+	}
 	api := g.Group("/api")
 	api.POST("/auth/login", a.handle(public, login))
 	api.POST("/auth/logout", a.handle(signedIn, logout))

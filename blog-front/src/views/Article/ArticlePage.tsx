@@ -82,8 +82,12 @@ export default function ArticlePage({
   const hasArticle = !!article
   useEffect(() => {
     if (!article || (article.status && article.status !== 'approved')) return
+    document.title = article.title + ' · 星夜随笔'
     useOpenNote.setState({ note: article })
-    return () => useOpenNote.setState({ note: undefined })
+    return () => {
+      document.title = 'Starlit Notes · 星夜随笔'
+      useOpenNote.setState({ note: undefined })
+    }
   }, [article])
   const account = useUserStore((state) => state.userInfo?.id ?? null)
 
