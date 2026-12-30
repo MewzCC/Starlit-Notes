@@ -9,6 +9,40 @@ import (
 	"testing"
 )
 
+func TestAssistantProxyIP(t *testing.T) {
+	a := testApp(t)
+	model := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Write([]byte(`{"choices":[{"message":{"content":"ok"}}]}`))
+	}))
+	defer model.Close()
+	a.cfg.Assistant = assistantConfig{URL: model.URL, Model: "test"}
+	router := a.Router()
+	for _, tc := range []struct{ peer, header, want string }{
+		{"127.0.0.1:1234", "203.0.113.8", "203.0.113.8"},
+		{"127.0.0.1:1234", "2001:db8::9", "2001:db8::9"},
+		{"192.0.2.4:1234", "203.0.113.8", "192.0.2.4"},
+	} {
+		req := httptest.NewRequest("POST", "/api/assistant/chat", strings.NewReader(`{"question":"hi"}`))
+		req.RemoteAddr = tc.peer
+		req.Header.Set("X-Real-IP", tc.header)
+		req.Header.Set("X-Forwarded-For", "192.0.2.99")
+		w := httptest.NewRecorder()
+		router.ServeHTTP(w, req)
+		if w.Code != 200 {
+			t.Fatal(w.Code, w.Body.String())
+		}
+		var count int64
+		err := a.db.Table("operation_logs").Where("ip = ?", tc.want).Count(&count).Error
+		if err != nil || count != 1 {
+			t.Fatal(tc.want, count, err)
+		}
+		keys, err := a.cache.Keys(t.Context(), "blog:chat:"+tc.want+":*").Result()
+		if err != nil || len(keys) != 1 {
+			t.Fatal(tc.want, keys, err)
+		}
+	}
+}
+
 func TestAssistantModel(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var payload struct {

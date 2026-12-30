@@ -90,6 +90,7 @@ jobs:
             -e MYSQL_PASSWORD=ci-only \
             -e JWT_SECRET="$(openssl rand -base64 48)" \
             -e MAIL_DEV_MOCK_ENABLED=true \
+            -e BLOG_TRUSTED_PROXY_IP=127.0.0.1 \
             starlit-notes:ci
           status=starting
           for i in $(seq 1 30); do
@@ -104,6 +105,12 @@ jobs:
             exit 1
           fi
           curl -fsS http://127.0.0.1:18080/api/site/settings | grep -q '"code":200'
+          # Only the in-container loopback client is trusted in this test.
+          docker exec blog-ci wget -qO /dev/null --header='X-Real-IP: 203.0.113.8' --header='X-Forwarded-For: 192.0.2.99' 'http://127.0.0.1/api/site/settings?ip-check=trusted'
+          curl -fsS -H 'X-Real-IP: 203.0.113.8' 'http://127.0.0.1:18080/api/site/settings?ip-check=direct' -o /dev/null
+          docker logs blog-ci > "$RUNNER_TEMP/blog-ip-check" 2>&1
+          grep -E '^203\.0\.113\.8 .*ip-check=trusted' "$RUNNER_TEMP/blog-ip-check"
+          grep 'ip-check=direct' "$RUNNER_TEMP/blog-ip-check" | grep -v '^203\.0\.113\.8 '
           [ "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:18080/)" = 200 ]
           for asset in starlit-96.png notes/coast-day.webp notes/coast-night.webp notes/0.webp assets/landmarks/notes.webp; do
             echo "Checking /$asset"

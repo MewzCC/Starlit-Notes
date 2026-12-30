@@ -38,8 +38,8 @@ func assistantChat(r *request) (any, error) {
 	if input.Question == "" || utf8.RuneCountInString(input.Question) > 500 || len(input.History) > 2 || len(input.Sources) > 3 {
 		return nil, bad("请缩短提问或对话内容")
 	}
-	// Use the connection address rather than client-supplied forwarding headers.
-	key := "blog:chat:" + r.RemoteIP() + ":" + time.Now().UTC().Format("200601021504")
+	// Same trust boundary as audit logs: only the loopback proxy sets X-Real-IP.
+	key := "blog:chat:" + r.ClientIP() + ":" + time.Now().UTC().Format("200601021504")
 	count, err := r.cache.Incr(r.ctx, key).Result()
 	if err != nil {
 		return nil, fail(503, "问答暂不可用")

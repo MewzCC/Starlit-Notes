@@ -92,3 +92,25 @@ curl -sS -o /dev/null -w '%{http_code}\n' "$base/api/admin/seo" # 未登录预�
 - 检查 `/robots.txt` 中的站点地图地址。确认 `/sitemap.xml` 中的首页和文章链接使用正式域名，当前单文件最多包含 49,999 篇文章。
 - 打开公开文章的网页源代码，核对标题、摘要、canonical、分享封面与 BlogPosting 数据。确认后可在搜索引擎站长平台验证域名并提交站点地图。
 - 换域名时调整公开地址并在旧站保留 301 跳转，保留原路径和查询参数，包括 RSS 地址和文章 ID。无法保留旧站时需通知订阅者更换地址。
+
+## 通过可信代理恢复访客 IP
+
+容器默认忽略客户端传入的 IP 头。星夜随笔当前链路中，公网 Nginx 必须用 `proxy_set_header X-Real-IP $remote_addr;` 覆盖客户端提供的值。中间的四层转发器保留此头，Docker 发布端口让容器看到的 TCP 对端变成桥接网关。容器只信任配置的单个 IPv4 对端，使用 Nginx realip 模块处理 IPv4 或 IPv6 访客地址，再覆盖传给 Go 的两个 IP 头。Go 只接受回环代理设置的 X-Real-IP，操作日志和 AI 每分钟额度使用同一地址。不使用 X-Forwarded-For 左端值。
+
+部署前确认博客发布端口仍只绑定宿主机回环，Tailscale 转发仍只放行公网入口，宿主机本地进程可信。不可在任意客户端都能通过同一网关直连的场景启用。保留服务器现有 Compose 文件和覆盖参数，勿直接用示例端口映射替换线上配置。
+
+在服务器部署环境中设置以下变量，确保 Compose 将它传入 blog 容器。适用于已确认对端为该网关的环境，其他部署默认留空。
+
+```dotenv
+BLOG_TRUSTED_PROXY_IP=172.21.0.1
+```
+
+保留两分钟轮询及先迁移后替换容器的顺序。配置由容器入口脚本生成，更新环境变量需重建容器。发布后按实际 Compose 参数检查。
+
+```sh
+docker compose exec -T blog nginx -t
+docker compose exec -T blog cat /etc/nginx/conf.d/blog-realip.conf
+docker compose port blog 80
+```
+
+确认只信任 172.21.0.1，端口仍为 127.0.0.1:18893。从手机移动网络及其他网络分别打开公开文章，核对新增操作日志与公网入口同次请求的地址。若不一致，先检查入口是否覆盖 X-Real-IP、容器实际对端是否变化。不要信任整个 Docker 网段。留空并重建可关闭此功能。历史日志保持原样。
