@@ -78,6 +78,8 @@ export default function DriveHome({
 }: DriveHomeProps) {
   const climate = useIslandClimate()
   const skipFlight = useRef(landOnLoad)
+  const [skipPending, setSkipPending] = useState(false)
+  const [orbitVisible, setOrbitVisible] = useState(false)
   const canvasRef = useRef<HTMLCanvasElement>(null),
     engineRef = useRef<IslandEngine | null>(null)
   const keys = useRef(new Set<string>()),
@@ -228,7 +230,7 @@ export default function DriveHome({
       setError((event as CustomEvent<string>).detail)
     }
     canvas.addEventListener('island-error', onError)
-    void import('./engine')
+    void import('./launch')
       .then(({ createIslandEngine }) =>
         createIslandEngine(
           canvas,
@@ -250,6 +252,10 @@ export default function DriveHome({
               }
             },
             onTelemetry: setTelemetry,
+            shouldSkip: () => skipFlight.current,
+            onOrbit: () => {
+              if (!controller.signal.aborted) setOrbitVisible(true)
+            },
             onProject: (id, x, y, first) => project(id, x, y, settings.current.driving, first),
             onStation: (id) => {
               if (id !== 'guestbook' || actions.current.enableGuestbook)
@@ -534,6 +540,8 @@ export default function DriveHome({
   }
   return (
     <main
+      data-festival={climate.holiday?.decoration}
+      data-weather={climate.weather}
       data-switching={
         requestedDriving !== driving ? (requestedDriving ? 'drive' : 'home') : undefined
       }
@@ -554,7 +562,7 @@ export default function DriveHome({
         tabIndex={arriving || error ? -1 : 0}
         aria-label="可驾驶的星夜随笔 3D 场景，WASD 或方向键驾驶，E 进入站点，R 重置，C 切换镜头，P 打开取景器"
       />
-      {!ready && !error && !reading && (
+      {!ready && !orbitVisible && !error && !reading && (
         <img
           className="drift__poster"
           alt=""
@@ -568,8 +576,14 @@ export default function DriveHome({
           name={name}
           bio={profile?.bio}
           ready={ready}
+          orbitVisible={orbitVisible}
+          skipPending={skipPending}
           progress={telemetry.intro ?? 0}
-          onSkip={() => engineRef.current?.skipIntro()}
+          onSkip={() => {
+            skipFlight.current = true
+            setSkipPending(true)
+            engineRef.current?.skipIntro()
+          }}
         />
       )}
       {!error && (
@@ -702,6 +716,8 @@ export default function DriveHome({
                 setTelemetry(initialTelemetry)
                 setError('')
                 setReady(false)
+                setOrbitVisible(false)
+                setSkipPending(false)
                 setAttempt((a) => a + 1)
               }}
             >

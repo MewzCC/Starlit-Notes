@@ -1,6 +1,6 @@
-import { mediaURL, previewSources, recoverImage } from './utils/media'
+import { mediaURL, previewSources, recoverImage, startModels } from './utils/media'
 
-declare const __ISLAND_ENGINE__: string
+declare const __ISLAND_MODULES__: string[]
 
 // This inline entry runs before React. Match the persisted presentation to
 // avoid downloading a large 3D scene on a classic-only visit.
@@ -20,17 +20,11 @@ function start() {
     (state?.theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)
   const root = document.documentElement
   root.dataset.theme = dark ? 'dark' : 'light'
-  function preload(
-    href: string,
-    as: 'image' | 'fetch',
-    priority: 'high' | 'low' = 'high',
-    sources?: ReturnType<typeof previewSources>,
-  ) {
+  function preload(href: string, sources?: ReturnType<typeof previewSources>) {
     const link = document.createElement('link')
     link.rel = 'preload'
-    link.as = as
-    link.fetchPriority = priority
-    if (as === 'fetch') link.crossOrigin = 'anonymous'
+    link.as = 'image'
+    link.fetchPriority = 'high'
     if (sources?.srcSet) {
       link.imageSizes = sources.sizes
       link.imageSrcset = sources.srcSet
@@ -41,25 +35,25 @@ function start() {
   }
   if (!classic) {
     root.dataset.boot = 'island'
-    if (__ISLAND_ENGINE__) {
+    for (const href of __ISLAND_MODULES__) {
       const engine = document.createElement('link')
       engine.rel = 'modulepreload'
-      engine.href = __ISLAND_ENGINE__
+      engine.href = href
       engine.crossOrigin = 'anonymous'
-      engine.fetchPriority = 'low'
+      // Keep the physics bundle behind the modules required to draw the globe.
+      if (href.startsWith('/assets/engine-')) engine.fetchPriority = 'low'
       document.head.append(engine)
     }
     if (page === 'home') {
       const poster = mediaURL(dark ? '/notes/1.webp' : '/notes/5.webp')
-      preload(poster, 'image')
+      preload(poster)
       root.style.setProperty('--boot-poster', 'url("' + encodeURI(poster) + '")')
     }
-    preload(mediaURL('/assets/island/archipelago.glb'), 'fetch', 'low')
-    preload(mediaURL('/assets/observatory.glb'), 'fetch', 'low')
+    startModels()
     return
   }
   if (page === 'auth') {
-    preload(dark ? '/notes/coast-night.webp' : '/notes/coast-day.webp', 'image')
+    preload(dark ? '/notes/coast-night.webp' : '/notes/coast-day.webp')
     return
   }
   if (page !== 'home') return
@@ -73,7 +67,7 @@ function start() {
   for (const { cover } of articles.slice(0, count)) {
     if (!/^\/(notes|uploads)\/[\w.-]+$/.test(cover)) continue
     const sources = previewSources(cover, list)
-    preload(sources.src, 'image', 'high', sources)
+    preload(sources.src, sources)
   }
   document.addEventListener(
     'readystatechange',

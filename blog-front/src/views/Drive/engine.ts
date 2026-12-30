@@ -1,6 +1,6 @@
 import * as T from 'three'
-import { loadModel } from '../../utils/media'
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { disposeStage, type Stage } from './launch'
+import { arrivalAtmosphere } from './arrivalClouds'
 import RAPIER from '@dimforge/rapier3d-compat'
 import { buildSky } from './sky'
 import { portrait, viewpoints, podView, vehicleView } from './viewpoints'
@@ -12,8 +12,7 @@ import { buildResidents } from './residents'
 import { createSceneBody } from './scenePhysics'
 import { solarState } from './dayCycle'
 import { buildClimateScene } from './climateScene'
-import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
-import { buildPlanet, arrivalPose, createArrivalJourney } from './journey'
+import { arrivalPose, createArrivalJourney, orbitDuration } from './journey'
 import { cloudBounds } from './planetClouds'
 import {
   atmosphereAt,
@@ -37,40 +36,32 @@ import {
   type StationId,
 } from './island'
 
-type EngineOptions = {
+export type EngineOptions = {
   getSettings: () => IslandSettings
   getInput: () => DriveInput
   onTelemetry: (data: IslandTelemetry) => void
   onStation: (id: StationId) => void
   onProject: (id: StationId, x: number, y: number, first: boolean) => void
   onReady: () => void
+  onOrbit: () => void
+  shouldSkip: () => boolean
 }
-export type IslandEngine = Awaited<ReturnType<typeof createIslandEngine>>
+export type IslandEngine = ReturnType<typeof activateIsland>
 let physicsReady: Promise<void> | undefined
+export function preparePhysics() {
+  return (physicsReady ??= RAPIER.init().catch((error) => {
+    physicsReady = undefined
+    throw error
+  }))
+}
 
-export async function createIslandEngine(
+export function activateIsland(
   canvas: HTMLCanvasElement,
   options: EngineOptions,
-  signal: AbortSignal,
+  stage: Stage,
+  master: T.Group,
 ) {
-  physicsReady ??= RAPIER.init()
-  if (signal.aborted) throw new DOMException('Cancelled', 'AbortError')
-  const scene = new T.Scene()
-  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
-  const [master, probe] = await Promise.all([
-    loadModel('/assets/island/archipelago.glb', (url) => loader.loadAsync(url)),
-    loadModel('/assets/observatory.glb', (url) => loader.loadAsync(url)).catch(() => null),
-    physicsReady,
-  ])
-  if (signal.aborted) throw new DOMException('Cancelled', 'AbortError')
-  const renderer = new T.WebGLRenderer({
-    canvas,
-    antialias: true,
-    alpha: false,
-    powerPreference: 'high-performance',
-  })
-  renderer.outputColorSpace = T.SRGBColorSpace
-  renderer.toneMapping = T.ACESFilmicToneMapping
+  const { scene, renderer, camera, planet } = stage
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = T.PCFShadowMap
   const daySky = new T.Color('#ade1ef'),
@@ -81,8 +72,6 @@ export async function createIslandEngine(
     spaceSky = new T.Color('#050e21')
   scene.background = new T.Color('#102537')
   scene.fog = new T.Fog('#102537', 90, 220)
-  const camera = new T.PerspectiveCamera(40, 1, 0.1, 900)
-  scene.add(camera)
   const skyLight = new T.Color('#d5f0ff')
   const moonLight = new T.Color('#8397e3')
   const twilight = new T.Color('#ffb697')
@@ -116,12 +105,15 @@ export async function createIslandEngine(
   const islandScene = new T.Scene()
   scene.add(islandScene)
   const updateSky = buildSky(scene)
-  const models = buildIsland(islandScene, master.scene),
+  const models = buildIsland(islandScene, master),
     vehicle = buildCar(islandScene, models)
-  const climate = buildClimateScene(islandScene, models.floorHeight)
-  const planet = buildPlanet(scene, probe?.scene)
+  const coastLayer = 1
+  let snowCover = 0
+  const climate = buildClimateScene(islandScene, coastLayer)
   const journey = createArrivalJourney()
-  let orbitTime = 0
+  let orbitTime = stage.orbitTime
+  if (!planet || options.shouldSkip()) journey.skip()
+  else journey.step(Math.min(orbitTime, orbitDuration), false)
   let previousIntroPhase: 'orbit' | 'approach' | 'landed' = 'orbit'
   const world = new RAPIER.World({ x: 0, y: -18, z: 0 })
   world.timestep = 1 / 60
@@ -149,7 +141,6 @@ export async function createIslandEngine(
   islandScene.add(dust)
   // Separate geometry from lighting. Keeping the same light set avoids
   // re-linking every shader as the camera enters the local cloud bank.
-  const coastLayer = 1
   islandScene.traverse((o) => {
     if (!(o instanceof T.Light)) o.layers.set(coastLayer)
   })
@@ -459,7 +450,7 @@ export async function createIslandEngine(
     world.step(collisionQueue)
     residents.collisions(collisionQueue, velocity, time)
   }
-  let coastPrepared = false
+  let firstDraw = true
   let pausedDraw = 0
   let reading = false
   const render = (now: number) => {
@@ -500,7 +491,8 @@ export async function createIslandEngine(
       if (!reframe && now - pausedDraw < 100) return
       pausedDraw = now
     }
-    const dt = Math.min((now - last) / 1000, 0.08)
+    const elapsed = Math.max(0, (now - last) / 1000)
+    const dt = Math.min(elapsed, 0.08)
     last = now
     const input = options.getInput()
     if (settings.quality !== lastQuality) {
@@ -520,7 +512,9 @@ export async function createIslandEngine(
     }
     if (!settings.paused) {
       orbitTime += dt
-      journey.step(dt, reduced.matches)
+      // Keep the cinematic on visible wall time even when the device cannot
+      // sustain 12.5 fps. Only physics needs the capped simulation step.
+      journey.step(elapsed, reduced.matches)
       const simulationDt = journey.phase === 'orbit' ? 0 : dt
       time += simulationDt
 
@@ -780,7 +774,9 @@ export async function createIslandEngine(
     const background = scene.background as T.Color
     if (intro < 1) background.copy(spaceSky).lerp(skyTarget, air)
     const wind = reduced.matches ? 0 : breeze
-    const mist = planet.animate(intro, orbitTime, camera.aspect, solar.night, air, solar.dusk, wind)
+    const mist =
+      planet?.animate(intro, orbitTime, camera.aspect, solar.night, air, solar.dusk, wind) ??
+      arrivalAtmosphere(1)
     const curvature = intro === 1 ? 0 : T.MathUtils.smootherstep(altitude, 24, 62)
     models.setGlobe(scale * globeRadius, curvature, air)
     updateSky(solar, background, time, wind, air)
@@ -800,19 +796,42 @@ export async function createIslandEngine(
     fog.far = T.MathUtils.lerp(fog.far, distanceToFocus * 0.32, bank)
     fog.color.copy(background)
     if (intro >= 1 && settings.weather === 'fog') {
-      fog.near = Math.min(fog.near, 12)
-      fog.far = Math.min(fog.far, distanceToFocus + 65)
+      fog.near = distanceToFocus * 0.32
+      fog.far = distanceToFocus + 48
+      fog.color.set('#b7cbd4').multiplyScalar(0.25 + 0.75 * solar.daylight)
     }
     const overcast =
       settings.weather === 'rain' || settings.weather === 'cloudy' || settings.weather === 'snow'
     if (overcast) sun.intensity = Math.min(sun.intensity, solar.daylight * 1.5)
+    models.festival.value =
+      settings.decoration === 'christmas'
+        ? 1
+        : settings.decoration === 'spring'
+          ? 2
+          : settings.decoration === 'birthday'
+            ? 3
+            : 0
+    if (intro >= 1)
+      snowCover = T.MathUtils.clamp(
+        snowCover + elapsed * (settings.weather === 'snow' ? 1 / 35 : -1 / 50),
+        0,
+        1,
+      )
+    models.snow.value = settings.decoration === 'christmas' ? 1 : snowCover
+    models.rain.value = settings.weather === 'rain' ? 1 : 0
+    if (intro >= 1 && settings.weather === 'rain') {
+      fog.near = distanceToFocus * 0.58
+      fog.far = distanceToFocus + 95
+      fog.color.set('#465972').multiplyScalar(0.3 + solar.daylight * 0.7)
+      sun.intensity = Math.min(sun.intensity, 0.48)
+    }
     climate.update(
       dt,
       settings.weather,
       settings.decoration,
       !reduced.matches && !settings.paused,
       intro >= 1,
-      settings.quality === 'low',
+      settings.quality === 'low' || adaptiveLow,
     )
     if (gain && oscillator && audio) {
       gain.gain.setTargetAtTime(
@@ -825,6 +844,7 @@ export async function createIslandEngine(
     if (now - lastPublish > 100) {
       const inhabitants = residents.telemetry(time)
       options.onTelemetry({
+        snowCover: models.snow.value,
         hour: islandHour,
         daylight: solar.daylight,
         intro,
@@ -842,6 +862,7 @@ export async function createIslandEngine(
       })
       lastPublish = now
       canvas.dataset.audioState = audio?.state || 'off'
+      canvas.dataset.snow = String(models.snow.value)
       canvas.dataset.hour = String(islandHour)
       canvas.dataset.weather = settings.weather ?? 'unavailable'
       canvas.dataset.decoration = settings.decoration ?? 'none'
@@ -904,22 +925,15 @@ export async function createIslandEngine(
         })),
       )
     }
-    if (!coastPrepared && !inCoast) {
-      // Prime vertex buffers, shadow passes and materials before takeoff.
-      // An empty viewport runs setup with the real framebuffer format but
-      // cannot write a single island pixel into the orbital view.
-      const viewport = renderer.getViewport(new T.Vector4())
-      renderer.setViewport(0, 0, 0, 0)
-      camera.layers.enable(coastLayer)
-      try {
-        renderer.render(scene, camera)
-      } finally {
-        camera.layers.disable(coastLayer)
-        renderer.setViewport(viewport)
-      }
-      coastPrepared = true
-    }
+    // The orbital camera cannot see the coast. Avoid its shadow passes and
+    // the previous zero-size full island draw on the critical first frame.
+    renderer.shadowMap.enabled = inCoast
     renderer.render(scene, camera)
+    if (firstDraw) {
+      firstDraw = false
+      performance.mark('island:world')
+      options.onReady()
+    }
     // Read only the rendered frame. No DOM, remote service or permanent drawing buffer.
     if (captureRequest) {
       canvas.toBlob(captureRequest, 'image/png')
@@ -942,12 +956,9 @@ export async function createIslandEngine(
     }
     canvas.dataset.drawCalls = String(renderer.info.render.calls)
   }
-  const openingPose = arrivalPose(0, new T.Vector3(), new T.Vector3(), camera.aspect)
-  camera.position.copy(openingPose.position)
-  camera.lookAt(openingPose.focus)
-  options.onTelemetry({ ...initialTelemetry, intro: 0, introPhase: 'orbit' })
+  options.onTelemetry({ ...initialTelemetry, intro: journey.progress, introPhase: journey.phase })
+  performance.mark('island:constructed')
   frame = requestAnimationFrame(render)
-  options.onReady()
   const dispose = () => {
     if (disposed) return
     disposed = true
@@ -962,36 +973,14 @@ export async function createIslandEngine(
     canvas.removeEventListener('wheel', onWheel)
     canvas.removeEventListener('webglcontextlost', contextLost)
     document.removeEventListener('visibilitychange', onVisibility)
-    const geometries = new Set<T.BufferGeometry>(),
-      materials = new Set<T.Material>()
-    scene.traverse((o) => {
-      if (o instanceof T.Mesh || o instanceof T.Points || o instanceof T.Line) {
-        geometries.add(o.geometry)
-      }
-      if (o instanceof T.InstancedMesh) o.dispose()
-      if (o instanceof T.Mesh && o.customDepthMaterial) materials.add(o.customDepthMaterial)
-      if (
-        o instanceof T.Mesh ||
-        o instanceof T.Points ||
-        o instanceof T.Sprite ||
-        o instanceof T.Line
-      ) {
-        ;(Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => materials.add(m))
-      }
-    })
-    geometries.forEach((g) => g.dispose())
-    materials.forEach((m) => m.dispose())
+    climate.dispose()
     models.textures.forEach((t) => t.dispose())
-    planet.noise.dispose()
     residents.dispose()
     world.free()
     collisionQueue.free()
     sun.shadow.dispose()
     moon.shadow.dispose()
-    renderer.resetState()
-    renderer.dispose()
-    // Fast refresh reuses a connected canvas and its underlying WebGL context.
-    if (!canvas.isConnected) renderer.forceContextLoss()
+    disposeStage(stage)
     oscillator?.stop()
     void audio?.close()
   }

@@ -33,6 +33,9 @@ const motion = `
 `
 
 export function islandWeather(map: T.Texture) {
+  const festival = { value: 0 },
+    snow = { value: 0 },
+    rain = { value: 0 }
   const field = { value: map },
     night = { value: 0 }
   const vanPose = { value: new T.Vector4() }
@@ -133,6 +136,45 @@ export function islandWeather(map: T.Texture) {
           totalEmissiveRadiance+=vec3(.087,.213,.271)*(.21+.42*sky+.36*gleam+frost*.428);
         `,
         )
+      }
+      if (ground || ['canopy', 'herb', 'enamel', 'paint'].includes(finish)) {
+        Object.assign(shader.uniforms, { festival, snow, rain })
+        const leaves = finish === 'canopy' || finish === 'herb'
+        const streets = finish === 'street'
+        const meadow = finish === 'grass' || finish === 'sand'
+        shader.fragmentShader =
+          'uniform float festival,snow,rain;\n' +
+          shader.fragmentShader.replace(
+            '#include <normal_fragment_maps>',
+            `
+          #include <normal_fragment_maps>
+          if(festival>0.5 || snow>0. || rain>0.){
+            float up = (normal*mat3(viewMatrix)).y;
+            float cover = ${streets ? '.51' : meadow ? '.98' : leaves ? '.40+.59*smoothstep(-.2,.58,up)' : '.94*smoothstep(.28,.75,up)'};
+            vec3 basePaint=diffuseColor.rgb;
+            if(festival==2.){
+              vec3 lacquer=${streets ? 'vec3(.48,.014,.025)' : meadow ? 'vec3(.98,.51,.10)' : 'mix(vec3(.98,.021,.01),vec3(1.,.47,.008),smoothstep(.15,.59,basePaint.g))'};
+              diffuseColor.rgb=mix(basePaint,lacquer,cover*${meadow ? '.54' : '.96'});
+            } else if(festival==3.){
+              vec3 icing=${streets ? 'vec3(.47,.20,.62)' : meadow ? 'vec3(1.,.52,.70)' : 'mix(vec3(1.,.075,.38),vec3(.03,.91,.94),smoothstep(.18,.42,basePaint.g))'};
+              diffuseColor.rgb=mix(basePaint,icing,cover*.91);
+            }
+            if(rain>0.){
+              diffuseColor.rgb*=mix(vec3(1.),vec3(.31,.45,.59),rain);
+              roughnessFactor=mix(roughnessFactor,.14,rain*max(0.,up));
+            }
+            if(snow>0.){
+              vec2 p=${finish === 'herb' ? 'vec2(0.)' : 'driftPoint.xz'};
+              float patchiness=.5+.19*sin(.51*p.x+.31*p.y)+.16*sin(.73*p.y)+.09*sin(dot(p,vec2(2.1,1.3)))+.06*cos(p.x*6.);
+              float edge=patchiness*.64+${streets ? '.24' : '.04'};
+              float accumulation=smoothstep(edge-.09,edge+.11,snow);
+              float depth=accumulation*${streets ? '.67' : meadow ? '1.' : leaves ? '.56+.44*smoothstep(-.35,.55,up)' : '.99*smoothstep(.12,.72,up)'};
+              diffuseColor.rgb=mix(diffuseColor.rgb,${streets ? 'vec3(.51,.67,.82)' : 'vec3(.83,.95,1.)'},depth);
+              totalEmissiveRadiance+=vec3(.04,.065,.1)*depth;
+              roughnessFactor=mix(roughnessFactor,.94,depth);
+            }
+          }`,
+          )
       }
       if (!ground && !fade) return
       if (!ground) shader.uniforms.cutaway = cutaway
@@ -241,6 +283,9 @@ export function islandWeather(map: T.Texture) {
   }
   return {
     surface,
+    festival,
+    snow,
+    rain,
     shadows,
     update,
     clearView,

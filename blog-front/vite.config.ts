@@ -10,16 +10,25 @@ export default defineConfig({
       apply: 'build',
       transformIndexHtml(html, ctx) {
         // Run after the Go-injected public metadata but before blocking styles.
-        const engine = Object.values(ctx.bundle ?? {}).find(
-          (item) => item.type === 'chunk' && item.facadeModuleId?.endsWith('/Drive/engine.ts'),
-        )
+        const modules = new Set<string>()
+        for (const item of Object.values(ctx.bundle ?? {})) {
+          if (
+            item.type !== 'chunk' ||
+            !/\/(Drive\/(launch|engine)\.ts|Home\/HomePage\.tsx)$/.test(item.facadeModuleId ?? '')
+          )
+            continue
+          modules.add('/' + item.fileName)
+          for (const name of item.imports) {
+            if (name.endsWith('.js') && !html.includes('/' + name)) modules.add('/' + name)
+          }
+        }
         const { outputFiles } = buildSync({
           entryPoints: ['src/firstPaint.ts'],
           bundle: true,
           write: false,
           minify: true,
           format: 'iife',
-          define: { __ISLAND_ENGINE__: JSON.stringify(engine ? '/' + engine.fileName : '') },
+          define: { __ISLAND_MODULES__: JSON.stringify([...modules]) },
         })
         return html.replace(
           '</title>',

@@ -26,7 +26,19 @@ function noise(x: number, y: number, z: number) {
   return T.MathUtils.lerp(layer(0), layer(1), w)
 }
 
-export function planetTerrain(normal: T.Vector3) {
+// Convert the palette to linear RGB once, rather than parsing CSS colors at
+// every vertex of the 55k-point globe.
+const deep = new T.Color('#103b67'),
+  shallow = new T.Color('#269bb0')
+const sand = new T.Color('#c2c49a'),
+  coast = new T.Color('#3c805c'),
+  forest = new T.Color('#205442')
+const rock = new T.Color('#8e8972'),
+  snow = new T.Color('#edf2e3')
+const dune = new T.Color('#c4ad7d'),
+  polar = new T.Color('#e3eee9')
+
+export function planetTerrain(normal: T.Vector3, color = new T.Color()) {
   const { x, y, z } = normal
   const naturalContinental =
     noise(x * 3 + 8, y * 3 - 2, z * 3 + 4) * 0.65 +
@@ -43,28 +55,23 @@ export function planetTerrain(normal: T.Vector3) {
   const land = T.MathUtils.smoothstep(continental, 0.48, 0.59)
   const ridge = 1 - Math.abs(noise(x * 14, y * 14, z * 14) * 2 - 1)
   const elevation = land * (0.5 + Math.pow(ridge, 5) * 5 + Math.max(0, continental - 0.6) * 14)
-  const color = new T.Color('#103b67').lerp(
-    new T.Color('#269bb0'),
-    T.MathUtils.smoothstep(continental, 0.35, 0.49),
-  )
+  color.copy(deep).lerp(shallow, T.MathUtils.smoothstep(continental, 0.35, 0.49))
   if (continental > 0.48) {
-    color
-      .set('#c2c49a')
-      .lerp(new T.Color('#3c805c'), T.MathUtils.smoothstep(continental, 0.48, 0.54))
-    color.lerp(new T.Color('#205442'), T.MathUtils.smoothstep(continental, 0.55, 0.72))
-    color.lerp(new T.Color('#8e8972'), T.MathUtils.smoothstep(elevation, 2.8, 5.2))
-    color.lerp(new T.Color('#edf2e3'), T.MathUtils.smoothstep(elevation, 5.3, 7))
+    color.copy(sand).lerp(coast, T.MathUtils.smoothstep(continental, 0.48, 0.54))
+    color.lerp(forest, T.MathUtils.smoothstep(continental, 0.55, 0.72))
+    color.lerp(rock, T.MathUtils.smoothstep(elevation, 2.8, 5.2))
+    color.lerp(snow, T.MathUtils.smoothstep(elevation, 5.3, 7))
     const desert =
       T.MathUtils.smoothstep(noise(x * 5 + 40, y * 5, z * 5), 0.58, 0.8) *
       (1 - T.MathUtils.smoothstep(elevation, 1, 3))
-    color.lerp(new T.Color('#c4ad7d'), desert)
+    color.lerp(dune, desert)
   }
   const ice = T.MathUtils.smoothstep(
     Math.abs(x * 0.58 - z * 0.81) + (continental - 0.5) * 0.12,
     0.87,
     0.99,
   )
-  color.lerp(new T.Color('#e3eee9'), ice)
+  color.lerp(polar, ice)
   return { elevation, color, continental }
 }
 
@@ -94,19 +101,20 @@ export function buildPlanet(scene: T.Scene, probe?: T.Group) {
   // stays seamless at both orbital and cloud altitude, even on mobile GPUs.
   const geometry = new T.SphereGeometry(globeRadius, 288, 192)
   const positions = geometry.attributes.position
-  const colors: number[] = []
-  const contours: number[] = []
+  const colors = new Float32Array(positions.count * 3)
+  const contours = new Float32Array(positions.count)
+  const tint = new T.Color()
   const normal = new T.Vector3()
   for (let i = 0; i < positions.count; i++) {
     normal.fromBufferAttribute(positions, i).normalize()
-    const { elevation, color, continental } = planetTerrain(normal)
-    colors.push(color.r, color.g, color.b)
-    contours.push(continental)
+    const { elevation, color, continental } = planetTerrain(normal, tint)
+    color.toArray(colors, i * 3)
+    contours[i] = continental
     normal.multiplyScalar(globeRadius + elevation * 0.38)
     positions.setXYZ(i, normal.x, normal.y, normal.z)
   }
-  geometry.setAttribute('terrainColor', new T.Float32BufferAttribute(colors, 3))
-  geometry.setAttribute('contour', new T.Float32BufferAttribute(contours, 1))
+  geometry.setAttribute('terrainColor', new T.BufferAttribute(colors, 3))
+  geometry.setAttribute('contour', new T.BufferAttribute(contours, 1))
   geometry.computeVertexNormals()
   const oceanMaterial = new T.ShaderMaterial({
     fog: true,
@@ -262,6 +270,7 @@ export function buildPlanet(scene: T.Scene, probe?: T.Group) {
   )
   group.add(stars)
   return {
+    attachProbe: orbit.attach,
     noise: clouds.noise,
     animate(progress: number, time = 0, aspect = 1, night = 0, air = 0, dusk = 0, wind = 1) {
       const scale = planetScale(aspect)

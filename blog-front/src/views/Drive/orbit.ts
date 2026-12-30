@@ -50,7 +50,7 @@ export function buildOrbit(earth: T.Group, probe?: T.Group) {
     fog: false,
     transparent: true,
   })
-  if (probe) {
+  const attach = (probe: T.Group) => {
     probe.scale.setScalar(5.8)
     probe.rotation.set(0.28, -0.36, -0.23)
     probe.traverse((obj) => {
@@ -61,6 +61,7 @@ export function buildOrbit(earth: T.Group, probe?: T.Group) {
     })
     craft.add(probe)
   }
+  if (probe) attach(probe)
   const dot = new T.Mesh(
     new T.SphereGeometry(2, 12, 8),
     new T.MeshBasicMaterial({ color: '#acfff7', fog: false }),
@@ -70,7 +71,7 @@ export function buildOrbit(earth: T.Group, probe?: T.Group) {
   const direction = new T.Vector3()
   const origin = new T.Vector3()
   const orientation = new T.Matrix4()
-  return (progress: number, time: number, aspect: number) => {
+  const animate = (progress: number, time: number, aspect: number) => {
     orbit.visible = progress < orbitEnd
     if (!orbit.visible) return
     direction.set(560, 660 * Math.min(1, aspect), 645)
@@ -83,4 +84,5 @@ export function buildOrbit(earth: T.Group, probe?: T.Group) {
     positionAt(craft.position, phase).applyQuaternion(track.quaternion)
     craft.rotation.z = Math.sin(time * 0.68) * 0.24
   }
+  return Object.assign(animate, { attach })
 }

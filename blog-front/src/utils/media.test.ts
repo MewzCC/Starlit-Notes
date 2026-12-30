@@ -8,6 +8,8 @@ function setBase(name: string, content: string) {
 }
 
 afterEach(() => {
+  delete window.islandDownloads
+  vi.unstubAllGlobals()
   document
     .querySelectorAll('meta[name="media-cdn"],meta[name="public-bucket"]')
     .forEach((m) => m.remove())
@@ -15,6 +17,31 @@ afterEach(() => {
 })
 
 const original = '/uploads/image_abc-123.jpg'
+
+it('starts each GLB once and transfers the requests to the lazy loader', async () => {
+  const { islandModel, stationModel, startModels, takeModel, parseModel } = await import('./media')
+  const fetch = vi.fn(async () => new Response(new Uint8Array([1, 2, 3])))
+  vi.stubGlobal('fetch', fetch)
+  startModels()
+  startModels()
+  const parse = async (bytes: ArrayBuffer) => bytes.byteLength
+  expect((await takeModel(stationModel)).byteLength).toBe(3)
+  expect(await parseModel(islandModel, parse)).toBe(3)
+  expect(fetch).toHaveBeenCalledTimes(2)
+  expect(window.islandDownloads?.size).toBe(0)
+})
+
+it('falls back once to the origin when the early CDN response cannot be parsed', async () => {
+  setBase('media-cdn', 'https://edge.example.test')
+  const { islandModel, startModels, parseModel } = await import('./media')
+  const fetch = vi.fn(async (url: string) => new Response(url.startsWith('/') ? 'GLB' : 'HTML'))
+  vi.stubGlobal('fetch', fetch)
+  startModels()
+  const parse = vi.fn().mockRejectedValueOnce(new Error('invalid GLB')).mockResolvedValueOnce('ok')
+  await expect(parseModel(islandModel, parse)).resolves.toBe('ok')
+  expect(fetch).toHaveBeenCalledTimes(3)
+  expect(fetch.mock.calls.at(-1)?.[0]).toBe(islandModel)
+})
 
 it('uses the same origin by default and leaves external and signed URLs intact', async () => {
   const { previewSources } = await import('./media')

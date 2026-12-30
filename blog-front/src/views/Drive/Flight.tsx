@@ -11,10 +11,20 @@ type Props = {
   bio?: string
   progress: number
   ready: boolean
+  orbitVisible: boolean
+  skipPending: boolean
   onSkip: () => void
 }
 
-export default function Flight({ name, bio, progress, ready, onSkip }: Props) {
+export default function Flight({
+  name,
+  bio,
+  progress,
+  ready,
+  orbitVisible,
+  skipPending,
+  onSkip,
+}: Props) {
   const hero = progress < 0.24
   const phase =
     progress < 0.43
@@ -56,15 +66,15 @@ export default function Flight({ name, bio, progress, ready, onSkip }: Props) {
           style={{ opacity: Math.max(0, Math.min(1, (0.82 - progress) * 10)) }}
         >
           <Icon />
-          <span>{phase.label}</span>
+          <span>{ready ? phase.label : orbitVisible ? '正在准备岛屿' : '正在加载场景'}</span>
         </div>
         <button
           className="flight__skip"
-          aria-label="跳过开场，直接登岛"
+          aria-label={skipPending ? '正在登岛' : '跳过开场，直接登岛'}
           onClick={onSkip}
-          disabled={!ready}
+          disabled={skipPending}
         >
-          直接登岛 <ArrowRightOutlined />
+          {skipPending ? '正在登岛' : '直接登岛'} <ArrowRightOutlined />
         </button>
       </div>
     </section>

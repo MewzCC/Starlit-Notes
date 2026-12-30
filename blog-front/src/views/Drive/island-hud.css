@@ -1983,3 +1983,27 @@
   translate: -50% -50%;
   pointer-events: none;
 }
+
+.drift[data-festival='spring'] .drift__map-island {
+  fill: #ffc36b;
+  stroke: #d63628;
+}
+.drift[data-festival='spring'] .drift__map-road {
+  stroke: #913123;
+}
+.drift[data-festival='christmas'] .drift__map-island {
+  stroke: #279275;
+}
+.drift[data-festival='birthday'] .drift__map-island {
+  fill: #f9afda;
+  stroke: #62e2dc;
+}
+.drift[data-festival='birthday'] .drift__map-road {
+  stroke: #854b91;
+}
+.drift[data-weather='rain'] .drift__map-island {
+  fill: #55899b;
+}
+.drift[data-weather='fog'] .drift__map-island {
+  fill: #aac2c5;
+}

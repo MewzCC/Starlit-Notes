@@ -42,6 +42,13 @@ export default function IslandMap({
           d="M1 17Q2 5 14 4L34 6Q44 2 59 5L80 4Q96 4 98 18L96 42L99 67Q97 87 90 93L67 95L43 94Q15 100 6 91L3 73Q0 59 4 36Z"
           className="drift__map-island"
         />
+        {!!telemetry.snowCover && (
+          <path
+            d="M1 17Q2 5 14 4L34 6Q44 2 59 5L80 4Q96 4 98 18L96 42L99 67Q97 87 90 93L67 95L43 94Q15 100 6 91L3 73Q0 59 4 36Z"
+            fill="var(--drift-paper)"
+            opacity={telemetry.snowCover}
+          />
+        )}
         <path
           d="M16 17H84V83H16Z M35 34H65V66H35Z M50 17V83 M16 50H84"
           className="drift__map-road"

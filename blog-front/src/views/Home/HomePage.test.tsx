@@ -6,6 +6,7 @@ import { getArticles } from '../../api/article'
 import { initialTelemetry } from '../Drive/island'
 
 const engine = vi.hoisted(() => ({
+  skipIntro: vi.fn(),
   dispose: vi.fn(),
   reset: vi.fn(),
   interact: vi.fn(),
@@ -14,7 +15,7 @@ const engine = vi.hoisted(() => ({
   visitResident: vi.fn(),
 }))
 const createEngine = vi.hoisted(() => vi.fn())
-vi.mock('../Drive/engine', () => ({ createIslandEngine: createEngine }))
+vi.mock('../Drive/launch', () => ({ createIslandEngine: createEngine }))
 vi.mock('../../api/user', () => ({
   getBloggerProfile: vi
     .fn()
@@ -49,6 +50,26 @@ beforeEach(() => {
 })
 
 describe('3D island homepage', () => {
+  it('accepts a skip while the world is still loading and applies it at handoff', async () => {
+    let finish!: () => void
+    createEngine.mockImplementationOnce(
+      (_canvas, options) =>
+        new Promise((resolve) => {
+          options.onOrbit()
+          finish = () => {
+            options.onReady()
+            resolve(engine)
+          }
+        }),
+    )
+    render(<HomePage onNavigate={vi.fn()} onOpenAuth={vi.fn()} />)
+    await screen.findByText('正在准备岛屿')
+    fireEvent.click(screen.getByRole('button', { name: /直接登岛/ }))
+    expect(screen.getByRole('button', { name: '正在登岛' }).hasAttribute('disabled')).toBe(true)
+    expect(createEngine.mock.calls.at(-1)![1].shouldSkip()).toBe(true)
+    await act(async () => finish())
+    expect(engine.skipIntro).toHaveBeenCalledOnce()
+  })
   it('shows live resident health and navigates to a resident through the field guide', async () => {
     render(<HomePage onNavigate={vi.fn()} onOpenAuth={vi.fn()} />)
     const start = await screen.findByRole('button', { name: /出发，环岛兜风/ })

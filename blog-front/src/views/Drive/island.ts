@@ -135,6 +135,7 @@ export const tokens = [
 ] as const
 export type DriveInput = { throttle: number; steer: number; brake: boolean; boost: boolean }
 export type IslandTelemetry = {
+  snowCover?: number
   intro?: number
   introPhase?: 'orbit' | 'approach' | 'landed'
   hour?: number

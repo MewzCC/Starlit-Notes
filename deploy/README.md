@@ -44,6 +44,19 @@ curl -sS -o /dev/null -w '%{http_code} %{content_type}\n' https://blog.example.c
 - 容器内返回 403 时，查看 `docker compose logs --tail=100 blog` 是否有对应路径的 `Permission denied`。镜像构建时将前端发布目录设为 755、普通文件设为 644。按原流程重建并更新容器后复测。不要递归更改项目、密钥或上传目录的权限。
 - 容器内返回 200 而公网返回 403 时，检查外层反向代理的静态文件匹配、访问规则和防盗链配置。两处都应返回 200 和图片对应的媒体类型。返回 HTML 通常表示请求落到了页面回退规则。
 
+### HTTP/3 首页或接口返回 400
+
+对同一地址分别执行 `curl --http2` 和 `curl --http3-only`。若 HTTP/2 为 200、HTTP/3 为 400，检查公网代理的回源 Host。部分 Nginx HTTP/3 实现只解析 `:authority`，`$http_host` 可能为空；直接 `proxy_set_header Host $http_host;` 会省略回源 Host，让 HTTP/1.1 源站拒绝请求。当前公网博客配置在 http 作用域声明以下映射，并在 `/etc/nginx/snippets/starlit-proxy-common.conf` 中使用 `proxy_set_header Host $starlit_proxy_host;`。这样显式 Host（含端口）保持原值，缺失时由 `$host` 兜底。
+
+```nginx
+map $http_host $starlit_proxy_host {
+    default $http_host;
+    ""      $host;
+}
+```
+
+备份站点及公共代理片段，`nginx -t` 通过后平滑 reload。复查 HTTP/1.1、HTTP/2、HTTP/3 首页和动态 API，以及未登录管理接口 403。无需清理浏览器账号、修改数据库、关闭 HTTPS 校验或禁用 HTTP/3；保留原有静态缓存和动态请求不缓存的规则。
+
 ### 数据库迁移
 
 - `status` 只读版本，未登记时显示 `tracked=false`，不能替代结构检查。对照迁移输出和 `docker compose logs --tail=100 blog` 排查。迁移失败时保留旧容器，暂停该 SHA 自动重试并告警，不更新部署记录。
