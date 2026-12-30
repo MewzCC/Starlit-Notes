@@ -11,6 +11,7 @@ import {
   RobotOutlined,
   HistoryOutlined,
   SearchOutlined,
+  TeamOutlined,
 } from '@ant-design/icons'
 import NoteTheme from '../../components/Layout/NoteTheme'
 import AISettings from './components/AISettings'
@@ -26,6 +27,7 @@ import PostManager from './components/PostManager'
 import ImageManager from './components/ImageManager'
 import './workspace.css'
 import SeoCenter from './components/SeoCenter'
+import UserManager from './components/UserManager'
 
 const { Sider, Content } = Layout
 export default function AdminPage({
@@ -71,6 +73,7 @@ export default function AdminPage({
               { key: 'articles', icon: <FileTextOutlined />, label: '文章管理' },
               { key: 'images', icon: <PictureOutlined />, label: '图片管理' },
               { key: 'review', icon: <AuditOutlined />, label: '文章审核' },
+              { key: 'users', icon: <TeamOutlined />, label: '用户管理' },
               { key: 'categories', icon: <FolderOpenOutlined />, label: '分类管理' },
               { key: 'tags', icon: <TagsOutlined />, label: '标签管理' },
               { key: 'ai', icon: <RobotOutlined />, label: 'AI 配置' },
@@ -88,6 +91,8 @@ export default function AdminPage({
             <PostManager onWrite={onWrite} onRead={onRead} />
           ) : tab === 'images' ? (
             <ImageManager />
+          ) : tab === 'users' ? (
+            <UserManager />
           ) : tab === 'logs' ? (
             <OperationLogs />
           ) : tab === 'ai' ? (

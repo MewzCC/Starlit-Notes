@@ -18,6 +18,7 @@ import (
 type account struct {
 	ID, Email, Name, PasswordHash, Avatar, SocialsJSON, Roles string
 	Bio                                                       *string
+	Status                                                    string
 }
 
 func (u *account) roles() []string {

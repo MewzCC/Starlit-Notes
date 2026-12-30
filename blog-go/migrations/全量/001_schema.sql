@@ -12,6 +12,7 @@ CREATE TABLE IF NOT EXISTS users (
   bio LONGTEXT NULL,
   socials_json LONGTEXT NULL,
   roles VARCHAR(255) NOT NULL,
+  status VARCHAR(16) NOT NULL DEFAULT 'active',
   UNIQUE KEY uk_users_email (email),
   UNIQUE KEY uk_users_name (name)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -257,5 +258,5 @@ CREATE TABLE IF NOT EXISTS goose_db_version (
 );
 
 INSERT INTO goose_db_version (version_id, is_applied)
-SELECT version_id, TRUE FROM (SELECT 0 AS version_id UNION ALL SELECT 9 UNION ALL SELECT 10) AS versions
+SELECT version_id, TRUE FROM (SELECT 0 AS version_id UNION ALL SELECT 9 UNION ALL SELECT 10 UNION ALL SELECT 11) AS versions
 WHERE NOT EXISTS (SELECT 1 FROM goose_db_version);

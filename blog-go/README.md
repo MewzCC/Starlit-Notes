@@ -62,6 +62,12 @@ IP 归属地由 [ip2region](https://github.com/lionsoul2014/ip2region) 离线估
 
 标签管理使用相同的请求格式和权限，路径为 `/api/admin/tags` 和 `/api/admin/tags/:id`。使用 `moveTo` 合并时，已含目标标签的文章只保留一份关联，其他标签不变。管理员在编辑器按 Enter 或点添加会立即登记新标签，发布时会补录未登记的标签。`/api/meta/tags` 仅返回有已审核通过文章的标签，按文章去重计数。
 
+## 用户管理
+
+管理员在后台「用户管理」管理全平台账号。`GET /api/admin/users` 支持 `keyword`（昵称、邮箱或 ID）、`role`（user/admin）、`status`（active/disabled）、`page` 和 `pageSize`（最多 100），返回 `{list,total}`。`POST /api/admin/users` 创建账号，`PUT /api/admin/users/:id` 更新昵称、登录邮箱、简介、角色和状态。创建时需提供至少 8 个字符且最多 72 字节的初始密码，更新密码沿用登录页邮箱验证码流程。
+
+禁用账号后，登录和已有登录态的受限请求均被拦截；恢复后可继续使用，发布内容保留。当前管理员与配置的站长账号不能变更邮箱、角色或状态。管理接口均由后端校验管理员权限，新增和修改记录写入操作日志，响应与日志不包含密码。上线前通过 `cmd/migrate up` 应用 `011_user_management.sql`；已有用户默认正常，全量建库脚本已包含版本 011。
+
 ## 兼容性说明
 
 - `MYSQL_URL` 使用 `mysql://host:port/database` 格式，可加 `?tls=true` 启用 TLS，使用 utf8mb4，按 UTC 读写日期时间列。后台日期显示采用服务进程的本地时区。

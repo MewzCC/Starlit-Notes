@@ -1,4 +1,5 @@
 export type AdminTab =
+  | 'users'
   | 'dashboard'
   | 'seo'
   | 'articles'

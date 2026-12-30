@@ -58,7 +58,7 @@ func (r *request) authenticate(token string) error {
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil
 	}
-	if err == nil {
+	if err == nil && u.Status != "disabled" {
 		r.user = &u
 		r.token = token
 	}
@@ -98,6 +98,9 @@ func login(r *request) (any, error) {
 	}
 	if err != nil || bcrypt.CompareHashAndPassword([]byte(u.PasswordHash), []byte(in.Password)) != nil {
 		return nil, fail(401, "账号或密码错误")
+	}
+	if u.Status == "disabled" {
+		return nil, fail(403, "账号已被禁用，请联系管理员")
 	}
 	return r.authResponse(&u)
 }

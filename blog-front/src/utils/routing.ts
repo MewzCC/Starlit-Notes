@@ -53,6 +53,7 @@ export const urlToRoute = (query = window.location.search): Route => {
     case 'admin': {
       const tab = params.get('tab')
       return tab === 'dashboard' ||
+        tab === 'users' ||
         tab === 'seo' ||
         tab === 'articles' ||
         tab === 'images' ||

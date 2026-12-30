@@ -50,6 +50,12 @@ curl -sS -o /dev/null -w '%{http_code} %{content_type}\n' https://blog.example.c
 - 遇到表结构差异，核对目标库、`SHOW CREATE TABLE` 和 [008 快照](../blog-go/migrations/baseline_008.sql)。确认原因并修复后再运行。禁止删表重建、手改版本或强制跳过。
 - MySQL DDL 可能已部分生效。检查实际结构和数据，优先前向修复。若健康检查在容器替换后失败，旧容器可能已经停止。仅在数据库兼容时恢复旧镜像，数据库恢复须另行确认，不自动执行 Down。
 
+## AI 接口的 HTTPS 网络路径
+
+如果私域宿主机与博客容器请求 `https://kleeapi.duckdns.org/v1/models` 都在 TLS 握手时被公网链路重置，先用不带密钥的请求复现，再用 `curl --resolve kleeapi.duckdns.org:443:100.92.249.10 https://kleeapi.duckdns.org/v1/models` 验证 Tailscale 路径。返回 401 且证书校验通过，表示网络和 HTTPS 正常，不代表 API Key 已配置。
+
+本服务器的 Compose 主配置为 `/opt/services/starlit-notes/compose.yaml`。在 `services.blog.extra_hosts` 中持久配置 `kleeapi.duckdns.org:100.92.249.10`，让博客容器经公网 Nginx 的 Tailscale 地址连接；请求 URL、Host、TLS SNI 和证书校验仍使用原域名。不修改宿主机 DNS、公网解析、其他服务网络或 `dialAI` 的 SSRF 检查，不使用 `-k` 或 `InsecureSkipVerify`。公网服务器的 Tailscale 地址变更时需更新映射并重建博客容器。先备份并执行 `docker compose config --quiet`，沿用同一镜像先迁移再 `up --no-build --wait` 的流程。主 Compose 文件不由现有轮询器覆盖，重建后核对 `ExtraHosts`、容器内无密钥请求 401 和后台模型/连接/流式聊天。带认证的功能验证需要管理员先保存 AI 配置，不在诊断输出中打印密钥。
+
 ## 上传文件与共用 MinIO
 
 默认上传至 `UPLOAD_DIR`，Compose 将宿主机 `./uploads` 挂载到 `/data/uploads`。前端自带图片在镜像的 `/usr/share/nginx/html`，不属于上传文件。启用 MinIO 后，新增图片和视频写入 `MINIO_BUCKET`，数据库和公开链接仍使用 `/uploads/文件名`，由博客服务读取私有对象并提供 GET、HEAD 与 Range 响应，无需公开桶或开放 MinIO 入站端口。对象不存在时仍可读取旧的本地上传文件；MinIO 故障时返回错误，不静默改写本地存储。

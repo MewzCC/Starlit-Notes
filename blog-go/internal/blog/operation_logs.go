@@ -93,6 +93,7 @@ type operationLog struct {
 }
 
 var operationNames = map[string]string{
+	"POST /admin/users": "新增用户", "PUT /admin/users/:id": "管理用户",
 	"POST /auth/login": "登录", "POST /auth/logout": "退出登录", "PUT /auth/me": "修改资料",
 	"POST /auth/register/code": "获取注册验证码", "POST /auth/password/code": "获取重置验证码",
 	"POST /auth/register": "注册", "POST /auth/password/reset": "重置密码",

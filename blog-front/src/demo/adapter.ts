@@ -3,6 +3,18 @@ import type { ArticleDetail, Comment, CreateArticleRequest } from '../types/api'
 import { articles, categories, comments, host, letters, tags, visitor } from './fixtures'
 
 import type { Asset } from '../api/workspace'
+import type { ManagedUser } from '../api/adminUsers'
+const demoUsers: ManagedUser[] = [host, visitor].map((u, i) => ({
+  id: u.id,
+  name: u.name,
+  email: i ? 'visitor@example.test' : 'admin@example.test',
+  bio: u.bio ?? '',
+  role: i ? 'user' : 'admin',
+  status: 'active',
+  protected: !i,
+  createdAt: '2026-12-01T08:00:00Z',
+  updatedAt: '2026-12-01T08:00:00Z',
+}))
 const assets: Asset[] = []
 const imageUses = (url: string) =>
   articles.filter((a) => a.cover?.includes(url) || a.content.includes(url)).length
@@ -84,6 +96,71 @@ export const demoAdapter: AxiosAdapter = async (config) => {
     user: visitor,
   })
   const submit = () => JSON.parse(config.data)
+  if (url === '/admin/users' && method === 'get') {
+    const keyword = String(params.keyword ?? '').toLowerCase()
+    const rows = demoUsers.filter(
+      (u) =>
+        (!params.role || u.role === params.role) &&
+        (!params.status || u.status === params.status) &&
+        [u.name, u.email, u.id].some((s) => s.toLowerCase().includes(keyword)),
+    )
+    const start = (Number(params.page || 1) - 1) * Number(params.pageSize || 20)
+    return respond({
+      list: rows.slice(start, start + Number(params.pageSize || 20)),
+      total: rows.length,
+    })
+  }
+  if (
+    (url === '/admin/users' && method === 'post') ||
+    (url.startsWith('/admin/users/') && method === 'put')
+  ) {
+    const { name, email, bio, role, status, password } = submit()
+    const current = demoUsers.find((u) => u.id === decodeURIComponent(url.split('/').pop()!))
+    if (method === 'put' && !current) return respond(null, 404, '用户不存在')
+    if (
+      !name?.trim() ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
+      !['user', 'admin'].includes(role) ||
+      !['active', 'disabled'].includes(status)
+    )
+      return respond(null, 400, '请检查用户资料')
+    if (
+      method === 'post' &&
+      (Array.from(password ?? '').length < 8 || new TextEncoder().encode(password).length > 72)
+    )
+      return respond(null, 400, '请检查密码长度')
+    if (
+      demoUsers.some(
+        (u) =>
+          u.id !== current?.id &&
+          (u.email.toLowerCase() === email.trim().toLowerCase() ||
+            u.name.toLowerCase() === name.trim().toLowerCase()),
+      )
+    )
+      return respond(null, 409, '该邮箱或昵称已被使用')
+    if (
+      current?.protected &&
+      (role !== current.role || status !== current.status || email !== current.email)
+    )
+      return respond(null, 400, '受保护账号不能修改邮箱、角色或状态')
+    const fields = {
+      name: name.trim(),
+      email: email.trim().toLowerCase(),
+      bio,
+      role,
+      status,
+      updatedAt: new Date().toISOString(),
+    }
+    if (current) return respond(Object.assign(current, fields))
+    const user = {
+      ...fields,
+      id: crypto.randomUUID(),
+      protected: false,
+      createdAt: new Date().toISOString(),
+    }
+    demoUsers.unshift(user)
+    return respond(user)
+  }
   if (url === '/admin/ai' && method === 'get') return respond(ai)
   if (url === '/admin/ai/personas' && method === 'get')
     return respond({ personas, defaults: defaultPersonas })
