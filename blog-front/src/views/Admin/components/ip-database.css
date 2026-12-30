@@ -1,0 +1,115 @@
+.ipDatabase {
+  container-type: inline-size;
+  max-width: 1400px;
+  margin: 24px 0 32px;
+  padding: clamp(16px, 2.2vw, 26px);
+  border: var(--glass-border);
+  border-radius: 16px;
+  background: var(--admin-card-bg);
+  color: var(--text-primary);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.ipDatabase header,
+.ipTimes,
+.ipSchedule,
+.ipSchedule label,
+.ipDatabase h3 {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.ipDatabase header {
+  justify-content: space-between;
+}
+.ipDatabase h3 {
+  margin: 0;
+  font-size: 18px;
+}
+.ipDatabase h3 .anticon,
+.ipDatabase [data-error='true'] {
+  color: var(--accent-strong);
+}
+.ipDatabase p,
+.ipDatabase small,
+.ipTimes {
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.6;
+}
+.ipDatabase p {
+  margin: 6px 0 0;
+}
+.ipVersions {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 20px 0;
+}
+.ipVersions > div {
+  display: grid;
+  gap: 5px;
+  border-radius: 12px;
+  padding: 14px;
+  background: var(--input-bg);
+  border: 1px solid var(--line);
+}
+.ipVersions span {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.ipVersions code {
+  display: inline-block;
+  color: var(--text-secondary);
+}
+.ipTimes {
+  gap: 6px 24px;
+}
+.ipTimes b {
+  color: var(--text-primary);
+  font-weight: 500;
+}
+.ipSchedule {
+  border-top: 1px solid var(--line);
+  margin-top: 18px;
+  padding-top: 18px;
+}
+.ipSchedule label {
+  margin-right: auto;
+}
+.ipSchedule .ant-select {
+  min-width: 100px;
+}
+@container (max-width:960px) {
+  .ipVersions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container (max-width:560px) {
+  .ipSchedule label {
+    width: 100%;
+  }
+  .ipSchedule .ant-select {
+    flex: 1;
+  }
+  .ipSchedule .ant-btn {
+    flex: 1;
+  }
+}
+@container (max-width:390px) {
+  .ipVersions {
+    grid-template-columns: 1fr;
+  }
+  .ipVersions > div {
+    grid-template-columns: auto 1fr;
+    align-items: center;
+  }
+  .ipVersions small {
+    text-align: right;
+    font-size: 12px;
+  }
+  .ipVersions span {
+    grid-column: 1/-1;
+  }
+}

@@ -8,6 +8,7 @@ import (
 	"html/template"
 	"net/url"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 
@@ -105,13 +106,11 @@ func (a *App) discovery(c *gin.Context) {
 		return
 	}
 	var rows []article
-	if c.Request.URL.Path == "/rss.xml" || page == "" || page == "home" {
+	if c.Request.URL.Path == "/rss.xml" {
 		if err := published.Select("id,title,summary,category,publish_date").Limit(20).Find(&rows).Error; err != nil {
 			c.Status(503)
 			return
 		}
-	}
-	if c.Request.URL.Path == "/rss.xml" {
 		feed := rssFeed{Version: "2.0", Title: settings.Title, Link: base + "/", Description: settings.Description, Language: "zh-CN"}
 		for _, row := range rows {
 			feed.Items = append(feed.Items, rssItem{row.Title, articleURL(base, row.ID), rssID{false, row.ID}, row.PublishDate.UTC().Format(time.RFC1123Z), row.Category, html.EscapeString(row.Summary)})
@@ -121,12 +120,26 @@ func (a *App) discovery(c *gin.Context) {
 	}
 
 	data := publicPage{Settings: settings, Title: settings.Title, Description: settings.Description, Image: base + "/starlit-512.png", Kind: "website"}
+	data.MediaCDN, data.PublicBucketURL = a.cfg.MediaCDN, a.cfg.PublicBucketURL
 	status := 200
 	switch page {
 	case "", "home":
 		data.URL = base + "/"
-		for _, row := range rows {
-			data.Links = append(data.Links, pageLink{articleURL(base, row.ID), row.Title})
+		// Match the public feed's sort and page size. No session data in the HTML.
+		err := a.db.WithContext(c.Request.Context()).Table("articles a").
+			Select("a.id,a.title,a.summary,a.category,a.cover,a.publish_date,a.likes,u.name AS author_name").
+			Joins("LEFT JOIN users u ON u.id=a.author_id").Where("a.status='APPROVED'").
+			Order("a.publish_date DESC,a.id ASC").Limit(20).Scan(&data.Home).Error
+		if err != nil {
+			c.Status(503)
+			return
+		}
+		for i := range data.Home {
+			row := &data.Home[i]
+			row.URL = articleURL(base, row.ID)
+			if row.Cover == "" {
+				row.Cover = defaultCover(row.ID)
+			}
 		}
 	case "article":
 		var row article
@@ -167,15 +180,44 @@ func (a *App) discovery(c *gin.Context) {
 	c.Data(status, "text/html; charset=utf-8", []byte(out))
 }
 
-type pageLink struct{ URL, Title string }
+type homeCard struct {
+	ID          string    `json:"id"`
+	Title       string    `json:"title"`
+	Cover       string    `json:"cover"`
+	Summary     string    `json:"summary"`
+	Category    string    `json:"category"`
+	AuthorName  string    `json:"authorName"`
+	PublishDate time.Time `json:"publishDate"`
+	Likes       int64     `json:"likes"`
+	URL         string    `json:"-" gorm:"-"`
+}
+
+// Keep the same stable fallback as blog-front/src/utils/noteCover.ts.
+func defaultCover(id string) string {
+	for i, known := range []string{"crossing-clouds", "make-an-island", "drive-by-touch", "night-sea", "responsive-camera", "letters"} {
+		if known == id {
+			return "/notes/" + strconv.Itoa(i) + ".webp"
+		}
+	}
+	index := 0
+	for _, r := range id {
+		index = (index*31 + int(r)) % 6
+	}
+	return "/notes/" + strconv.Itoa(index) + ".webp"
+}
+
 type publicPage struct {
 	Settings                             seoSettings
 	Title, Description, Image, Kind, URL string
 	Article                              *article
-	Links                                []pageLink
+	MediaCDN, PublicBucketURL            string
+	Home                                 []homeCard
 }
 
 var pageHead = template.Must(template.New("head").Parse(`<title>{{.Title}}</title>
+{{if .MediaCDN}}<meta name="media-cdn" content="{{.MediaCDN}}">{{end}}
+{{if .PublicBucketURL}}<meta name="public-bucket" content="{{.PublicBucketURL}}">{{end}}
+{{if .Home}}<script id="home-feed" type="application/json">{{.Home}}</script>{{end}}
 <link rel="alternate" type="application/rss+xml" title="星夜随笔" href="/rss.xml">
 <meta name="application-name" content="{{.Settings.Title}}">
 <meta property="og:site_name" content="{{.Settings.Title}}">
@@ -193,7 +235,10 @@ var pageHead = template.Must(template.New("head").Parse(`<title>{{.Title}}</titl
 <meta property="og:url" content="{{.URL}}">{{end}}
 {{if .Article}}<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":{{.Article.Title}},"description":{{.Description}},"datePublished":{{.Article.PublishDate}},"image":{{.Image}},"url":{{.URL}}}</script>{{end}}`))
 
-var pageBody = template.Must(template.New("body").Parse(`<div id="root">{{if .Article}}<article><h1>{{.Article.Title}}</h1><div style="white-space:pre-wrap;overflow-wrap:anywhere">{{.Article.Content}}</div></article>{{else if .URL}}<main><h1>{{.Title}}</h1><p>{{.Description}}</p>{{range .Links}}<p><a href="{{.URL}}">{{.Title}}</a></p>{{end}}</main>{{end}}</div>`))
+var pageBody = template.Must(template.New("body").Parse(`<div id="root">{{if .Article}}<article><h1>{{.Article.Title}}</h1><div style="white-space:pre-wrap;overflow-wrap:anywhere">{{.Article.Content}}</div></article>{{else if .URL}}
+<main class="homeBoot classic"><h1>{{.Title}}</h1><p>{{.Description}}</p>
+<div class="bootGrid">{{range $i,$row := .Home}}<a href="{{.URL}}">{{if lt $i 5}}<img alt="" data-cover="{{.Cover}}">{{end}}<strong>{{.Title}}</strong></a>{{end}}</div>
+</main>{{end}}</div>`))
 
 func (p publicPage) render(shell string) (string, error) {
 	var head, body bytes.Buffer

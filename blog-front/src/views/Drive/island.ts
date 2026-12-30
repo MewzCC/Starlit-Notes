@@ -153,6 +153,9 @@ export type IslandTelemetry = {
   lastHit: { name: string; damage: number; hp: number } | null
 }
 export type IslandSettings = {
+  realHour?: number
+  weather?: import('../../api/island').Conditions['weather']
+  decoration?: import('../../api/island').Decoration
   enableGuestbook?: boolean
   dayCycle?: boolean
   fixedHour?: number

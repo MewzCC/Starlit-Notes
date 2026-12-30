@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -112,7 +113,8 @@ func TestMinIOUploads(t *testing.T) {
 		admin := client{t: t, h: app.Router(), visitor: "minio-test"}
 		admin.token = admin.post("/auth/login", `{"username":"admin@example.test","password":"admin-test-pass"}`).(obj)["token"].(string)
 		var body, picture bytes.Buffer
-		if err := png.Encode(&picture, image.NewRGBA(image.Rect(0, 0, 2, 2))); err != nil {
+		// The source is large enough to exercise both WebP variants.
+		if err := png.Encode(&picture, image.NewRGBA(image.Rect(0, 0, 1024, 512))); err != nil {
 			t.Fatal(err)
 		}
 		m := multipart.NewWriter(&body)
@@ -124,14 +126,28 @@ func TestMinIOUploads(t *testing.T) {
 		_ = m.Close()
 		asset := admin.do("POST", "/admin/images", &body, m.FormDataContentType(), 200).(obj)
 		name := filepath.Base(asset["url"].(string))
-		t.Cleanup(func() { _ = app.removeUpload(ctx, name) })
+		t.Cleanup(func() { _ = app.removeImage(ctx, name) })
 		if _, err = c.StatObject(ctx, cfg.Bucket, name, minio.StatObjectOptions{}); err != nil {
 			t.Fatal(err)
 		}
 		if files, err := os.ReadDir(app.cfg.UploadDir); err != nil || len(files) != 0 {
 			t.Fatal("object upload duplicated locally", err)
 		}
+		for _, width := range thumbWidths {
+			w := httptest.NewRecorder()
+			admin.h.ServeHTTP(w, httptest.NewRequest("GET", "/uploads/"+name+"?w="+strconv.Itoa(width), nil))
+			img, kind, err := image.DecodeConfig(w.Body)
+			if err != nil || kind != "webp" || img.Width != width || img.Height != width/2 ||
+				w.Header().Get("Cache-Control") != imageCache || w.Header().Get("Content-Type") != "image/webp" {
+				t.Fatalf("bad %d preview: %s %v %v", width, kind, img, err)
+			}
+		}
 		admin.call("DELETE", "/admin/images/"+asset["id"].(string), "", 200)
+		for _, width := range thumbWidths {
+			if _, err := c.StatObject(ctx, cfg.Bucket, thumbnailName(name, width), minio.StatObjectOptions{}); minio.ToErrorResponse(err).Code != "NoSuchKey" {
+				t.Fatal("preview not deleted", err)
+			}
+		}
 		if _, err = c.StatObject(ctx, cfg.Bucket, name, minio.StatObjectOptions{}); minio.ToErrorResponse(err).Code != "NoSuchKey" {
 			t.Fatal("object not deleted", err)
 		}

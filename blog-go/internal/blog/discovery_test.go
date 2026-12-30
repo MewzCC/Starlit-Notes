@@ -30,6 +30,14 @@ func TestPublicHead(t *testing.T) {
 	if !json.Valid([]byte(ld)) {
 		t.Fatal(ld)
 	}
+	p = publicPage{URL: "https://example.test", Home: []homeCard{{Title: row.Title, Cover: "/notes/2.webp"}}}
+	out, err = p.render(string(raw))
+	_, feed, found := strings.Cut(out, `<script id="home-feed" type="application/json">`)
+	feed, _, _ = strings.Cut(feed, "</script>")
+	var cards []homeCard
+	if err != nil || !found || strings.Contains(out, row.Title) || json.Unmarshal([]byte(feed), &cards) != nil || len(cards) != 1 || cards[0].Title != row.Title {
+		t.Fatal("unsafe or invalid home feed", err)
+	}
 }
 
 func TestDiscovery(t *testing.T) {
@@ -49,6 +57,9 @@ func TestDiscovery(t *testing.T) {
 		return w.Body.String()
 	}
 	path := "/?page=article&id=" + id
+	if home := get("/", 200); !strings.Contains(home, `id="home-feed"`) || !strings.Contains(home, defaultCover(id)) || strings.Contains(home, "admin@example.test") {
+		t.Fatal("missing or private home metadata")
+	}
 	if !strings.Contains(get("/", 200), "Go &amp; RSS") || !strings.Contains(get(path, 200), "public text") || !strings.Contains(get("/robots.txt", 200), a.cfg.PublicURL+"/sitemap.xml") {
 		t.Fatal("missing public content")
 	}

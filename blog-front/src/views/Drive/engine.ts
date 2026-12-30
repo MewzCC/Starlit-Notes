@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { loadModel } from '../../utils/media'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import RAPIER from '@dimforge/rapier3d-compat'
 import { buildSky } from './sky'
@@ -9,7 +10,8 @@ import { createVehicleBody, applyVehicleInput } from './physics'
 import { StationArrival } from './arrival'
 import { buildResidents } from './residents'
 import { createSceneBody } from './scenePhysics'
-import { advanceHour, solarState } from './dayCycle'
+import { solarState } from './dayCycle'
+import { buildClimateScene } from './climateScene'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { buildPlanet, arrivalPose, createArrivalJourney } from './journey'
 import { cloudBounds } from './planetClouds'
@@ -52,13 +54,13 @@ export async function createIslandEngine(
   signal: AbortSignal,
 ) {
   physicsReady ??= RAPIER.init()
-  await physicsReady
   if (signal.aborted) throw new DOMException('Cancelled', 'AbortError')
   const scene = new T.Scene()
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
   const [master, probe] = await Promise.all([
-    loader.loadAsync('/assets/island/archipelago.glb'),
-    loader.loadAsync('/assets/observatory.glb').catch(() => null),
+    loadModel('/assets/island/archipelago.glb', (url) => loader.loadAsync(url)),
+    loadModel('/assets/observatory.glb', (url) => loader.loadAsync(url)).catch(() => null),
+    physicsReady,
   ])
   if (signal.aborted) throw new DOMException('Cancelled', 'AbortError')
   const renderer = new T.WebGLRenderer({
@@ -116,6 +118,7 @@ export async function createIslandEngine(
   const updateSky = buildSky(scene)
   const models = buildIsland(islandScene, master.scene),
     vehicle = buildCar(islandScene, models)
+  const climate = buildClimateScene(islandScene, models.floorHeight)
   const planet = buildPlanet(scene, probe?.scene)
   const journey = createArrivalJourney()
   let orbitTime = 0
@@ -520,7 +523,7 @@ export async function createIslandEngine(
       journey.step(dt, reduced.matches)
       const simulationDt = journey.phase === 'orbit' ? 0 : dt
       time += simulationDt
-      if (settings.dayCycle) islandHour = advanceHour(islandHour, simulationDt)
+
       accumulator += simulationDt
       while (accumulator >= 1 / 60) {
         updatePhysics(
@@ -581,6 +584,8 @@ export async function createIslandEngine(
       }
       dustGeometry.attributes.position.needsUpdate = true
     }
+    if (settings.dayCycle)
+      islandHour = settings.realHour ?? new Date().getHours() + new Date().getMinutes() / 60
     if (!settings.dayCycle) islandHour = settings.fixedHour ?? (settings.dark ? 0 : 12)
     const solar = solarState(islandHour)
     const intro = journey.progress
@@ -794,6 +799,21 @@ export async function createIslandEngine(
     fog.near = T.MathUtils.lerp(fog.near, 0, bank)
     fog.far = T.MathUtils.lerp(fog.far, distanceToFocus * 0.32, bank)
     fog.color.copy(background)
+    if (intro >= 1 && settings.weather === 'fog') {
+      fog.near = Math.min(fog.near, 12)
+      fog.far = Math.min(fog.far, distanceToFocus + 65)
+    }
+    const overcast =
+      settings.weather === 'rain' || settings.weather === 'cloudy' || settings.weather === 'snow'
+    if (overcast) sun.intensity = Math.min(sun.intensity, solar.daylight * 1.5)
+    climate.update(
+      dt,
+      settings.weather,
+      settings.decoration,
+      !reduced.matches && !settings.paused,
+      intro >= 1,
+      settings.quality === 'low',
+    )
     if (gain && oscillator && audio) {
       gain.gain.setTargetAtTime(
         settings.sound && settings.driving && !settings.paused ? 0.025 : 0,
@@ -823,6 +843,8 @@ export async function createIslandEngine(
       lastPublish = now
       canvas.dataset.audioState = audio?.state || 'off'
       canvas.dataset.hour = String(islandHour)
+      canvas.dataset.weather = settings.weather ?? 'unavailable'
+      canvas.dataset.decoration = settings.decoration ?? 'none'
       canvas.dataset.intro = String(intro)
       canvas.dataset.flightSeconds = String(journey.elapsed)
       canvas.dataset.introPhase = journey.phase

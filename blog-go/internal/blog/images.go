@@ -2,6 +2,7 @@ package blog
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"image"
 	_ "image/jpeg"
@@ -9,10 +10,13 @@ import (
 	"io"
 	"net/http"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
 
+	"github.com/disintegration/imaging"
+	"github.com/gen2brain/webp"
 	"github.com/google/uuid"
 	_ "golang.org/x/image/webp"
 	"gorm.io/gorm"
@@ -20,6 +24,28 @@ import (
 )
 
 var imageMIME = map[string]string{".jpg": "image/jpeg", ".png": "image/png", ".webp": "image/webp"}
+
+var imageWorkers = make(chan struct{}, 2)
+var thumbWidths = [...]int{384, 768}
+
+func thumbnailName(name string, width int) string {
+	return "thumb_" + strconv.Itoa(width) + "_" + name + ".webp"
+}
+
+func (a *App) removeImage(ctx context.Context, name string) error {
+	for _, width := range thumbWidths {
+		if err := a.removeUpload(ctx, thumbnailName(name, width)); err != nil {
+			return err
+		}
+	}
+	return a.removeUpload(ctx, name)
+}
+
+func (a *App) discardImage(name string) {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	_ = a.removeImage(ctx, name)
+}
 
 type imageAsset struct {
 	ID        string    `json:"id"`
@@ -64,7 +90,15 @@ func uploadImage(r *request) (any, error) {
 	if err != nil || imageMIME[ext] == "" || cfg.Width < 1 || cfg.Height < 1 || cfg.Width > 16384 || cfg.Height > 16384 || cfg.Width*cfg.Height > 24000000 {
 		return nil, bad("请使用 2400 万像素以内的 JPG、PNG 或 WebP 图片")
 	}
-	if _, _, err = image.Decode(bytes.NewReader(b)); err != nil {
+	// Bound peak decode memory, including EXIF rotation and WebP encoding.
+	select {
+	case imageWorkers <- struct{}{}:
+		defer func() { <-imageWorkers }()
+	case <-r.ctx.Done():
+		return nil, r.ctx.Err()
+	}
+	source, err := imaging.Decode(bytes.NewReader(b), imaging.AutoOrientation(true))
+	if err != nil {
 		return nil, bad("图片内容损坏")
 	}
 	id := uuid.NewString()
@@ -72,9 +106,18 @@ func uploadImage(r *request) (any, error) {
 	if _, err = r.saveUpload(r.ctx, name, bytes.NewReader(b), int64(len(b)), imageMIME[ext]); err != nil {
 		return nil, err
 	}
+	// A missing derivative falls back to the original, including pre-upgrade files.
+	for _, width := range thumbWidths {
+		small := imaging.Fit(source, width, width*2, imaging.Linear)
+		var encoded bytes.Buffer
+		if err := webp.Encode(&encoded, small, webp.Options{Quality: 80, Method: 3}); err != nil || encoded.Len() >= len(b) {
+			continue
+		}
+		_, _ = r.saveUpload(r.ctx, thumbnailName(name, width), &encoded, int64(encoded.Len()), "image/webp")
+	}
 	item := imageAsset{ID: id, Name: h.Filename, URL: "/uploads/" + name, Size: h.Size, Width: cfg.Width, Height: cfg.Height, CreatedAt: now()}
 	if err = r.db.Create(&item).Error; err != nil {
-		r.discardUpload(name)
+		r.discardImage(name)
 		return nil, err
 	}
 	return item, nil
@@ -104,7 +147,7 @@ func deleteImage(r *request) (any, error) {
 		if err := tx.Delete(&item).Error; err != nil {
 			return err
 		}
-		if err := r.removeUpload(r.ctx, name); err != nil {
+		if err := r.removeImage(r.ctx, name); err != nil {
 			return err
 		}
 		return nil

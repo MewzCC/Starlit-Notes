@@ -9,15 +9,13 @@
   font-size: 17px;
 }
 @media (min-width: 851px) {
-  .adminRoot .adminMenu .ant-menu-item:nth-child(2),
-  .adminRoot .adminMenu .ant-menu-item:nth-child(7) {
+  .adminRoot .adminMenu .adminGroupEnd + .ant-menu-item {
     margin-top: 20px !important;
   }
-  .adminRoot .adminMenu .ant-menu-item:nth-child(1),
-  .adminRoot .adminMenu .ant-menu-item:nth-child(6) {
+  .adminRoot .adminMenu .ant-menu-item.adminGroupEnd {
     overflow: visible;
   }
-  .adminRoot .adminMenu .ant-menu-item:is(:nth-child(1), :nth-child(6))::before {
+  .adminRoot .adminMenu .ant-menu-item.adminGroupEnd::before {
     content: '';
     position: absolute;
     bottom: -11px;
@@ -932,6 +930,10 @@
   display: block;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.logScroll td:nth-child(5) small:first-of-type {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .logScroll tbody tr:hover {
   background: var(--admin-card-hover);

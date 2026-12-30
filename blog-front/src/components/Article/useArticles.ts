@@ -2,6 +2,7 @@ import { useContext, useEffect, useState } from 'react'
 import { getArticles } from '../../api/article'
 import type { ArticleSummary } from '../../types/api'
 import { JournalContext } from '../../views/Drive/journalState'
+import { cachedHome, rememberHome } from '../../utils/homeFeed'
 
 type Filters = Pick<Parameters<typeof getArticles>[0], 'category' | 'tag' | 'keyword'>
 type Loaded = { articles: ArticleSummary[]; total: number; page: number }
@@ -11,11 +12,12 @@ type Loaded = { articles: ArticleSummary[]; total: number; page: number }
 export function useArticles({ category, tag, keyword }: Filters = {}, pageSize = 12) {
   const journal = useContext(JournalContext)
   const memory = journal?.values
+  const home = !journal && !category && !tag && !keyword && pageSize === 20
   const key = JSON.stringify(['articlePages', journal?.page, category, tag, keyword, pageSize])
   const [loaded, setLoaded] = useState<Loaded>(() =>
     journal?.backward && memory?.has(key)
       ? (memory.get(key) as Loaded)
-      : { articles: [], total: 0, page: 0 },
+      : { articles: home ? cachedHome() : [], total: 0, page: 0 },
   )
   const [page, setPage] = useState(loaded.page || 1)
   const [failed, setFailed] = useState(false)
@@ -40,6 +42,7 @@ export function useArticles({ category, tag, keyword }: Filters = {}, pageSize =
           // Search sorts across all hits. Other lists are paginated on demand.
           if (!keyword || !list.length || batch.length >= count) {
             const articles = page === 1 ? batch : loaded.articles.concat(batch)
+            if (home && page === 1) rememberHome(articles)
             const next = { articles, total: count, page }
             if (page > 1) memory?.set(key, next)
             else memory?.delete(key)
@@ -56,12 +59,12 @@ export function useArticles({ category, tag, keyword }: Filters = {}, pageSize =
     return () => {
       cancelled = true
     }
-  }, [category, tag, keyword, pageSize, page, attempt, key, loaded, memory])
+  }, [category, tag, keyword, pageSize, page, attempt, key, loaded, memory, home])
 
   return {
     articles: loaded.articles,
     total: loaded.total,
-    pending: !failed && loaded.page !== page,
+    pending: !failed && loaded.page !== page && !(page === 1 && loaded.articles.length),
     failed,
     retry: () => {
       setFailed(false)

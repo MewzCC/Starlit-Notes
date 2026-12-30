@@ -111,6 +111,122 @@
 .classic .appView {
   animation: none;
 }
+/* Server-rendered first row, replaced by the same public cards on mount. */
+.homeBoot {
+  padding: 0 max(68px, 5vw) 0 calc(var(--rail) + clamp(28px, 3vw, 64px));
+}
+.homeBoot h1 {
+  margin: 0;
+  font-size: 21px;
+  line-height: var(--top);
+}
+.homeBoot p {
+  color: var(--text-secondary);
+  margin: 0;
+  height: 84px;
+}
+.homeBoot h1,
+.homeBoot p {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bootGrid {
+  display: grid;
+  grid-template-columns: repeat(var(--boot-columns, 3), minmax(0, 1fr));
+  gap: clamp(18px, 1.75vw, 34px);
+}
+.bootGrid a {
+  color: inherit;
+  text-decoration: none;
+  min-width: 0;
+}
+.bootGrid strong {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  margin: 13px 2px 2px;
+  font-size: clamp(17px, 1.28vw, 21px);
+  line-height: 1.5;
+}
+.bootGrid img {
+  display: block;
+  width: 100%;
+  object-fit: cover;
+  background: var(--input-bg);
+  border-radius: 18px;
+  aspect-ratio: 0.96;
+}
+.bootGrid a:nth-child(2) img {
+  aspect-ratio: 1.36;
+}
+.bootGrid a:nth-child(3) img {
+  aspect-ratio: 0.83;
+}
+.bootGrid a:nth-child(4) img {
+  aspect-ratio: 1.13;
+}
+.bootGrid a:nth-child(5) img {
+  aspect-ratio: 1.45;
+}
+[data-boot] .bootGrid a:not(:has(img[src])) {
+  display: none;
+}
+[data-boot='list'] .bootGrid {
+  display: block;
+}
+[data-boot='list'] .bootGrid img {
+  width: clamp(96px, 17vw, 280px);
+  aspect-ratio: 1.5;
+  float: left;
+  margin-right: 20px;
+}
+[data-boot='list'] .bootGrid a {
+  display: flow-root;
+  margin-bottom: 24px;
+}
+@media (max-width: 760px) {
+  .homeBoot {
+    padding: 0 11px;
+  }
+  .homeBoot p {
+    height: 60px;
+    font-size: 14px;
+  }
+  .bootGrid {
+    gap: 11px;
+    font-size: 14px;
+  }
+  .bootGrid img {
+    border-radius: 10px;
+  }
+  .bootGrid strong {
+    font-size: 14px;
+    margin: 8px 2px 0;
+  }
+  [data-boot='list'] .bootGrid img {
+    height: 90px;
+    margin-right: 12px;
+  }
+}
+[data-boot='island'] .homeBoot,
+.islandBoot {
+  min-height: 100dvh;
+  background:
+    linear-gradient(#050e2188, #050e21bb),
+    var(--boot-poster, none) center / cover,
+    #050e21;
+  color: #f2f8ff;
+  padding: 40vh 7vw 0;
+}
+[data-boot='island'] .homeBoot p {
+  color: inherit;
+}
+[data-boot='island'] .bootGrid {
+  display: none;
+}
 .noteRail ~ .appView {
   margin-left: var(--rail);
   padding-bottom: 1px;

@@ -3,6 +3,7 @@ import { CopyOutlined, DeleteOutlined, SearchOutlined, UploadOutlined } from '@a
 import { deleteImage, getImages, uploadImage, type Asset } from '../../../api/workspace'
 import { DeskDialog, LoadingState } from './WorkspaceUI'
 import { errorText, useResource } from './useResource'
+import { previewSources, recoverImage } from '../../../utils/media'
 
 const presets = [
   '海岸日光',
@@ -182,7 +183,12 @@ export default function ImageManager() {
                   setSelected(a)
                 }}
               >
-                <img src={a.url} loading="lazy" alt="" />
+                <img
+                  {...previewSources(a.url)}
+                  loading="lazy"
+                  alt=""
+                  onError={(e) => recoverImage(e.currentTarget, a.url)}
+                />
                 <strong>{a.name}</strong>
               </button>
               <footer>

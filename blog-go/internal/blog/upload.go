@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 
 	"github.com/gin-gonic/gin"
@@ -92,6 +93,8 @@ func upload(r *request) (any, error) {
 	return gin.H{"videoKey": key, "url": url, "mime": mime, "size": n, "poster": nil, "thumbnailsVtt": nil}, nil
 }
 
+const imageCache = "public, max-age=3600, s-maxage=300"
+
 func (a *App) serveUpload(c *gin.Context) {
 	name := c.Param("file")
 	ext := strings.ToLower(filepath.Ext(name))
@@ -105,6 +108,24 @@ func (a *App) serveUpload(c *gin.Context) {
 		c.Status(404)
 		return
 	}
+	if strings.HasPrefix(mime, "image/") {
+		for _, width := range thumbWidths {
+			if c.Query("w") != strconv.Itoa(width) {
+				continue
+			}
+			thumb := thumbnailName(name, width)
+			file, modified, err := a.openUpload(c.Request.Context(), thumb)
+			if err == nil {
+				defer file.Close()
+				c.Header("Content-Type", "image/webp")
+				c.Header("Cache-Control", imageCache)
+				c.Header("X-Content-Type-Options", "nosniff")
+				http.ServeContent(c.Writer, c.Request, thumb, modified, file)
+				return
+			}
+			break
+		}
+	}
 	file, modified, err := a.openUpload(c.Request.Context(), name)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
@@ -115,6 +136,9 @@ func (a *App) serveUpload(c *gin.Context) {
 		return
 	}
 	defer file.Close()
+	if strings.HasPrefix(mime, "image/") {
+		c.Header("Cache-Control", imageCache)
+	}
 	c.Header("Content-Type", mime)
 	c.Header("X-Content-Type-Options", "nosniff")
 	http.ServeContent(c.Writer, c.Request, name, modified, file)

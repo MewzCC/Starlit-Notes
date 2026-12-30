@@ -22,8 +22,8 @@
   top: calc(100% + 9px);
   right: 0;
   padding: 18px;
-  background: #fffaf0;
-  color: #123c4d;
+  background: var(--drift-paper);
+  color: var(--drift-ink);
   box-shadow: 0 16px 40px #00172a35;
   border-radius: 21px;
 }
@@ -145,4 +145,65 @@
   .drift .islandClock__row {
     font-size: 13px;
   }
+}
+
+.islandClock__climate {
+  display: grid;
+  gap: 7px;
+  padding-bottom: 14px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid currentColor;
+  overflow-wrap: anywhere;
+}
+.islandClock__climate small {
+  opacity: 0.8;
+  font-size: 11px;
+}
+.islandClock__climate a {
+  color: inherit;
+  text-decoration: underline;
+}
+.drift .islandClock__climate button {
+  width: 100%;
+  min-height: 34px;
+  border: 1px solid currentColor;
+  color: inherit;
+  background: transparent;
+}
+.drift .islandClock__sheet {
+  max-height: min(680px, 70dvh);
+  overflow-y: auto;
+}
+
+.drift--night .islandClock__sheet {
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+}
+.drift--night .islandClock__presets button {
+  background: var(--input-bg);
+  color: var(--text-primary);
+}
+.drift--night .islandClock__sheet .islandClock__camera {
+  background: var(--accent-soft);
+  color: var(--text-primary);
+}
+.islandClock__climate button:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+.islandClock__climate :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+@media (max-width: 360px) {
+  .drift .drift__clock > button:first-child > span:last-child {
+    display: inline;
+    max-width: 78px;
+    font-size: 10px;
+  }
+}
+
+.appViewport:has(.islandClock__sheet) > .blogBot.captain:not([data-phase='open']) .bot-launch {
+  visibility: hidden;
 }

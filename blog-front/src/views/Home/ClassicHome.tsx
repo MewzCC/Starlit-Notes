@@ -14,6 +14,7 @@ import { likeArticle } from '../../api/article'
 import type { Category, ArticleSummary } from '../../types/api'
 import type { Route } from '../../types/route'
 import { noteCover } from '../../utils/noteCover'
+import { previewSources, recoverImage } from '../../utils/media'
 import { useArticles } from '../../components/Article/useArticles'
 import { ArticleListStatus } from '../../components/Article/ArticleList'
 import './home-page.css'
@@ -177,7 +178,10 @@ function Feed({
     if (!id) setClosingId(undefined)
   }, [id])
   const grid = useRef<HTMLDivElement>(null)
-  const [columns, setColumns] = useState(3)
+  const [columns, setColumns] = useState(() => {
+    const w = document.querySelector('.bootGrid')?.clientWidth || window.innerWidth
+    return w < 720 ? 2 : w < 1190 ? 3 : w < 1570 ? 4 : 5
+  })
   useEffect(() => {
     const observer = new ResizeObserver(([entry]) => {
       const width = entry.contentRect.width
@@ -233,8 +237,17 @@ function Feed({
             {items.map(({ a, ratio, index }) => {
               const r = reactions[a.id] ?? a
               const liked = 'isLiked' in r && !!r.isLiked
+              const firstRow = index < (list ? 2 : columns)
+              const cover = a.cover || noteCover(a.id)
               return (
-                <article key={a.id} style={{ animationDelay: Math.min(5, index) * 45 + 'ms' }}>
+                <article
+                  key={a.id}
+                  style={
+                    firstRow
+                      ? { animation: 'none' }
+                      : { animationDelay: Math.min(5, index) * 45 + 'ms' }
+                  }
+                >
                   <button
                     onPointerMove={list ? undefined : tilt}
                     className="noteCard"
@@ -243,13 +256,12 @@ function Feed({
                   >
                     <span style={{ aspectRatio: ratio }}>
                       <img
-                        loading="lazy"
-                        src={a.cover || noteCover(a.id)}
+                        key={cover}
+                        loading={firstRow ? 'eager' : 'lazy'}
+                        {...(firstRow ? { fetchpriority: 'high' } : {})}
+                        {...previewSources(cover, list)}
                         alt=""
-                        onError={(e) => {
-                          if (a.cover && e.currentTarget.getAttribute('src') === a.cover)
-                            e.currentTarget.src = noteCover(a.id)
-                        }}
+                        onError={(e) => recoverImage(e.currentTarget, cover, a.id)}
                       />
                     </span>
                     <strong>{a.title}</strong>

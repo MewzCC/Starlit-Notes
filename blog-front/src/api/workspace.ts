@@ -41,6 +41,13 @@ export type OperationLog = {
   source: string
   ip: string
   location: string
+  estimate?: {
+    location: string
+    source?: string
+    network?: string
+    provider?: string
+    alternative?: string
+  }
   userAgent: string
   status: number
 }

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import * as T from 'three'
+import { loadModel } from '../../utils/media'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { expressions } from './expressions'
@@ -163,9 +164,10 @@ function createExhibit(
   canvas.addEventListener('keydown', rotate)
   canvas.addEventListener('webglcontextlost', onError)
   const geometries = new Set<T.BufferGeometry>()
-  new GLTFLoader()
-    .setMeshoptDecoder(MeshoptDecoder)
-    .loadAsync(character ? '/assets/island/characters.glb' : '/assets/landmarks/exhibits.glb')
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+  loadModel(character ? '/assets/island/characters.glb' : '/assets/landmarks/exhibits.glb', (url) =>
+    loader.loadAsync(url),
+  )
     .then(({ scene: objects }) => {
       objects.traverse((obj) => {
         if (obj instanceof T.Mesh) {

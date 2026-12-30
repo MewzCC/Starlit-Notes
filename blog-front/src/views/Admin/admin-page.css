@@ -24,6 +24,11 @@
   color: var(--text-primary);
 }
 
+.adminRoot > .ant-layout {
+  min-width: 0;
+  max-width: 100%;
+}
+
 /* Sidebar Styling */
 .adminSidebar {
   background: var(--admin-sidebar-bg) !important;

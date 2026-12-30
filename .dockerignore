@@ -25,3 +25,4 @@ blog-go/server.exe
 **/.DS_Store
 **/*.log
 blog-go/*.xdb
+blog-go/*.mmdb

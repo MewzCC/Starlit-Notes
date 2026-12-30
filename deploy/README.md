@@ -66,6 +66,32 @@ curl -sS -o /dev/null -w '%{http_code} %{content_type}\n' https://blog.example.c
 
 配置完成后沿用成功 CI SHA 的两分钟轮询部署、同一镜像先迁移再替换容器。检查真实上传、读取、Range、删除和跨桶拒绝，确认本地目录没有新增副本。用隔离 MinIO 运行 `BLOG_TEST_MINIO_ENDPOINT`、`BLOG_TEST_MINIO_ACCESS_KEY`、`BLOG_TEST_MINIO_SECRET_KEY` 对应测试；测试账号不可指向生产。
 
+## 首页与图片加速
+
+沿用每两分钟轮询成功 CI SHA、同一镜像先迁移再替换容器的流程。默认两项 URL 留空即可使用站内优化。容器构建时用 Node 生成 Brotli 和 gzip 副本，保留原文件。带哈希的脚本和样式缓存一年，固定路径的图片和模型缓存一天。替换同名素材时在公网缓存清理对应路径，急需立即生效时同时更新文件名。
+
+Go 对首页输出最近 20 条已审核文章的公开摘要，前端按照本机模式加载首排封面或海岛模型，内存中的列表最多复用 30 秒并重新请求。首页 HTML、鉴权、管理、流式接口、订阅和搜索收录文件不得做公共缓存。
+
+新上传图片保留原图，生成 384 和 768 宽度上限的 WebP。只有比原图小的版本才会保存，键为 `thumb_384_image_<uuid>.jpg.webp` 等，与原图同桶或同目录。删除图片同时清理两个派生键。旧图片和没有对应缩略图的请求回退原图，不自动扫描或迁移历史数据。请求 `/uploads/image_<uuid>.jpg?w=384` 可测试。同源缓存只覆盖图片，浏览器最长一小时，共享缓存五分钟。删除后需要立即撤回时应清理两档及原图的边缘缓存。视频保持 Range 透传。
+
+### 选择图片来源
+
+1. 私有 MinIO 通过博客回源，推荐保留此默认设置。不要将内部地址、密钥、预签名链接填入公开变量。两个公开变量会写入 HTML。
+2. 已有反向拉取 CDN 时，将 `MEDIA_CDN_URL` 设置为 HTTPS 域名或含路径前缀的基础地址。源站为博客，保留 `/notes/`、`/assets/`、`/uploads/` 路径和 `w` 参数。按查询参数及 `Vary: Accept-Encoding` 分开缓存，允许网站来源跨域 GET/HEAD 读取 GLB。仅公开素材，不代理管理页面。若 CDN 域名与博客相同，留空即可。
+3. 仅在已确认允许公开访问上传图片的情况下，将 `MINIO_PUBLIC_URL` 设为该桶的外部 HTTPS 地址（包含桶名，或已映射至桶根的域名）。该地址下应能直接读取 `image_<uuid>.jpg` 和对应缩略图。两项都填写时，缩略图走 CDN，原图走桶地址。获取失败回退同源。应用不创建桶、不改匿名访问策略，不向浏览器发送 MinIO 凭据。不要给匿名用户列桶或写入权限。
+
+### 公网 Nginx 边缘缓存
+
+公网入口和内网 Docker 主机是两台机器。在公网 Nginx 的 `http` 块中一次性引入 [edge-http.conf](edge-http.conf)，核对其中的 Tailscale 上游地址和可写缓存目录。在博客对应的 HTTPS `server` 块里引入 [edge-media.conf](edge-media.conf)，保留现有 TLS、HTTP/2 和动态路由配置。若已有 `^~ /assets/`、`^~ /uploads/` 或同类正则，先合并冲突的匹配规则。检查并保留站点原有的安全响应头，若使用独立 CDN 域名请核对 CORS 来源。备份配置，执行 `nginx -t` 成功后再平滑重载。回滚时移除两处 include，验证配置并重载。无需开放 MinIO 端口。
+
+连续两次执行下面的请求，第二次应看到 `X-Starlit-Edge: HIT`。首个请求若已预热也可能命中。确认传输使用 HTTP/2，Brotli 和原始响应都能正常读取，首页和 API 没有边缘命中头。
+
+```sh
+curl -fsSI -H 'Accept-Encoding: br' https://starlitnotes.duckdns.org/assets/island/archipelago.glb
+curl -fsSI -H 'Accept-Encoding: identity' https://starlitnotes.duckdns.org/assets/island/archipelago.glb
+curl -fsSI https://starlitnotes.duckdns.org/notes/5.webp
+```
+
 ## RSS 订阅与搜索收录
 
 当前公开地址为 `https://starlitnotes.duckdns.org`。后台 → SEO 管理 → 站点设置保存的地址优先，其次读取部署目录 .env 的 `BLOG_PUBLIC_URL`，都未设置时默认使用上述地址。其他站点请显式配置自己的地址，仅包含协议、主机和可选端口。后台保存立即生效，修改环境变量需要重建应用容器。
@@ -114,3 +140,12 @@ docker compose port blog 80
 ```
 
 确认只信任 172.21.0.1，端口仍为 127.0.0.1:18893。从手机移动网络及其他网络分别打开公开文章，核对新增操作日志与公网入口同次请求的地址。若不一致，先检查入口是否覆盖 X-Real-IP、容器实际对端是否变化。不要信任整个 Docker 网段。留空并重建可关闭此功能。历史日志保持原样。
+
+## IP 库管理
+
+管理员进入「系统设置 → IP 库管理」，可立即更新，或打开定时自动更新、选择每天或每周一的北京时间整点，点击「保存计划」。默认关闭，建议每周一 03:00。调度在博客进程内执行，每分钟检查一次，停机错过的任务会在启动后补跑一次。手动与定时任务互斥。
+
+- 内置版本来自镜像。运行时从 MetaCubeX/meta-rules-dat 的 release 分支获取国家及 ASN 库，从 lionsoul2014/ip2region 的 master 分支获取 IPv4 和 IPv6 库。仅需容器可通过 HTTPS 访问 raw.githubusercontent.com，无需部署额外定时器或 GitHub 密钥。
+- 版本由文件内的构建日期与 SHA-256 前八位组成。最近检查记录一次任务结束的时间，最后更新仅在成功切换到新文件时改变。旧版本、文件异常或下载失败时保留原库。
+- 计划、当前版本和下载文件写入容器 `/data/uploads/.ipdb`（本地开发为 `UPLOAD_DIR` 下的 `.ipdb`）。即便媒体存到 MinIO，仍须保留该目录的本地可写持久卷。现有仓库 Compose 已挂载此目录的父目录。不要把此目录当作未引用图片清理。建议预留 200 MB 磁盘空间供当前版本及下载临时文件使用。
+- 按单个博客实例部署。部署完成后可手动检查一次，核对四项版本与最近检查时间。无需修改数据库表结构、代理或两分钟轮询流程。

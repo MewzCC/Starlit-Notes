@@ -43,10 +43,10 @@ import { getSiteSettings } from './api/site'
 import { useUserStore } from './stores/userStore'
 import { useReadingStore } from './stores/readingStore'
 import { useSettingsStore } from './stores/settingsStore'
+import ClassicHome from './views/Home/ClassicHome'
 
 const Assistant = lazy(() => import('./components/Assistant/Assistant'))
 const HomePage = lazy(() => import('./views/Home/HomePage'))
-const ClassicHome = lazy(() => import('./views/Home/ClassicHome'))
 const PlazaPage = lazy(chapterLoaders.plaza)
 const ShelfPage = lazy(chapterLoaders.shelf)
 const LoginPage = lazy(() => import('./views/LoginPage/LoginPage'))
@@ -723,7 +723,15 @@ export default function App() {
         {island ? (
           <>
             <div className="appView">
-              <Suspense fallback={loading}>
+              <Suspense
+                fallback={
+                  reading ? (
+                    loading
+                  ) : (
+                    <div className="islandBoot" role="status" aria-label="正在登岛" />
+                  )
+                }
+              >
                 <HomePage
                   onNavigate={handleNavigate}
                   onOpenAuth={onOpenAuth}

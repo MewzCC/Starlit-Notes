@@ -2,6 +2,8 @@ import type { AxiosAdapter } from 'axios'
 import type { ArticleDetail, Comment, CreateArticleRequest } from '../types/api'
 import { articles, categories, comments, host, letters, tags, visitor } from './fixtures'
 
+import type { Holiday } from '../api/island'
+const demoHolidays: Holiday[] = []
 import type { Asset } from '../api/workspace'
 import type { ManagedUser } from '../api/adminUsers'
 const demoUsers: ManagedUser[] = [host, visitor].map((u, i) => ({
@@ -64,6 +66,18 @@ const seo = {
   baidu: '',
 }
 const site = { enableGuestbook: true, enableSocials: true, enableUserEdit: false }
+const ipdb = {
+  plan: { enabled: false, weekly: false, hour: 3 },
+  versions: ['country.mmdb', 'GeoLite2-ASN.mmdb', 'ip2region_v4.xdb', 'ip2region_v6.xdb'].map(
+    (name, i) => ({ name, digest: 'demo000' + i, built: '2026-12-2' + i + 'T00:00:00Z' }),
+  ),
+  running: false,
+  checked: '',
+  updated: '',
+  next: '',
+  message: '',
+  failed: false,
+}
 const published = () => articles.filter((a) => !a.status || a.status === 'approved')
 const groupList = (kind: Kind, all: boolean) => {
   const entries = all ? articles : published()
@@ -96,6 +110,54 @@ export const demoAdapter: AxiosAdapter = async (config) => {
     user: visitor,
   })
   const submit = () => JSON.parse(config.data)
+  if (url === '/island/environment')
+    return respond({
+      status: 'unavailable',
+      message: '演示环境不请求真实 IP 与天气',
+      weatherCode: 0,
+      serverNow: new Date().toISOString(),
+    })
+  if (url === '/island/holidays')
+    return respond(
+      demoHolidays.filter(
+        (h) =>
+          h.enabled &&
+          Date.now() >= Date.parse(h.startsAt) &&
+          Date.now() < Date.parse(h.startsAt) + h.durationMinutes * 60000,
+      ),
+    )
+  if (url === '/admin/holidays' && method === 'get') return respond(demoHolidays)
+  if (url.startsWith('/admin/holidays') && (method === 'post' || method === 'put')) {
+    const h = JSON.parse(config.data) as Holiday
+    // Demo schedules use browser time; no external service is called.
+    const local = new Date(h.startLocal)
+    const format = new Intl.DateTimeFormat('en-CA', {
+      timeZone: h.timeZone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    })
+    const parts = format.formatToParts(local)
+    const part = (key: string) => parts.find((p) => p.type === key)!.value
+    const represented = new Date(
+      `${part('year')}-${part('month')}-${part('day')}T${part('hour')}:${part('minute')}`,
+    )
+    h.startsAt = new Date(local.getTime() + local.getTime() - represented.getTime()).toISOString()
+    h.id ||= crypto.randomUUID()
+    const index = demoHolidays.findIndex((item) => item.id === h.id)
+    if (index < 0) demoHolidays.push(h)
+    else demoHolidays[index] = h
+    return respond(h)
+  }
+  if (url.startsWith('/admin/holidays/') && method === 'delete') {
+    const index = demoHolidays.findIndex((h) => h.id === url.split('/').pop())
+    if (index >= 0) demoHolidays.splice(index, 1)
+    return respond(null)
+  }
+
   if (url === '/admin/users' && method === 'get') {
     const keyword = String(params.keyword ?? '').toLowerCase()
     const rows = demoUsers.filter(
@@ -225,6 +287,24 @@ export const demoAdapter: AxiosAdapter = async (config) => {
       },
     })
     return { ...respond(null), data }
+  }
+  if (url === '/admin/ipdb' || url === '/admin/ipdb/update') {
+    if (method === 'put') {
+      ipdb.plan = submit()
+      const next = new Date()
+      next.setUTCHours(ipdb.plan.hour - 8, 0, 0, 0)
+      while (
+        next.getTime() <= Date.now() ||
+        (ipdb.plan.weekly && new Date(next.getTime() + 8 * 3600000).getUTCDay() !== 1)
+      )
+        next.setUTCDate(next.getUTCDate() + 1)
+      ipdb.next = ipdb.plan.enabled ? next.toISOString() : ''
+    }
+    if (method === 'post') {
+      ipdb.checked = ipdb.updated = new Date().toISOString()
+      ipdb.message = '模拟更新成功'
+    }
+    return respond(ipdb)
   }
   if (url === '/site/settings' || url === '/admin/settings') {
     if (method === 'put') Object.assign(site, submit())

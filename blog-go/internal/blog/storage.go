@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/minio/minio-go/v7"
@@ -33,10 +34,15 @@ func newObjectClient(cfg objectConfig) (*minio.Client, error) {
 	})
 }
 
-// Public URLs stay under /uploads/; buckets and credentials remain private.
+// Persistent URLs stay under /uploads/. Only explicit public URL overrides
+// are exposed to browsers, never the internal object endpoint or credentials.
 func (a *App) saveUpload(ctx context.Context, name string, src io.Reader, size int64, mime string) (string, error) {
 	if a.objects != nil {
-		_, err := a.objects.PutObject(ctx, a.cfg.Objects.Bucket, name, src, size, minio.PutObjectOptions{ContentType: mime})
+		options := minio.PutObjectOptions{ContentType: mime}
+		if a.cfg.PublicBucketURL != "" && strings.HasPrefix(mime, "image/") {
+			options.CacheControl = imageCache
+		}
+		_, err := a.objects.PutObject(ctx, a.cfg.Objects.Bucket, name, src, size, options)
 		return "s3://" + a.cfg.Objects.Bucket + "/" + name, err
 	}
 	if err := os.MkdirAll(a.cfg.UploadDir, 0755); err != nil {

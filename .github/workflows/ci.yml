@@ -117,6 +117,15 @@ jobs:
             curl -fsS "http://127.0.0.1:18080/$asset" -o "$RUNNER_TEMP/blog-static-check"
             cmp "blog-front/public/$asset" "$RUNNER_TEMP/blog-static-check"
           done
+          model=http://127.0.0.1:18080/assets/island/archipelago.glb
+          for encoding in br gzip; do
+            curl -fsS -H "Accept-Encoding: $encoding" -D "$RUNNER_TEMP/encoding.headers" "$model" -o "$RUNNER_TEMP/model.$encoding"
+            grep -iq "^Content-Encoding: $encoding" "$RUNNER_TEMP/encoding.headers"
+            grep -iq "^Vary: Accept-Encoding" "$RUNNER_TEMP/encoding.headers"
+          done
+          node -e 'const fs = require("node:fs"), z = require("node:zlib"); for(const [name, decode] of [["br", z.brotliDecompressSync], ["gzip", z.gunzipSync]]) if (!decode(fs.readFileSync(process.env.RUNNER_TEMP+"/model."+name)).equals(fs.readFileSync("blog-front/public/assets/island/archipelago.glb"))) process.exit(1)'
+          curl -fsS -H 'Accept-Encoding: br;q=0, identity' "$model" -o "$RUNNER_TEMP/model.raw"
+          cmp blog-front/public/assets/island/archipelago.glb "$RUNNER_TEMP/model.raw"
           [ "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:18080/uploads/missing.mp4)" = 404 ]
           [ "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:18080/api/admin/settings)" = 403 ]
           curl -fsS http://127.0.0.1:18080/robots.txt | grep -q '^Sitemap: https://starlitnotes.duckdns.org/sitemap.xml'

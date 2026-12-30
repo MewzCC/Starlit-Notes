@@ -1,5 +1,6 @@
 import { ArrowRightOutlined, EyeOutlined, LikeOutlined, MessageOutlined } from '@ant-design/icons'
 import type { ArticleSummary } from '../../types/api'
+import { previewSources, recoverImage } from '../../utils/media'
 import './article-card.css'
 
 export type ArticleCardProps = {
@@ -21,7 +22,15 @@ export default function ArticleCard({ article, onClick }: ArticleCardProps) {
         </time>
         {category && <span>{category}</span>}
       </div>
-      {cover && <img src={cover} alt="" loading="lazy" />}
+      {cover && (
+        <img
+          key={cover}
+          {...previewSources(cover)}
+          onError={(e) => recoverImage(e.currentTarget, cover, article.id)}
+          alt=""
+          loading="lazy"
+        />
+      )}
       <div className="journalCopy">
         <h2>
           <button onClick={onClick}>{title}</button>

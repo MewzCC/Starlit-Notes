@@ -12,6 +12,7 @@ import {
 import type { ArticleDetail } from '../../types/api'
 import type { Route } from '../../types/route'
 import { noteCover } from '../../utils/noteCover'
+import { mediaURL, recoverImage } from '../../utils/media'
 import './note-reader.css'
 
 type Props = {
@@ -44,7 +45,7 @@ export default function NoteReader({
   useEffect(() => {
     const urls = Array.from(
       scroll.current!.querySelectorAll<HTMLImageElement>('.articleContent img'),
-      (el) => el.getAttribute('src') || '',
+      (el) => el.dataset.original || el.getAttribute('src') || '',
     ).filter(Boolean)
     if (urls.length) setImages([...new Set([a.cover, ...urls].filter(Boolean))])
   }, [a.cover])
@@ -76,13 +77,10 @@ export default function NoteReader({
           }}
         >
           <img
-            src={images[frame]}
+            src={mediaURL(images[frame])}
             alt={a.title}
-            key={frame}
-            onError={(e) => {
-              const fallback = noteCover(a.id)
-              if (e.currentTarget.getAttribute('src') !== fallback) e.currentTarget.src = fallback
-            }}
+            key={images[frame]}
+            onError={(e) => recoverImage(e.currentTarget, images[frame], a.id)}
           />
           {images.length > 1 && (
             <>

@@ -20,6 +20,7 @@ import (
 
 type Config struct {
 	PublicURL, IndexFile                               string
+	MediaCDN, PublicBucketURL                          string
 	GeoDir                                             string
 	Assistant                                          assistantConfig
 	Address, DSN, UploadDir, AdminEmail, AdminPassword string
@@ -148,6 +149,18 @@ func LoadConfig() (Config, error) {
 		Region: env("MINIO_REGION", "us-east-1"), Secure: !strings.EqualFold(env("MINIO_SECURE", "true"), "false"),
 	}
 	c.IndexFile = env("BLOG_INDEX_FILE", "../blog-front/dist/index.html")
+	c.MediaCDN = strings.TrimRight(get("MEDIA_CDN_URL"), "/")
+	c.PublicBucketURL = strings.TrimRight(get("MINIO_PUBLIC_URL"), "/")
+	for _, base := range []string{c.MediaCDN, c.PublicBucketURL} {
+		if base == "" {
+			continue
+		}
+		u, err := url.Parse(base)
+		if err != nil || u.Scheme != "https" || u.Hostname() == "" || u.User != nil ||
+			u.RawQuery != "" || u.ForceQuery || u.Fragment != "" || strings.ContainsAny(base, "?#\\") {
+			return c, errors.New("MEDIA_CDN_URL and MINIO_PUBLIC_URL must be HTTPS base URLs without credentials, query or fragment")
+		}
+	}
 	c.PublicURL = strings.TrimSuffix(get("BLOG_PUBLIC_URL"), "/")
 	if c.PublicURL != "" && !validOrigin(c.PublicURL) {
 		return c, errors.New("BLOG_PUBLIC_URL must be an HTTP(S) origin without a path")
@@ -173,12 +186,13 @@ func LoadConfig() (Config, error) {
 }
 
 type App struct {
-	cfg     Config
-	db      *gorm.DB
-	cache   *redis.Client
-	state   authState
-	geo     regionDB
-	objects *minio.Client
+	islandWeather weatherCache
+	cfg           Config
+	db            *gorm.DB
+	cache         *redis.Client
+	state         authState
+	geo           geoManager
+	objects       *minio.Client
 }
 
 func Open(cfg Config) (*App, error) {
@@ -214,11 +228,12 @@ func Open(cfg Config) (*App, error) {
 		a.Close()
 		return nil, err
 	}
-	a.geo = loadRegions(cfg.GeoDir)
+	a.geo.start(cfg)
 	return a, nil
 }
 
 func (a *App) Close() {
+	a.geo.stop()
 	a.cache.Close()
 	if pool, err := a.db.DB(); err == nil {
 		pool.Close()

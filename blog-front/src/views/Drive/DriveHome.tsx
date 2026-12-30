@@ -4,6 +4,8 @@ import type { User, ArticleSummary } from '../../types/api'
 import { getBloggerProfile } from '../../api/user'
 import { getGuestbookMessages } from '../../api/guestbook'
 import { getArticles } from '../../api/article'
+import { cachedHome, rememberHome } from '../../utils/homeFeed'
+import { mediaURL, recoverImage } from '../../utils/media'
 import { useSettingsStore } from '../../stores/settingsStore'
 import {
   initialTelemetry,
@@ -24,6 +26,7 @@ import DriveJoystick from './DriveJoystick'
 import IslandMap from './IslandMap'
 import FieldGuide from './FieldGuide'
 import IslandClock from './IslandClock'
+import useIslandClimate from './useIslandClimate'
 import PhotoMode from './PhotoMode'
 import { vehicleView, viewpoints } from './viewpoints'
 import {
@@ -73,6 +76,7 @@ export default function DriveHome({
   overviewRequest,
   mapRequest,
 }: DriveHomeProps) {
+  const climate = useIslandClimate()
   const skipFlight = useRef(landOnLoad)
   const canvasRef = useRef<HTMLCanvasElement>(null),
     engineRef = useRef<IslandEngine | null>(null)
@@ -91,8 +95,10 @@ export default function DriveHome({
   const [panel, setPanel] = useState<StationId | 'map' | 'wildlife' | null>(null),
     [help, setHelp] = useState(false)
   const [profile, setProfile] = useState<User | null>(null),
-    [articles, setArticles] = useState<ArticleSummary[]>([]),
-    [articleState, setArticleState] = useState<'loading' | 'ready' | 'error'>('loading')
+    [articles, setArticles] = useState<ArticleSummary[]>(cachedHome),
+    [articleState, setArticleState] = useState<'loading' | 'ready' | 'error'>(
+      articles.length ? 'ready' : 'loading',
+    )
   const {
     theme,
     setTheme,
@@ -130,6 +136,9 @@ export default function DriveHome({
     quality,
     sound,
     dayCycle,
+    realHour: climate.hour,
+    weather: climate.weather,
+    decoration: climate.holiday?.decoration,
     fixedHour,
     breeze,
     viewpoint,
@@ -195,6 +204,7 @@ export default function DriveHome({
       .then((r) => {
         if (!alive) return
         if (r.data.code === 200) {
+          rememberHome(r.data.data.list)
           setArticles(r.data.data.list)
           setArticleState('ready')
         } else setArticleState('error')
@@ -544,6 +554,14 @@ export default function DriveHome({
         tabIndex={arriving || error ? -1 : 0}
         aria-label="可驾驶的星夜随笔 3D 场景，WASD 或方向键驾驶，E 进入站点，R 重置，C 切换镜头，P 打开取景器"
       />
+      {!ready && !error && !reading && (
+        <img
+          className="drift__poster"
+          alt=""
+          src={mediaURL(dark ? '/notes/1.webp' : '/notes/5.webp')}
+          onError={(e) => recoverImage(e.currentTarget, dark ? '/notes/1.webp' : '/notes/5.webp')}
+        />
+      )}
       {!error && <div className="drift__vignette" aria-hidden="true" />}
       {arriving && (
         <Flight
@@ -591,7 +609,12 @@ export default function DriveHome({
         </div>
       )}
       {!arriving && !error && viewpoint === undefined && (
-        <IslandClock hour={telemetry.hour ?? 12} dark={sceneDark} onCamera={openCamera} />
+        <IslandClock
+          climate={climate}
+          hour={telemetry.hour ?? 12}
+          dark={sceneDark}
+          onCamera={openCamera}
+        />
       )}
       {viewpoint !== undefined && (
         <PhotoMode

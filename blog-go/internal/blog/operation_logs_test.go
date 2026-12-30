@@ -2,6 +2,7 @@ package blog
 
 import (
 	"net/http/httptest"
+	"os"
 	"strings"
 	"testing"
 )
@@ -58,5 +59,39 @@ func TestLocalRegionData(t *testing.T) {
 		if location == "未知" {
 			t.Fatal(ip)
 		}
+	}
+}
+
+func TestRegionAgreement(t *testing.T) {
+	conflict := combineRegions("JP", "Netherlands|South Holland|0|0|NL")
+	if conflict.Location != "日本" || conflict.Alternative != "荷兰 · South Holland" {
+		t.Fatal(conflict)
+	}
+	cn := combineRegions("CN", "中国|江苏省|南京市|电信|CN")
+	if cn.Location != "中国 · 江苏省 · 南京市" || cn.Provider != "电信" || cn.Alternative != "" {
+		t.Fatal(cn)
+	}
+	for _, code := range []string{"", "GOOGLE", "CLOUDFLARE"} {
+		if result := combineRegions(code, "United States|California|0|0|US"); result.Location != "美国 · California" {
+			t.Fatal(code, result)
+		}
+	}
+	if combineRegions("JP", "").Location != "日本" || (regionDB{}).locate("100.64.0.1") != "共享地址" {
+		t.Fatal("country-only fallback or shared address failed")
+	}
+}
+
+func TestPinnedGeoData(t *testing.T) {
+	dir := os.Getenv("BLOG_TEST_MMDB_DIR")
+	if dir == "" {
+		t.Skip("set BLOG_TEST_MMDB_DIR to the pinned MetaCubeX database directory")
+	}
+	db := loadRegions("../..")
+	db.country = loadMMDB(dir, "country.mmdb")
+	db.asn = loadMMDB(dir, "GeoLite2-ASN.mmdb")
+	got := db.estimate("94.177.131.79")
+	t.Logf("%+v", got)
+	if got.Location != "日本" || !strings.HasPrefix(got.Network, "AS199524 · G-Core") || got.Alternative == "" {
+		t.Fatal(got)
 	}
 }

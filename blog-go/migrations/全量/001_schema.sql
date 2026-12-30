@@ -250,6 +250,18 @@ CREATE TABLE IF NOT EXISTS seo_daily (
   PRIMARY KEY (day, kind, engine)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+CREATE TABLE IF NOT EXISTS island_holidays (
+  id VARCHAR(64) NOT NULL PRIMARY KEY,
+  name VARCHAR(80) NOT NULL,
+  decoration VARCHAR(24) NOT NULL,
+  starts_at DATETIME(6) NOT NULL,
+  time_zone VARCHAR(64) NOT NULL,
+  duration_minutes INT NOT NULL,
+  enabled BOOLEAN NOT NULL DEFAULT TRUE,
+  priority INT NOT NULL DEFAULT 0,
+  INDEX idx_island_holiday_active (enabled, starts_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 CREATE TABLE IF NOT EXISTS goose_db_version (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   version_id BIGINT NOT NULL,
@@ -258,5 +270,5 @@ CREATE TABLE IF NOT EXISTS goose_db_version (
 );
 
 INSERT INTO goose_db_version (version_id, is_applied)
-SELECT version_id, TRUE FROM (SELECT 0 AS version_id UNION ALL SELECT 9 UNION ALL SELECT 10 UNION ALL SELECT 11) AS versions
+SELECT version_id, TRUE FROM (SELECT 0 AS version_id UNION ALL SELECT 9 UNION ALL SELECT 10 UNION ALL SELECT 11 UNION ALL SELECT 12) AS versions
 WHERE NOT EXISTS (SELECT 1 FROM goose_db_version);

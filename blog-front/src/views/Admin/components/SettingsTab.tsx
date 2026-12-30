@@ -3,6 +3,7 @@ import { Spin, Switch, message } from 'antd'
 import { getAdminSiteSettings, updateAdminSiteSettings } from '../../../api/site'
 import { useSettingsStore } from '../../../stores/settingsStore'
 import type { SiteSettings } from '../../../types/api'
+import IPDatabase from './IPDatabase'
 
 export default function SettingsTab() {
   const { enableGuestbook, enableSocials, enableUserEdit, applyServerSettings } = useSettingsStore()
@@ -117,6 +118,7 @@ export default function SettingsTab() {
           </div>
         </div>
       </div>
+      <IPDatabase />
     </div>
   )
 }

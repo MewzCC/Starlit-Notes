@@ -1,0 +1,136 @@
+.holidayDesk .holidayIntro {
+  padding: 20px;
+  margin-bottom: 20px;
+}
+.holidayDesk .holidayIntro p {
+  color: var(--text-secondary);
+  margin: 8px 0 14px;
+}
+.holidayDesk .holidayIntro button,
+.holidayDesk .holidayActions button {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.holidayList {
+  display: grid;
+  gap: 14px;
+}
+.holidayDesk .holidayCard {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) auto;
+  gap: 20px;
+  align-items: center;
+  padding: 22px;
+  overflow-wrap: anywhere;
+}
+.holidayDesk .holidayCard h3 {
+  margin: 8px 0 5px;
+}
+.holidayDesk .holidayCard p,
+.holidayDesk dt {
+  color: var(--text-secondary);
+}
+.holidayDesk .holidayState {
+  color: var(--primary-color);
+  background: var(--accent-soft);
+  border-radius: 6px;
+  padding: 3px 8px;
+  font-size: 12px;
+}
+.holidayDesk dl {
+  margin: 0;
+  display: grid;
+  gap: 7px;
+}
+.holidayDesk dl > div {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr);
+  gap: 6px;
+}
+.holidayDesk dd {
+  margin: 0;
+}
+.holidayDesk dd small {
+  display: block;
+}
+.holidayActions {
+  display: flex;
+  gap: 8px;
+}
+.holidayNotice {
+  margin: 12px 0 !important;
+  color: var(--primary-color) !important;
+}
+.holidayForm {
+  padding: 8px 24px 24px;
+  display: grid;
+  gap: 16px;
+  overflow-wrap: anywhere;
+}
+.holidayForm label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.holidayDesk .holidayForm input:not([type='checkbox']),
+.holidayDesk .holidayForm select {
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--input-bg);
+  color: var(--text-primary);
+  color-scheme: light;
+}
+.holidayDesk .holidayForm input {
+  color-scheme: light;
+}
+[data-theme='dark'] .holidayDesk .holidayForm input,
+[data-theme='dark'] .holidayDesk .holidayForm select {
+  color-scheme: dark;
+}
+.holidayFields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 14px;
+}
+.holidayForm .holidayEnabled {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.holidayEnabled input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+}
+.holidayForm footer {
+  justify-content: flex-end;
+}
+.holidayForm [role='alert'] {
+  color: var(--accent-strong);
+}
+@container (max-width: 760px) {
+  .holidayDesk .holidayCard {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 15px;
+  }
+  .holidayActions {
+    justify-content: flex-end;
+  }
+}
+@media (max-width: 420px) {
+  .holidayDesk .deskHeading {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+  .holidayFields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .holidayForm {
+    padding: 8px 16px 20px;
+  }
+}

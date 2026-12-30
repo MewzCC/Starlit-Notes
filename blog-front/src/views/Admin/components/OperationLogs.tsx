@@ -7,6 +7,11 @@ import { DeskDialog, LoadingState } from './WorkspaceUI'
 import { useResource } from './useResource'
 
 const pageSize = 20
+function ipLabel(row: OperationLog) {
+  const info = row.estimate
+  if (!info || info.location === '未知') return row.location
+  return [info.location, info.provider, info.alternative && '各库结果不同'].filter(Boolean).join(' · ')
+}
 const formatTime = (value: string) => new Date(value).toLocaleString('zh-CN', { hour12: false })
 function boundary(value: string, end = false) {
   if (!value) return undefined
@@ -59,7 +64,7 @@ export default function OperationLogs() {
       <header className="deskHeading">
         <div>
           <h2>日志管理</h2>
-          <p>位置根据 IP 估算</p>
+          <p>按网络出口 IP 估算，使用代理时可能显示节点所在地</p>
         </div>
         <button className="deskPrimary" onClick={refresh} disabled={loading}>
           <ReloadOutlined spin={loading} />
@@ -139,7 +144,7 @@ export default function OperationLogs() {
                 <th>操作人</th>
                 <th>操作类型</th>
                 <th>操作内容</th>
-                <th>IP / 归属地</th>
+                <th>IP / 出口位置</th>
                 <th>结果</th>
                 <th>详情</th>
               </tr>
@@ -166,7 +171,10 @@ export default function OperationLogs() {
                     <td title={row.content || row.endpoint}>{row.content || row.endpoint}</td>
                     <td title={row.ip}>
                       {row.ip}
-                      <small title={row.location}>{row.location}</small>
+                      <small title={ipLabel(row)}>{ipLabel(row)}</small>
+                      {row.estimate?.network && (
+                        <small title={row.estimate.network}>{row.estimate.network}</small>
+                      )}
                     </td>
                     <td>{result(row.status)}</td>
                     <td>
@@ -214,7 +222,17 @@ export default function OperationLogs() {
               请求地址: selected.endpoint,
               来源页面: selected.source || '未提供',
               IP地址: selected.ip,
-              IP归属地: selected.location,
+              出口位置: selected.estimate?.location || selected.location,
+              ...(selected.estimate?.source && { 定位来源: selected.estimate.source }),
+              ...(selected.estimate?.alternative && {
+                其他估算: 'ip2region · ' + selected.estimate.alternative,
+              }),
+              ...(selected.estimate?.provider && { 运营商: selected.estimate.provider }),
+              ...(selected.estimate?.network && { 所属网络: selected.estimate.network }),
+              ...(selected.estimate &&
+                selected.estimate.location !== selected.location && {
+                  记录时位置: selected.location,
+                }),
               客户端: selected.userAgent || '未提供',
             }).map(([label, value]) => (
               <div key={label}>

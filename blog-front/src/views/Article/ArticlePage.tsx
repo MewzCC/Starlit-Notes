@@ -8,6 +8,7 @@ import {
 } from '@ant-design/icons'
 import { Avatar } from 'antd'
 import ReactMarkdown from 'react-markdown'
+import { mediaURL, recoverImage } from '../../utils/media'
 import rehypeHighlight from 'rehype-highlight'
 import remarkGfm from 'remark-gfm'
 import 'highlight.js/styles/atom-one-dark.css'
@@ -277,7 +278,24 @@ export default function ArticlePage({
   ))
   const markdown = (
     <div ref={body} className="articleContent journalMarkdown">
-      <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeHighlight]}>
+      <ReactMarkdown
+        remarkPlugins={[remarkGfm]}
+        rehypePlugins={[rehypeHighlight]}
+        components={{
+          img: ({ src, alt, title }) =>
+            src ? (
+              <img
+                src={mediaURL(src)}
+                data-original={src}
+                alt={alt}
+                title={title}
+                loading="lazy"
+                decoding="async"
+                onError={(e) => recoverImage(e.currentTarget, src)}
+              />
+            ) : null,
+        }}
+      >
         {withoutDuplicateTitle(article)}
       </ReactMarkdown>
     </div>
@@ -358,7 +376,14 @@ export default function ArticlePage({
             </span>
           </div>
         </header>
-        {article.cover && <img className="articleCover" src={article.cover} alt="" />}
+        {article.cover && (
+          <img
+            className="articleCover"
+            src={mediaURL(article.cover)}
+            alt=""
+            onError={(e) => recoverImage(e.currentTarget, article.cover, article.id)}
+          />
+        )}
         {onBack && headings.length > 1 && (
           <details className="journalOutline">
             <summary>本篇目录 · {headings.length} 节</summary>

@@ -13,6 +13,7 @@ import { useReadingStore } from '../../stores/readingStore'
 import { useSettingsStore } from '../../stores/settingsStore'
 import UserProfileEdit from './UserProfileEdit'
 import { noteCover } from '../../utils/noteCover'
+import { previewSources, recoverImage } from '../../utils/media'
 import StationArt from '../Drive/StationArt'
 import './user-page.css'
 
@@ -105,7 +106,14 @@ export default function UserPage({ onNavigate, tab = 'profile' }: UserPageProps)
                   onClick={() => onNavigate({ name: 'article', params: { id: entry.id } })}
                 >
                   <span>
-                    <img src={entry.cover || noteCover(entry.id)} alt="" />
+                    <img
+                      {...previewSources(entry.cover || noteCover(entry.id))}
+                      alt=""
+                      loading="lazy"
+                      onError={(e) =>
+                        recoverImage(e.currentTarget, entry.cover || noteCover(entry.id), entry.id)
+                      }
+                    />
                     {entry.isFavorited && <i aria-label="已收藏" />}
                   </span>
                   <strong>{entry.title}</strong>
