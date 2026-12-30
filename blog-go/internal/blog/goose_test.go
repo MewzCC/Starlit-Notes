@@ -90,12 +90,20 @@ func TestGooseMigration(t *testing.T) {
 		}
 	}
 	want := fresh.schema(t)
-	for _, mode := range []string{"complete", "missing historical tables"} {
+	for _, mode := range []string{"complete", "version 009", "missing historical tables"} {
 		t.Run(mode, func(t *testing.T) {
 			old := migrationDatabase(t)
 			old.legacy(t)
 			old.exec(t, "INSERT INTO site_settings VALUES (123,1,0,1)")
-			if mode != "complete" {
+			if mode == "version 009" {
+				raw, err := os.ReadFile("../../migrations/增量/009_goose_version.sql")
+				if err != nil {
+					t.Fatal(err)
+				}
+				old.exec(t, string(raw))
+				old.exec(t, "INSERT INTO goose_db_version(version_id,is_applied) VALUES (0,1),(9,1)")
+			}
+			if mode == "missing historical tables" {
 				old.exec(t, "DROP TABLE article_categories,article_tag_names,assistant_settings,assistant_personas,image_assets,daily_views,operation_logs")
 			}
 			for range 2 {
@@ -121,7 +129,7 @@ func TestGooseMigration(t *testing.T) {
 				if err := db.QueryRow("SELECT GROUP_CONCAT(version_id ORDER BY id) FROM goose_db_version").Scan(&got); err != nil {
 					t.Fatal(err)
 				}
-				if !strings.HasPrefix(got+",", "0,9,") || versions != "" && got != versions {
+				if !strings.HasPrefix(got+",", "0,9,10,") || versions != "" && got != versions {
 					t.Fatalf("inconsistent versions %q vs %q", got, versions)
 				}
 				versions = got

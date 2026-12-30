@@ -41,6 +41,16 @@ const defaultPersonas = {
   },
 }
 const personas = { ...defaultPersonas }
+const seo = {
+  title: '星夜随笔',
+  description: '记录海岛、生活和技术。',
+  keywords: '随笔,技术',
+  origin: 'https://starlitnotes.duckdns.org',
+  previous: '',
+  google: '',
+  bing: '',
+  baidu: '',
+}
 const site = { enableGuestbook: true, enableSocials: true, enableUserEdit: false }
 const published = () => articles.filter((a) => !a.status || a.status === 'approved')
 const groupList = (kind: Kind, all: boolean) => {
@@ -145,6 +155,22 @@ export const demoAdapter: AxiosAdapter = async (config) => {
   }
 
   if (url === '/admin/logs') return respond({ list: [], total: 0 })
+  if (url === '/admin/seo') {
+    if (method === 'put') return respond({ ...Object.assign(seo, submit()) })
+    return respond({
+      settings: { ...seo },
+      counts: [
+        { kind: 'search', engine: 'Google', hits: 36 },
+        { kind: 'bot', engine: 'bingbot', hits: 13 },
+      ],
+      posts: published().map((a) => ({
+        id: a.id,
+        title: a.title,
+        issues: a.cover ? [] : ['缺少分享封面'],
+      })),
+    })
+  }
+  if (url === '/admin/seo/links') return respond({ total: 0, results: [] })
   if (url === '/admin/dashboard') {
     const posts = published()
     const sum = (prop: 'likes' | 'views' | 'favorites' | 'comments') =>

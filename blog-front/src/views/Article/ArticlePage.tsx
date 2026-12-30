@@ -82,10 +82,13 @@ export default function ArticlePage({
   const hasArticle = !!article
   useEffect(() => {
     if (!article || (article.status && article.status !== 'approved')) return
-    document.title = article.title + ' · 星夜随笔'
+    const siteTitle =
+      document.querySelector<HTMLMetaElement>('meta[property="og:site_name"]')?.content ||
+      '星夜随笔'
+    document.title = article.title + ' · ' + siteTitle
     useOpenNote.setState({ note: article })
     return () => {
-      document.title = 'Starlit Notes · 星夜随笔'
+      document.title = siteTitle
       useOpenNote.setState({ note: undefined })
     }
   }, [article])

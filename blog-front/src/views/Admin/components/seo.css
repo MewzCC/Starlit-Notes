@@ -1,0 +1,150 @@
+.seoCenter {
+  overflow-wrap: anywhere;
+}
+.seoCenter .deskPanel {
+  margin: 0 0 var(--gap);
+  min-inline-size: 0;
+}
+.seoCenter nav,
+.seoCenter .seoFilter,
+.seoCenter .deskPanel header,
+.seoCenter footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.seoCenter nav,
+.seoCenter .seoFilter {
+  margin-bottom: 16px;
+}
+.seoCenter .seoFilter {
+  margin-top: 16px;
+  align-items: center;
+}
+.desk.seoCenter button {
+  min-height: 38px;
+  border-radius: 10px;
+  padding: 6px 12px;
+}
+.seoCenter button[aria-pressed='true'] {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-weight: 650;
+}
+.seoCenter .seoFiles,
+.seoCenter .seoColumns {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 18px;
+}
+.seoCenter .seoFiles a,
+.seoCenter .seoPreview {
+  display: grid;
+  gap: 5px;
+  color: inherit;
+  text-decoration: none;
+  background: var(--input-bg);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px;
+}
+.seoCenter .seoFiles a:hover {
+  border-color: var(--accent);
+}
+.seoCenter .seoFiles strong,
+.seoCenter .seoPreview strong {
+  color: var(--accent-strong);
+  font-size: 16px;
+}
+.seoCenter .seoColumns {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px;
+}
+.seoCenter h4 {
+  margin: 0 0 12px;
+}
+.seoCenter .seoBar {
+  display: grid;
+  grid-template-columns: minmax(90px, 1fr) 2fr auto;
+  gap: 12px;
+  align-items: center;
+  margin: 8px 0;
+}
+.seoCenter progress {
+  width: 100%;
+  accent-color: var(--accent);
+  height: 9px;
+}
+.seoCenter label {
+  display: grid;
+  gap: 7px;
+  margin-top: 15px;
+}
+.desk.seoCenter input,
+.seoCenter textarea {
+  min-width: 0;
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--input-bg);
+  padding: 10px 12px;
+  color: var(--text-primary);
+  font: inherit;
+  resize: vertical;
+}
+.seoCenter .seoPreview {
+  margin: 16px 0 0;
+}
+.seoCenter .seoFilter input {
+  flex: 1;
+  min-width: 120px;
+}
+.seoCenter summary {
+  cursor: pointer;
+  padding: 6px 0;
+}
+.seoCenter details p {
+  margin: 6px 0;
+}
+.seoCenter .seoPost {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  border-top: 1px solid var(--line);
+  padding: 14px 0;
+  gap: 8px;
+}
+.seoCenter .seoPost b {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.seoCenter .seoPost small {
+  display: block;
+  margin-top: 4px;
+}
+@container (max-width:640px) {
+  .seoCenter .seoFiles,
+  .seoCenter .seoColumns {
+    grid-template-columns: 1fr;
+  }
+  .seoCenter .seoPost {
+    grid-template-columns: auto 1fr;
+    justify-items: start;
+  }
+  .seoCenter .seoPost div {
+    grid-column: 1/-1;
+  }
+  .desk.seoCenter button {
+    padding: 6px 8px;
+    font-size: 13px;
+  }
+  .seoCenter nav {
+    gap: 3px;
+  }
+  .seoCenter .deskPanel header {
+    align-items: flex-start;
+  }
+}

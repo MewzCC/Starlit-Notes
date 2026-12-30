@@ -65,18 +65,23 @@ func sendXML(c *gin.Context, mime string, doc any) {
 }
 
 func (a *App) discovery(c *gin.Context) {
-	base := a.cfg.PublicURL
-	if base == "" {
-		scheme := "http"
-		if c.Request.TLS != nil || c.GetHeader("X-Forwarded-Proto") == "https" {
-			scheme = "https"
-		}
-		base = scheme + "://" + c.Request.Host
-		if !validOrigin(base) {
-			c.Status(400)
+	settings, err := a.seo(a.db.WithContext(c.Request.Context()))
+	if err != nil {
+		c.Status(503)
+		return
+	}
+	base := settings.Origin
+	page := c.Query("page")
+	// Keep the admin and sign-in routes available to correct a migration.
+	publicDocument := page == "" || page == "home" || page == "article" || c.Request.URL.Path != "/" && c.Request.URL.Path != "/index.html"
+	if settings.Previous != "" && publicDocument {
+		old, _ := url.Parse(settings.Previous)
+		if strings.EqualFold(c.Request.Host, old.Host) {
+			c.Redirect(301, base+c.Request.URL.RequestURI())
 			return
 		}
 	}
+	defer a.countSEO(c)
 	c.Header("Cache-Control", "no-cache")
 	if c.Request.URL.Path == "/robots.txt" {
 		c.String(200, "User-agent: *\nAllow: /\nSitemap: %s/sitemap.xml\n", base)
@@ -99,7 +104,6 @@ func (a *App) discovery(c *gin.Context) {
 		sendXML(c, "application/xml", doc)
 		return
 	}
-	page := c.Query("page")
 	var rows []article
 	if c.Request.URL.Path == "/rss.xml" || page == "" || page == "home" {
 		if err := published.Select("id,title,summary,category,publish_date").Limit(20).Find(&rows).Error; err != nil {
@@ -108,7 +112,7 @@ func (a *App) discovery(c *gin.Context) {
 		}
 	}
 	if c.Request.URL.Path == "/rss.xml" {
-		feed := rssFeed{Version: "2.0", Title: siteTitle, Link: base + "/", Description: siteIntro, Language: "zh-CN"}
+		feed := rssFeed{Version: "2.0", Title: settings.Title, Link: base + "/", Description: settings.Description, Language: "zh-CN"}
 		for _, row := range rows {
 			feed.Items = append(feed.Items, rssItem{row.Title, articleURL(base, row.ID), rssID{false, row.ID}, row.PublishDate.UTC().Format(time.RFC1123Z), row.Category, html.EscapeString(row.Summary)})
 		}
@@ -116,7 +120,7 @@ func (a *App) discovery(c *gin.Context) {
 		return
 	}
 
-	data := publicPage{Title: siteTitle, Description: siteIntro, Image: base + "/starlit-512.png", Kind: "website"}
+	data := publicPage{Settings: settings, Title: settings.Title, Description: settings.Description, Image: base + "/starlit-512.png", Kind: "website"}
 	status := 200
 	switch page {
 	case "", "home":
@@ -134,7 +138,7 @@ func (a *App) discovery(c *gin.Context) {
 			c.Status(503)
 			return
 		} else {
-			data.Title = row.Title + " · 星夜随笔"
+			data.Title = row.Title + " · " + settings.Title
 			data.URL = articleURL(base, row.ID)
 			data.Description = row.Summary
 			data.Kind = "article"
@@ -165,6 +169,7 @@ func (a *App) discovery(c *gin.Context) {
 
 type pageLink struct{ URL, Title string }
 type publicPage struct {
+	Settings                             seoSettings
 	Title, Description, Image, Kind, URL string
 	Article                              *article
 	Links                                []pageLink
@@ -172,6 +177,12 @@ type publicPage struct {
 
 var pageHead = template.Must(template.New("head").Parse(`<title>{{.Title}}</title>
 <link rel="alternate" type="application/rss+xml" title="星夜随笔" href="/rss.xml">
+<meta name="application-name" content="{{.Settings.Title}}">
+<meta property="og:site_name" content="{{.Settings.Title}}">
+{{if .Settings.Keywords}}<meta name="keywords" content="{{.Settings.Keywords}}">{{end}}
+{{if .Settings.Google}}<meta name="google-site-verification" content="{{.Settings.Google}}">{{end}}
+{{if .Settings.Bing}}<meta name="msvalidate.01" content="{{.Settings.Bing}}">{{end}}
+{{if .Settings.Baidu}}<meta name="baidu-site-verification" content="{{.Settings.Baidu}}">{{end}}
 <meta name="description" content="{{.Description}}">
 <meta property="og:title" content="{{.Title}}">
 <meta property="og:description" content="{{.Description}}">

@@ -103,7 +103,7 @@ var operationNames = map[string]string{
 	"POST /admin/articles/:id/approve": "审核通过", "POST /admin/articles/:id/reject": "驳回文章", "POST /admin/articles/:id/unpublish": "下架文章",
 	"POST /admin/images": "上传图片", "DELETE /admin/images/:id": "删除图片", "POST /upload/video": "上传视频",
 	"POST /videos/:videoKey/danmaku": "发送弹幕", "POST /videos/:videoKey/events": "视频事件",
-	"POST /assistant/chat": "使用 AI 助手", "PUT /admin/settings": "更新系统设置", "PUT /admin/ai": "更新 AI 配置",
+	"POST /assistant/chat": "使用 AI 助手", "PUT /admin/seo": "更新 SEO 设置", "PUT /admin/settings": "更新系统设置", "PUT /admin/ai": "更新 AI 配置",
 	"POST /admin/ai/models": "获取模型", "POST /admin/ai/test": "测试 AI", "PUT /admin/ai/personas/:mode": "修改 AI 角色",
 	"POST /admin/categories": "新增分类", "PUT /admin/categories/:id": "修改分类", "DELETE /admin/categories/:id": "删除分类",
 	"POST /admin/tags": "新增标签", "PUT /admin/tags/:id": "修改标签", "DELETE /admin/tags/:id": "删除标签",

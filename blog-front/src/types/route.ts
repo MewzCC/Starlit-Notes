@@ -1,5 +1,6 @@
 export type AdminTab =
   | 'dashboard'
+  | 'seo'
   | 'articles'
   | 'images'
   | 'logs'

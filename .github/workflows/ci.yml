@@ -112,6 +112,10 @@ jobs:
           done
           [ "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:18080/uploads/missing.mp4)" = 404 ]
           [ "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:18080/api/admin/settings)" = 403 ]
+          curl -fsS http://127.0.0.1:18080/robots.txt | grep -q '^Sitemap: https://starlitnotes.duckdns.org/sitemap.xml'
+          curl -fsS http://127.0.0.1:18080/rss.xml | grep -q '<rss version="2.0">'
+          curl -fsS http://127.0.0.1:18080/sitemap.xml | grep -q '<urlset xmlns='
+          [ "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:18080/api/admin/seo)" = 403 ]
           docker exec blog-ci /app/migrate up
           docker exec blog-ci /app/migrate status
           echo "image verification passed"

@@ -10,6 +10,7 @@ import {
   TagsOutlined,
   RobotOutlined,
   HistoryOutlined,
+  SearchOutlined,
 } from '@ant-design/icons'
 import NoteTheme from '../../components/Layout/NoteTheme'
 import AISettings from './components/AISettings'
@@ -24,6 +25,7 @@ import OperationLogs from './components/OperationLogs'
 import PostManager from './components/PostManager'
 import ImageManager from './components/ImageManager'
 import './workspace.css'
+import SeoCenter from './components/SeoCenter'
 
 const { Sider, Content } = Layout
 export default function AdminPage({
@@ -73,6 +75,7 @@ export default function AdminPage({
               { key: 'tags', icon: <TagsOutlined />, label: '标签管理' },
               { key: 'ai', icon: <RobotOutlined />, label: 'AI 配置' },
               { key: 'logs', icon: <HistoryOutlined />, label: '日志管理' },
+              { key: 'seo', icon: <SearchOutlined />, label: 'SEO 管理' },
               { key: 'settings', icon: <SettingOutlined />, label: '系统设置' },
             ]}
           />
@@ -91,6 +94,8 @@ export default function AdminPage({
             <AISettings onSaved={onAIChange} />
           ) : tab === 'tags' || tab === 'categories' ? (
             <MetadataTab key={tab} kind={tab} />
+          ) : tab === 'seo' ? (
+            <SeoCenter onWrite={onWrite} />
           ) : tab === 'settings' ? (
             <SettingsTab />
           ) : (

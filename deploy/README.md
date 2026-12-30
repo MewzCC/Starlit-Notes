@@ -52,7 +52,23 @@ curl -sS -o /dev/null -w '%{http_code} %{content_type}\n' https://blog.example.c
 
 ## RSS 订阅与搜索收录
 
-在部署目录的 `.env` 中设置 `BLOG_PUBLIC_URL=https://blog.example.com`，替换为实际公开地址，仅包含协议、域名和可选端口。留空时按请求地址生成链接。使用外层 HTTPS 代理时请明确填写 HTTPS 地址，容器内部看到的协议可能是 HTTP。修改后重建应用容器使配置生效，无需修改数据库。
+当前公开地址为 `https://starlitnotes.duckdns.org`。后台 → SEO 管理 → 站点设置保存的地址优先，其次读取部署目录 .env 的 `BLOG_PUBLIC_URL`，都未设置时默认使用上述地址。其他站点请显式配置自己的地址，仅包含协议、主机和可选端口。后台保存立即生效，修改环境变量需要重建应用容器。
+
+### 服务器 Agent 部署检查
+
+1. 检查部署目录的 `.env`，如已有其他地址请改为 `BLOG_PUBLIC_URL=https://starlitnotes.duckdns.org`。不需要新增 GitHub Secrets。保留 GitHub Actions 验证和服务器每两分钟轮询成功 SHA 的流程。沿用 `deploy/update.sh` 先用同一镜像运行迁移，再替换容器。010 新建 seo_settings、seo_daily 两张表，不要手工执行全量 SQL。
+2. 公网 HTTPS 入口经 Tailscale 转发到容器 Nginx，保留 Host、查询字符串、User-Agent 和 Referer。Nginx 可使用 `proxy_set_header Host $http_host;`。不要将公开文件回退到静态首页，不要缓存 HTML、订阅文件或管理接口。保留 /api/ 与 /uploads/ 的代理。外链检测需要应用容器能解析公网 DNS 和出站访问 HTTP/HTTPS，无需开放新的入站端口。
+3. 发布后从公网检查以下返回值。登录 `/?page=admin&tab=seo` 确认站点地址，旧站地址留空。只有将来两域名均指向该服务且证书有效时再启用旧域名 301。请先核对，浏览器可能长期缓存 301。
+4. 搜索平台验证由站点所有者在后台填写 meta 的 content 值，随后在各平台完成验证、提交地图。统计按 UTC 汇总，爬虫使用 User-Agent 估算，搜索来源依赖 Referer。历史数据不回填。
+
+```sh
+base=https://starlitnotes.duckdns.org
+curl -fsS "$base/robots.txt" | grep -F "Sitemap: $base/sitemap.xml"
+curl -fsS "$base/sitemap.xml" | grep -F "<loc>$base/</loc>"
+curl -fsS "$base/rss.xml" | grep -F '<rss version="2.0">'
+curl -fsS "$base/" | grep -F "rel=\"canonical\""
+curl -sS -o /dev/null -w '%{http_code}\n' "$base/api/admin/seo" # 未登录预期 403
+```
 
 完整部署由 Nginx 提供静态资源，Go 读取镜像内的 `/usr/share/nginx/html/index.html` 并为首页和公开文章生成首屏 HTML。自建反向代理请保留查询参数，将 `/`、`/index.html`、`/rss.xml`、`/sitemap.xml` 和 `/robots.txt` 转发至应用。不要将不同查询参数的网页缓存为同一份 HTML。纯静态演示站不提供这些后端能力。
 

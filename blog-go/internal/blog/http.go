@@ -111,6 +111,9 @@ func (a *App) Router() *gin.Engine {
 		g.HEAD(path, a.discovery)
 	}
 	api := g.Group("/api")
+	api.GET("/admin/seo", a.handle(admin, seoOverview))
+	api.PUT("/admin/seo", a.handle(admin, saveSEO))
+	api.GET("/admin/seo/links", a.handle(admin, auditLinks))
 	api.POST("/auth/login", a.handle(public, login))
 	api.POST("/auth/logout", a.handle(signedIn, logout))
 	api.GET("/auth/me", a.handle(signedIn, me))

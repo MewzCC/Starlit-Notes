@@ -236,6 +236,19 @@ CREATE TABLE IF NOT EXISTS operation_logs (
   INDEX idx_operation_ip (ip, created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+CREATE TABLE IF NOT EXISTS seo_settings (
+  id TINYINT UNSIGNED NOT NULL PRIMARY KEY,
+  settings JSON NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS seo_daily (
+  day DATE NOT NULL,
+  kind VARCHAR(12) NOT NULL,
+  engine VARCHAR(32) NOT NULL,
+  hits BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  PRIMARY KEY (day, kind, engine)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 CREATE TABLE IF NOT EXISTS goose_db_version (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   version_id BIGINT NOT NULL,
@@ -244,5 +257,5 @@ CREATE TABLE IF NOT EXISTS goose_db_version (
 );
 
 INSERT INTO goose_db_version (version_id, is_applied)
-SELECT version_id, TRUE FROM (SELECT 0 AS version_id UNION ALL SELECT 9) AS versions
+SELECT version_id, TRUE FROM (SELECT 0 AS version_id UNION ALL SELECT 9 UNION ALL SELECT 10) AS versions
 WHERE NOT EXISTS (SELECT 1 FROM goose_db_version);
