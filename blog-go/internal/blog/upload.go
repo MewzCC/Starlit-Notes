@@ -67,27 +67,20 @@ func upload(r *request) (any, error) {
 	if !validVideo(ext, header, h.Size) {
 		return nil, bad("文件内容不是有效的 MP4 或 WebM 视频")
 	}
-	if err := os.MkdirAll(r.cfg.UploadDir, 0755); err != nil {
-		return nil, err
-	}
 	key := "video_" + strings.ReplaceAll(uuid.NewString(), "-", "")
-	path := filepath.Join(r.cfg.UploadDir, key+ext)
+	name := key + ext
 	url := "/uploads/" + key + ext
-	out, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_EXCL, 0644)
+	path, err := r.saveUpload(r.ctx, name, io.MultiReader(bytes.NewReader(header), f), h.Size, mime)
 	if err != nil {
 		return nil, err
 	}
 	saved := false
 	defer func() {
 		if !saved {
-			os.Remove(path)
+			r.discardUpload(name)
 		}
 	}()
-	n, err := io.Copy(out, io.MultiReader(bytes.NewReader(header), f))
-	closeErr := out.Close()
-	if err != nil || closeErr != nil || n != h.Size {
-		return nil, fail(500, "视频保存失败")
-	}
+	n := h.Size
 	t := now()
 	err = r.db.Exec(`INSERT INTO video_assets(id,created_at,updated_at,video_key,file_path,public_url,mime,size)
  VALUES(?,?,?,?,?,?,?,?)`, uuid.NewString(), t, t, key, path, url, mime, n).Error
@@ -112,18 +105,17 @@ func (a *App) serveUpload(c *gin.Context) {
 		c.Status(404)
 		return
 	}
-	file, err := os.OpenInRoot(a.cfg.UploadDir, name)
+	file, modified, err := a.openUpload(c.Request.Context(), name)
 	if err != nil {
-		c.Status(404)
+		if errors.Is(err, os.ErrNotExist) {
+			c.Status(404)
+		} else {
+			c.Status(503)
+		}
 		return
 	}
 	defer file.Close()
-	info, err := file.Stat()
-	if err != nil || !info.Mode().IsRegular() {
-		c.Status(404)
-		return
-	}
 	c.Header("Content-Type", mime)
 	c.Header("X-Content-Type-Options", "nosniff")
-	http.ServeContent(c.Writer, c.Request, name, info.ModTime(), file)
+	http.ServeContent(c.Writer, c.Request, name, modified, file)
 }

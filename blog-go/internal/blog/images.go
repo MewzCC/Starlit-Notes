@@ -8,7 +8,6 @@ import (
 	_ "image/png"
 	"io"
 	"net/http"
-	"os"
 	"path/filepath"
 	"strings"
 	"time"
@@ -68,19 +67,14 @@ func uploadImage(r *request) (any, error) {
 	if _, _, err = image.Decode(bytes.NewReader(b)); err != nil {
 		return nil, bad("图片内容损坏")
 	}
-	if err = os.MkdirAll(r.cfg.UploadDir, 0755); err != nil {
-		return nil, err
-	}
 	id := uuid.NewString()
 	name := "image_" + id + ext
-	path := filepath.Join(r.cfg.UploadDir, name)
-	if err = os.WriteFile(path, b, 0644); err != nil {
-		os.Remove(path)
+	if _, err = r.saveUpload(r.ctx, name, bytes.NewReader(b), int64(len(b)), imageMIME[ext]); err != nil {
 		return nil, err
 	}
 	item := imageAsset{ID: id, Name: h.Filename, URL: "/uploads/" + name, Size: h.Size, Width: cfg.Width, Height: cfg.Height, CreatedAt: now()}
 	if err = r.db.Create(&item).Error; err != nil {
-		os.Remove(path)
+		r.discardUpload(name)
 		return nil, err
 	}
 	return item, nil
@@ -110,7 +104,7 @@ func deleteImage(r *request) (any, error) {
 		if err := tx.Delete(&item).Error; err != nil {
 			return err
 		}
-		if err := os.Remove(filepath.Join(r.cfg.UploadDir, name)); err != nil && !errors.Is(err, os.ErrNotExist) {
+		if err := r.removeUpload(r.ctx, name); err != nil {
 			return err
 		}
 		return nil

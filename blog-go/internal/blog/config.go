@@ -11,6 +11,7 @@ import (
 	"time"
 
 	driver "github.com/go-sql-driver/mysql"
+	"github.com/minio/minio-go/v7"
 	"github.com/redis/go-redis/v9"
 	"gorm.io/driver/mysql"
 	"gorm.io/gorm"
@@ -26,6 +27,7 @@ type Config struct {
 	Secret                                             []byte
 	Lifetime                                           time.Duration
 	Mail                                               mailConfig
+	Objects                                            objectConfig
 }
 
 func mysqlDSN(raw, username, password string) (string, error) {
@@ -140,6 +142,11 @@ func LoadConfig() (Config, error) {
 	c.AdminEmail = env("DEFAULT_ADMIN_EMAIL", "admin@example.com")
 	c.AdminPassword = get("DEFAULT_ADMIN_PASSWORD")
 	c.UploadDir = env("UPLOAD_DIR", "uploads")
+	c.Objects = objectConfig{
+		Endpoint: get("MINIO_ENDPOINT"), AccessKey: get("MINIO_ACCESS_KEY"),
+		SecretKey: get("MINIO_SECRET_KEY"), Bucket: get("MINIO_BUCKET"),
+		Region: env("MINIO_REGION", "us-east-1"), Secure: !strings.EqualFold(env("MINIO_SECURE", "true"), "false"),
+	}
 	c.IndexFile = env("BLOG_INDEX_FILE", "../blog-front/dist/index.html")
 	c.PublicURL = strings.TrimSuffix(get("BLOG_PUBLIC_URL"), "/")
 	if c.PublicURL != "" && !validOrigin(c.PublicURL) {
@@ -166,14 +173,19 @@ func LoadConfig() (Config, error) {
 }
 
 type App struct {
-	cfg   Config
-	db    *gorm.DB
-	cache *redis.Client
-	state authState
-	geo   regionDB
+	cfg     Config
+	db      *gorm.DB
+	cache   *redis.Client
+	state   authState
+	geo     regionDB
+	objects *minio.Client
 }
 
 func Open(cfg Config) (*App, error) {
+	objects, err := newObjectClient(cfg.Objects)
+	if err != nil {
+		return nil, err
+	}
 	db, err := gorm.Open(mysql.Open(cfg.DSN), &gorm.Config{Logger: logger.Default.LogMode(logger.Silent), TranslateError: true})
 	if err != nil {
 		return nil, err
@@ -185,7 +197,7 @@ func Open(cfg Config) (*App, error) {
 	pool.SetConnMaxLifetime(3 * time.Minute)
 	pool.SetMaxOpenConns(25)
 	pool.SetMaxIdleConns(8)
-	a := &App{cfg: cfg, db: db, cache: redis.NewClient(&cfg.Redis)}
+	a := &App{cfg: cfg, db: db, cache: redis.NewClient(&cfg.Redis), objects: objects}
 	if err = initCategories(db); err != nil {
 		a.Close()
 		return nil, err

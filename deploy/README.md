@@ -50,6 +50,16 @@ curl -sS -o /dev/null -w '%{http_code} %{content_type}\n' https://blog.example.c
 - 遇到表结构差异，核对目标库、`SHOW CREATE TABLE` 和 [008 快照](../blog-go/migrations/baseline_008.sql)。确认原因并修复后再运行。禁止删表重建、手改版本或强制跳过。
 - MySQL DDL 可能已部分生效。检查实际结构和数据，优先前向修复。若健康检查在容器替换后失败，旧容器可能已经停止。仅在数据库兼容时恢复旧镜像，数据库恢复须另行确认，不自动执行 Down。
 
+## 上传文件与共用 MinIO
+
+默认上传至 `UPLOAD_DIR`，Compose 将宿主机 `./uploads` 挂载到 `/data/uploads`。前端自带图片在镜像的 `/usr/share/nginx/html`，不属于上传文件。启用 MinIO 后，新增图片和视频写入 `MINIO_BUCKET`，数据库和公开链接仍使用 `/uploads/文件名`，由博客服务读取私有对象并提供 GET、HEAD 与 Range 响应，无需公开桶或开放 MinIO 入站端口。对象不存在时仍可读取旧的本地上传文件；MinIO 故障时返回错误，不静默改写本地存储。
+
+复用 AIWorkmate 实例时，使用独立私有桶 `starlit-notes` 和仅授权该桶的专用账号。设置部署 `.env` 的 `MINIO_ENDPOINT`（主机:端口，不含协议）、`MINIO_ACCESS_KEY`、`MINIO_SECRET_KEY`、`MINIO_BUCKET=starlit-notes`、`MINIO_REGION=us-east-1`。Docker 私有网络 HTTP 连接设置 `MINIO_SECURE=false`；HTTPS 设置 `true`。为两个 Compose 项目的 MinIO/博客服务持久声明同一外部 Docker 网络，不使用临时容器 IP。保留 `uploads` 挂载以兼容历史文件，不自动复制或删除历史文件。共用实例不会减少照片本身的容量；不要双份复制来声称节省空间。
+
+桶和专用账号由运维预先创建，应用启动不创建桶或修改权限。桶级允许 `s3:GetBucketLocation`、`s3:ListBucket`、`s3:ListBucketMultipartUploads`；仅对 `arn:aws:s3:::starlit-notes/*` 允许 `s3:GetObject`、`s3:PutObject`、`s3:DeleteObject`、`s3:AbortMultipartUpload`、`s3:ListMultipartUploadParts`。不授权其他桶，不给匿名读写。备份 MinIO 数据卷与凭据，保留原有 AIWorkmate 配置及数据。
+
+配置完成后沿用成功 CI SHA 的两分钟轮询部署、同一镜像先迁移再替换容器。检查真实上传、读取、Range、删除和跨桶拒绝，确认本地目录没有新增副本。用隔离 MinIO 运行 `BLOG_TEST_MINIO_ENDPOINT`、`BLOG_TEST_MINIO_ACCESS_KEY`、`BLOG_TEST_MINIO_SECRET_KEY` 对应测试；测试账号不可指向生产。
+
 ## RSS 订阅与搜索收录
 
 当前公开地址为 `https://starlitnotes.duckdns.org`。后台 → SEO 管理 → 站点设置保存的地址优先，其次读取部署目录 .env 的 `BLOG_PUBLIC_URL`，都未设置时默认使用上述地址。其他站点请显式配置自己的地址，仅包含协议、主机和可选端口。后台保存立即生效，修改环境变量需要重建应用容器。
