@@ -10,7 +10,21 @@ export type KnowledgeDoc = {
 }
 export type Passage = { heading: string; text: string; line: number }
 export type Reference = Passage & Pick<KnowledgeDoc, 'id' | 'title' | 'kind'> & { score: number }
+export type KnowledgeMemory = {
+  bodyReads: number
+  sampled: string
+  cacheBytes: number
+  limitBytes: number
+  fullBytes: number
+  directoryBytes: number
+  cachedDocs: number
+  coldDocs: number
+  heapBytes: number
+  runtimeBytes: number
+  rssBytes?: number
+}
 export type KnowledgeSettings = {
+  cacheMiB: number
   size: number
   limit: number
   weights: number[]
@@ -25,11 +39,15 @@ export type KnowledgeSummary = {
   failed: boolean
   synced: string
   settings: KnowledgeSettings
+  memory: KnowledgeMemory
 }
 export type SearchResult = { references: Reference[]; rewrite: string; ms: number }
 const base = '/admin/knowledge'
 const docs = base + '/documents'
 const options = { silentError: true, timeout: 90000 }
+export const loadKnowledgeMemory = async (signal: AbortSignal) =>
+  (await request.get<{ data: KnowledgeMemory }>(base + '/memory', { silentError: true, signal }))
+    .data.data
 export const loadKnowledge = async () =>
   (await request.get<{ data: KnowledgeSummary }>(base, options)).data.data
 export const previewDocument = async (id: string) =>

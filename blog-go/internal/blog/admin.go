@@ -5,7 +5,10 @@ import (
 	"strings"
 	"time"
 
+	"errors"
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 func review(r *request) (any, error) {
@@ -31,12 +34,23 @@ func review(r *request) (any, error) {
 
 func moderate(status string) endpoint {
 	return func(r *request) (any, error) {
-		res := r.db.Exec("UPDATE articles SET status=?,updated_at=? WHERE id=?", status, now(), r.Param("id"))
-		if res.Error != nil {
-			return nil, res.Error
-		}
-		if res.RowsAffected == 0 {
-			return nil, notFound("文章不存在")
+		id := r.Param("id")
+		err := r.db.Transaction(func(tx *gorm.DB) error {
+			var a article
+			err := tx.Table("articles").Select("author_id,status").Clauses(clause.Locking{Strength: "UPDATE"}).Where("id=?", id).Take(&a).Error
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				return notFound("文章不存在")
+			}
+			if err != nil || a.Status == status {
+				return err
+			}
+			if err = tx.Exec("UPDATE articles SET status=?,updated_at=? WHERE id=?", status, now(), id).Error; err != nil {
+				return err
+			}
+			return r.notify(tx, notice{Kind: strings.ToLower(status), Recipient: a.AuthorID, ArticleID: id})
+		})
+		if err != nil {
+			return nil, err
 		}
 		r.invalidateMeta()
 		if status == "APPROVED" {

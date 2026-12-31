@@ -269,7 +269,7 @@ func reaction(kind string) endpoint {
 		err := r.db.Transaction(func(tx *gorm.DB) error {
 			// Serialize toggles per article even on legacy schemas lacking a unique reaction index.
 			var a article
-			err := tx.Table("articles").Select("id").Clauses(clause.Locking{Strength: "UPDATE"}).Where("id=?", id).Take(&a).Error
+			err := tx.Table("articles").Select("id,author_id").Clauses(clause.Locking{Strength: "UPDATE"}).Where("id=?", id).Take(&a).Error
 			if errors.Is(err, gorm.ErrRecordNotFound) {
 				return notFound("文章不存在")
 			}
@@ -283,6 +283,11 @@ func reaction(kind string) endpoint {
 			active = res.RowsAffected == 0
 			if active {
 				if err := tx.Exec("INSERT INTO article_reactions(id,article_id,reaction_type,user_id,visitor_id,created_at) VALUES(?,?,?,?,?,?)", uuid.NewString(), id, kind, uid, vid, now()).Error; err != nil {
+					return err
+				}
+			}
+			if kind == "like" {
+				if err := r.likeNotice(tx, a.AuthorID, id, "", active); err != nil {
 					return err
 				}
 			}

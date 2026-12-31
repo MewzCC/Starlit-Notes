@@ -16,6 +16,7 @@ import {
 } from '../../../api/knowledge'
 import { DeskDialog, LoadingState } from './WorkspaceUI'
 import { errorText, useResource } from './useResource'
+import KnowledgeMemoryPanel from './KnowledgeMemoryPanel'
 import './knowledge.css'
 
 const kinds = { article: '博客文章', faq: '常见问答', markdown: 'Markdown' }
@@ -29,10 +30,12 @@ type Modal =
 const empty: Draft = { id: '', title: '', kind: 'faq', enabled: false, count: 0, content: '' }
 function RetrievalSettings({
   initial,
+  fullBytes,
   onSave,
   busy,
 }: {
   initial: KnowledgeSettings
+  fullBytes: number
   onSave: (s: KnowledgeSettings) => void
   busy: boolean
 }) {
@@ -45,6 +48,32 @@ function RetrievalSettings({
         onSave(s)
       }}
     >
+      <h3>索引缓存</h3>
+      <label className="kbLimit">
+        缓存容量上限（MiB）
+        <input
+          id="kb-cache-limit"
+          type="number"
+          min={0}
+          max={4096}
+          step={1}
+          required
+          aria-describedby="kb-limit-hint"
+          value={Number.isNaN(s.cacheMiB) ? '' : s.cacheMiB}
+          onChange={(e) => set({ ...s, cacheMiB: e.target.valueAsNumber })}
+        />
+      </label>
+      <small id="kb-limit-hint">
+        每个 Go 进程可设 0 至 4096 MiB，默认 64
+        MiB。仅限分段和词频缓存，文档目录与临时内存另计。空间不足时优先保留最近引用的文档。当前全量缓存至少需要{' '}
+        {Math.ceil(fullBytes / 1048576)} MiB。
+      </small>
+      {s.cacheMiB >= 0 && (s.cacheMiB === 0 || s.cacheMiB * 1048576 < fullBytes) && (
+        <p className="kbNotice" role="status">
+          {s.cacheMiB === 0 ? '关闭缓存后，所有资料' : '超过容量的资料'}
+          将从数据库按需读取，仍可检索，响应可能变慢。
+        </p>
+      )}
       <h3>全文检索 · BM25</h3>
       <small>按标题和段落切分正文。修改长度后将重新分段，调高字段权重可优先匹配该字段。</small>
       <div className="kbFields">
@@ -286,6 +315,18 @@ export default function KnowledgeCenter() {
           </div>
         ))}
       </div>
+      <KnowledgeMemoryPanel
+        key={data.synced}
+        initial={data.memory}
+        adjust={() => {
+          setTab(2)
+          requestAnimationFrame(() => {
+            const input = document.getElementById('kb-cache-limit')
+            input?.focus({ preventScroll: true })
+            input?.scrollIntoView({ block: 'center' })
+          })
+        }}
+      />
       <div className="deskPanel">
         <nav aria-label="知识库功能">
           {tabs.map((v, i) => (
@@ -304,6 +345,7 @@ export default function KnowledgeCenter() {
         {tab === 2 ? (
           <RetrievalSettings
             initial={data.settings}
+            fullBytes={data.memory.fullBytes}
             onSave={(s) => run(() => saveRetrieval(s), '检索设置已更新')}
             busy={locked}
           />

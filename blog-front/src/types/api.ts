@@ -136,6 +136,7 @@ export interface AdminArticleReviewItem {
 export interface CommentCreateRequest {
   content: string
   parentId?: string
+  replyToId?: string
 }
 
 export interface CommentActionResponse {

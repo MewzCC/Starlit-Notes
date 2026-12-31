@@ -23,6 +23,7 @@ export type Route =
   | { name: 'search'; params: { query: string } }
   | { name: 'archive' }
   | { name: 'guestbook' }
+  | { name: 'notifications' }
   | { name: 'about' }
   | { name: 'editor'; params?: { id: string } }
   | { name: 'auth' }

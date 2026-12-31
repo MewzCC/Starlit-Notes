@@ -18,6 +18,8 @@ import type {
   RegisterErrors,
   RegisterFormValue,
 } from './components/AuthCard/AuthCard'
+import { useInbox } from './components/Layout/useInbox'
+import NotificationCenter from './components/Layout/NotificationCenter'
 import NavBar from './components/Layout/NavBar'
 import './styles/journal.css'
 import './styles/classic.css'
@@ -82,7 +84,11 @@ export default function App() {
   const [mode, setMode] = useState<AuthMode>('login')
   const [route, setRoute] = useState<Route>(urlToRoute)
   const { theme: appTheme, applyServerSettings, presentation, setPresentation } = useSettingsStore()
-  const island = presentation === 'island' && route.name !== 'admin' && route.name !== 'editor'
+  const island =
+    presentation === 'island' &&
+    route.name !== 'notifications' &&
+    route.name !== 'admin' &&
+    route.name !== 'editor'
   useEffect(() => {
     const refreshAI = () => {
       void getSiteSettings(true)
@@ -97,6 +103,7 @@ export default function App() {
   const [assistantHost, setAssistantHost] = useState<HTMLDivElement | null>(null)
   const [aiEnabled, setAIEnabled] = useState(false)
   const assistantOwner = useUserStore((s) => s.userInfo?.id)
+  const inbox = useInbox(island ? undefined : assistantOwner)
   const reading = island && route.name !== 'home'
   const [islandDark, setIslandDark] = useState(appTheme === 'dark')
   const [visits, setVisits] = useState<StationId[]>([])
@@ -257,7 +264,7 @@ export default function App() {
   }
 
   const handleNavigate = (next: Route) => {
-    if (island && next.name !== 'admin' && next.name !== 'editor') {
+    if (island && !['admin', 'editor', 'notifications'].includes(next.name)) {
       if (next.name === 'home') return returnHome()
       if (routeToUrl(route) === routeToUrl(next)) return
       // Keep the visible page (and the parked car) in place while the next
@@ -657,6 +664,14 @@ export default function App() {
         />
       )}
       {route.name === 'archive' && <ArchivePage onArticleClick={openArticle} />}
+      {route.name === 'notifications' &&
+        (assistantOwner ? (
+          <NotificationCenter key={assistantOwner} inbox={inbox} onNavigate={handleNavigate} />
+        ) : (
+          <div className="inboxLogin">
+            <button onClick={onOpenAuth}>登录后查看消息</button>
+          </div>
+        ))}
       {route.name === 'guestbook' && <GuestbookPage />}
       {route.name === 'about' && <AboutPage onNavigate={handleNavigate} />}
       {route.name === '404' && <NotFoundPage onNavigate={handleNavigate} />}
@@ -711,6 +726,7 @@ export default function App() {
         {(island ||
           (route.name !== 'editor' && route.name !== 'auth' && route.name !== 'admin')) && (
           <NavBar
+            inbox={inbox}
             favorites={route.name === 'user' && route.params?.tab === 'favorites'}
             current={island ? 'home' : route.name}
             onNavigate={handleNavigate}

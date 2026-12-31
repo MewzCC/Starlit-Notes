@@ -82,8 +82,13 @@ func addGuest(r *request) (any, error) {
 		return nil, fail(403, "留言板当前已关闭")
 	}
 	uid, vid := r.actorIDs()
-	err = r.db.Exec(`INSERT INTO guestbook_messages(id,created_at,updated_at,user_id,visitor_id,author_name,author_avatar,content)
- VALUES(?,?,?,?,?,?,?,?)`, m.ID, m.CreatedAt, m.CreatedAt, uid, vid, m.AuthorName, m.AuthorAvatar, m.Content).Error
+	err = r.db.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Exec(`INSERT INTO guestbook_messages(id,created_at,updated_at,user_id,visitor_id,author_name,author_avatar,content)
+ VALUES(?,?,?,?,?,?,?,?)`, m.ID, m.CreatedAt, m.CreatedAt, uid, vid, m.AuthorName, m.AuthorAvatar, m.Content).Error; err != nil {
+			return err
+		}
+		return r.notify(tx, notice{Kind: "guest", GuestID: m.ID})
+	})
 	return m.dto(false), err
 }
 
@@ -110,7 +115,7 @@ func comments(r *request) (any, error) {
 }
 
 func addComment(r *request) (any, error) {
-	var in struct{ Content, ParentID string }
+	var in struct{ Content, ParentID, ReplyToID string }
 	if err := r.bind(&in); err != nil {
 		return nil, err
 	}
@@ -122,13 +127,13 @@ func addComment(r *request) (any, error) {
 	id := r.Param("id")
 	uid, vid := r.actorIDs()
 	err := r.db.Transaction(func(tx *gorm.DB) error {
-		var count int64
-		if err := tx.Table("articles").Where("id=?", id).Count(&count).Error; err != nil {
+		var a article
+		if err := tx.Table("articles").Select("author_id,status").Where("id=?", id).Clauses(clause.Locking{Strength: "SHARE"}).Take(&a).Error; errors.Is(err, gorm.ErrRecordNotFound) || err == nil && a.Status != "APPROVED" && !r.user.admin() {
+			return notFound("文章不存在")
+		} else if err != nil {
 			return err
 		}
-		if count == 0 {
-			return notFound("文章不存在")
-		}
+		n := notice{Kind: "comment", Recipient: a.AuthorID, ArticleID: id, CommentID: m.ID}
 		var parentID *string
 		if strings.TrimSpace(in.ParentID) != "" {
 			parent, err := lockComment(tx, in.ParentID, "父评论不存在")
@@ -139,10 +144,24 @@ func addComment(r *request) (any, error) {
 				return bad("父评论不属于当前文章")
 			}
 			parentID = &parent.ID
+			target := parent
+			if in.ReplyToID != "" && in.ReplyToID != parent.ID {
+				target, err = lockComment(tx, in.ReplyToID, "回复对象不存在")
+				if err != nil {
+					return err
+				}
+				if target.ParentID != parent.ID || target.ArticleID != id {
+					return bad("回复对象不属于当前评论")
+				}
+			}
+			n.Kind, n.Recipient, n.ReplyToID = "reply", target.UserID, target.ID
 			r.logContent = "回复 " + parent.ID + " · " + m.Content
 		}
-		return tx.Exec(`INSERT INTO comments(id,created_at,updated_at,article_id,parent_id,user_id,visitor_id,author_name,author_avatar,content)
- VALUES(?,?,?,?,?,?,?,?,?,?)`, m.ID, m.CreatedAt, m.CreatedAt, id, parentID, uid, vid, m.AuthorName, m.AuthorAvatar, m.Content).Error
+		if err := tx.Exec(`INSERT INTO comments(id,created_at,updated_at,article_id,parent_id,user_id,visitor_id,author_name,author_avatar,content)
+ VALUES(?,?,?,?,?,?,?,?,?,?)`, m.ID, m.CreatedAt, m.CreatedAt, id, parentID, uid, vid, m.AuthorName, m.AuthorAvatar, m.Content).Error; err != nil {
+			return err
+		}
+		return r.notify(tx, n)
 	})
 	return m.dto(true), err
 }
@@ -183,7 +202,10 @@ func commentAction(action string) endpoint {
 				if err := tx.Table("comment_reports").Where("comment_id=? AND (user_id=? OR visitor_id=?)", id, uid, vid).Count(&count).Error; err != nil || count > 0 {
 					return err
 				}
-				return tx.Exec("INSERT INTO comment_reports(id,comment_id,user_id,visitor_id,created_at) VALUES(?,?,?,?,?)", uuid.NewString(), id, uid, vid, now()).Error
+				if err := tx.Exec("INSERT INTO comment_reports(id,comment_id,user_id,visitor_id,created_at) VALUES(?,?,?,?,?)", uuid.NewString(), id, uid, vid, now()).Error; err != nil {
+					return err
+				}
+				return r.notify(tx, notice{Kind: "report", ArticleID: m.ArticleID, CommentID: id})
 			default:
 				res := tx.Exec("DELETE FROM comment_reactions WHERE comment_id=? AND (user_id=? OR visitor_id=?)", id, uid, vid)
 				if res.Error != nil {
@@ -197,6 +219,9 @@ func commentAction(action string) endpoint {
 				}
 				var count int64
 				if err := tx.Table("comment_reactions").Where("comment_id=?", id).Count(&count).Error; err != nil {
+					return err
+				}
+				if err := r.likeNotice(tx, m.UserID, m.ArticleID, id, active); err != nil {
 					return err
 				}
 				r.cancelledReaction = !active

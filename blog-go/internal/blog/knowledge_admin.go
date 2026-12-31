@@ -10,7 +10,7 @@ import (
 )
 
 func (s knowledgeSettings) valid() bool {
-	if s.Size < 200 || s.Size > 1500 || s.Limit < 1 || s.Limit > 10 || utf8.RuneCountInString(s.Synonyms) > 4000 {
+	if s.CacheMiB < 0 || s.CacheMiB > 4096 || s.Size < 200 || s.Size > 1500 || s.Limit < 1 || s.Limit > 10 || utf8.RuneCountInString(s.Synonyms) > 4000 {
 		return false
 	}
 	total := 0.0
@@ -40,7 +40,7 @@ func kbOverview(r *request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return gin.H{"documents": idx.docs, "chunks": idx.count, "synced": idx.synced, "settings": idx.settings, "failed": failed, "queries": stats.Queries, "hits": stats.Hits}, nil
+	return gin.H{"memory": idx.memory(), "documents": idx.docs, "chunks": idx.count, "synced": idx.synced, "settings": idx.settings, "failed": failed, "queries": stats.Queries, "hits": stats.Hits}, nil
 }
 func kbPreview(r *request) (any, error) {
 	idx, err := r.kb.snapshot(r.db, false)
@@ -55,8 +55,8 @@ func kbPreview(r *request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	chunks := d.chunks
-	if !d.Public {
+	chunks := idx.cache.get(d.ID, false)
+	if chunks == nil {
 		chunks = splitKnowledge(body, idx.settings.Size)
 	}
 	if chunks == nil {
@@ -128,12 +128,15 @@ func kbDelete(r *request) (any, error) {
 	return true, nil
 }
 func kbSettings(r *request) (any, error) {
-	var in knowledgeSettings
+	in := knowledgeSettings{CacheMiB: defaultKnowledge.CacheMiB}
+	if current := r.kb.current.Load(); current != nil {
+		in.CacheMiB = current.settings.CacheMiB
+	}
 	if err := r.bind(&in); err != nil {
 		return nil, err
 	}
 	if !in.valid() {
-		return nil, bad("分段长度、召回数量、同义词或权重无效")
+		return nil, bad("缓存上限须为 0 至 4096 MiB，请同时检查分段、召回、同义词和权重设置")
 	}
 	data := jsonString(in)
 	if err := r.db.Exec("INSERT INTO knowledge_settings(id,settings) VALUES(1,?) ON DUPLICATE KEY UPDATE settings=?", data, data).Error; err != nil {

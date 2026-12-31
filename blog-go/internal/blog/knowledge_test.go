@@ -16,7 +16,7 @@ func TestKnowledgeMigration(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := db.schema(t)
-	db.exec(t, "DROP TABLE knowledge_documents,knowledge_exclusions,knowledge_daily,knowledge_settings; DELETE FROM goose_db_version WHERE version_id=13; INSERT INTO site_settings VALUES (123,1,0,1)")
+	db.exec(t, "DROP TABLE knowledge_documents,knowledge_exclusions,knowledge_daily,knowledge_settings; DELETE FROM goose_db_version WHERE version_id>=13; INSERT INTO site_settings VALUES (123,1,0,1)")
 	for range 2 {
 		if err := migrations.Run(t.Context(), db.dsn, "up"); err != nil {
 			t.Fatal(err)
@@ -124,29 +124,35 @@ func TestKnowledgeLifecycle(t *testing.T) {
 }
 
 func TestKnowledgeRanking(t *testing.T) {
-	idx := &knowledgeIndex{settings: defaultKnowledge, count: 2, avg: 5, df: map[string]int{}}
+	idx := &knowledgeIndex{settings: defaultKnowledge, count: 2, avg: 5}
 	for _, s := range []sourceDoc{{ID: "body", Title: "技术笔记"}, {ID: "title", Title: "Golang"}} {
 		p := passage{Text: "技术笔记"}
 		if s.ID == "body" {
 			p.Text = "Golang"
 		}
 		p.index(s)
-		for term := range p.terms {
-			idx.df[term]++
-		}
-		idx.docs = append(idx.docs, &knowledgeDoc{sourceDoc: s, Public: true, chunks: []passage{p}})
+		d := &knowledgeDoc{sourceDoc: s, Public: true, Count: 1}
+		idx.docs = append(idx.docs, d)
+		idx.admit(d, []passage{p}, true)
 	}
 	scorer := bm25Retriever{}
-	ranked := scorer.rank(t.Context(), idx, "有写 Go 的文章吗？")
+	rank := func(q string) []candidate {
+		ranked, err := scorer.rank(t.Context(), idx, q, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return ranked
+	}
+	ranked := rank("有写 Go 的文章吗？")
 	if len(ranked) != 2 || ranked[0].id != "title" {
 		t.Fatal("expected title boosted via synonyms", ranked)
 	}
 	idx.settings.Weights[0] = 0
-	ranked = scorer.rank(t.Context(), idx, "Go")
+	ranked = rank("Go")
 	if len(ranked) != 1 || ranked[0].id != "body" {
 		t.Fatal("disabled title should no longer match", ranked)
 	}
-	if len(scorer.rank(t.Context(), idx, "google")) > 0 {
+	if len(rank("google")) > 0 {
 		t.Fatal("Go must not match google")
 	}
 	terms := queryTerms("C++ C# CI/CD Node.js", "")

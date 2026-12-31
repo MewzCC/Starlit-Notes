@@ -10,7 +10,7 @@ import './comment-section.css'
 
 interface CommentSectionProps {
   comments: Comment[]
-  onAddComment: (content: string, parentId?: string) => Promise<boolean>
+  onAddComment: (content: string, parentId?: string, replyToId?: string) => Promise<boolean>
   onLikeComment: (commentId: string) => Promise<unknown>
   onDeleteComment: (commentId: string) => Promise<unknown>
   onReportComment: (commentId: string) => Promise<unknown>
@@ -152,7 +152,11 @@ export default function CommentSection({
               replyName={user.name}
               close={() => setReplyTo(null)}
               submit={(value) =>
-                onAddComment(parentId ? '@' + user.name + ' ' + value : value, parentId || id)
+                onAddComment(
+                  parentId ? '@' + user.name + ' ' + value : value,
+                  parentId || id,
+                  parentId ? id : undefined,
+                )
               }
             />
           )}

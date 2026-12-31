@@ -1,0 +1,446 @@
+.noteTop .inboxBell {
+  position: relative;
+  width: 34px;
+  height: 38px;
+  border-radius: 12px;
+}
+.noteTop .inboxBell:is(:hover, [aria-expanded='true']) {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.inboxBell b {
+  position: absolute;
+  right: -6px;
+  top: -4px;
+  background: var(--accent);
+  color: var(--paper);
+  font: bold 12px/18px Arial;
+  min-width: 18px;
+  padding: 0 3px;
+  border-radius: 12px;
+}
+body:has(.inboxDialog[open]) {
+  overflow: hidden;
+}
+.inboxDialog {
+  position: fixed;
+  inset: calc(var(--top) - 5px) 3vw auto auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-primary);
+  width: 450px;
+  max-width: 100vw;
+  max-height: calc(100dvh - var(--top) - 12px);
+  border-radius: 22px;
+  box-shadow: 0 14px 54px color-mix(in srgb, var(--text-primary) 16%, transparent);
+  overscroll-behavior: contain;
+}
+.inboxDialog::backdrop {
+  background: #15141b33;
+}
+.inboxPage {
+  padding: 30px 4vw 110px;
+}
+.inboxPanel {
+  background: var(--glass-bg);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  overflow: clip;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--text-primary);
+}
+.inboxPage .inboxPanel {
+  max-width: 1100px;
+  margin: auto;
+  box-shadow: var(--page-shadow);
+}
+.inboxPanel button,
+.inboxLogin button {
+  background: none;
+  font: inherit;
+  color: inherit;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
+}
+.inboxPanel button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.inboxPanel button:enabled:hover,
+.inboxLogin button {
+  color: var(--accent-strong);
+}
+.inboxPanel button:focus-visible {
+  outline-offset: -3px;
+}
+.inboxPanel header,
+.inboxPanel nav,
+.inboxRow,
+.inboxBy,
+.inboxSource {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.inboxPanel header {
+  padding: 18px 22px 10px;
+}
+.inboxPanel h1 {
+  font-size: 21px;
+  margin: 0;
+  color: inherit;
+}
+.inboxPanel header > span,
+.inboxPanel small,
+.inboxPanel time,
+.inboxPanel nav,
+.inboxList p,
+.inboxBy button {
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+.inboxPanel header button:first-of-type,
+.inboxBy button {
+  margin-left: auto;
+  flex: none;
+}
+.inboxPanel header button,
+.inboxBy button,
+.inboxPanel .inboxBack {
+  min-height: 36px;
+}
+.inboxPanel header button:last-child {
+  width: 32px;
+  text-align: center;
+}
+.inboxPage header {
+  padding: 26px 32px 18px;
+  background:
+    linear-gradient(90deg, var(--glass-bg) 21%, transparent 96%),
+    var(--coast) center 57% / cover;
+}
+.inboxPage h1 {
+  font-size: 28px;
+}
+.inboxPage header button {
+  background: var(--glass-bg);
+  padding: 0 12px;
+  border-radius: 22px;
+  min-width: 36px;
+}
+.inboxPage header button:disabled {
+  opacity: 1;
+  color: var(--text-secondary);
+}
+.inboxPanel nav {
+  padding: 0 22px;
+  gap: 22px;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+  overflow: auto;
+  white-space: nowrap;
+}
+.inboxPanel nav button {
+  border-bottom: 3px solid transparent;
+  padding: 11px 0;
+}
+.inboxPanel nav [aria-pressed='true'] {
+  color: var(--accent-strong);
+  border-color: var(--accent);
+  font-weight: 600;
+}
+.inboxPage nav {
+  padding: 0 32px;
+  gap: 32px;
+}
+.inboxPanel .inboxRow {
+  position: relative;
+  width: 100%;
+  padding: 17px 22px;
+  border-bottom: 1px solid var(--line);
+}
+.inboxPanel .inboxRow:hover,
+.inboxPanel .inboxAll:hover {
+  background: var(--input-bg);
+}
+.inboxPage .inboxRow[aria-current] {
+  background: var(--accent-soft);
+  box-shadow: inset 3px 0 var(--accent);
+}
+.inboxRow i {
+  position: absolute;
+  left: 10px;
+  top: 24px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.inboxFace {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 39px;
+  height: 39px;
+  object-fit: cover;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-size: 18px;
+  align-self: flex-start;
+}
+.inboxThumb {
+  width: 46px;
+  height: 50px;
+  border-radius: 9px;
+  object-fit: cover;
+}
+.inboxCopy {
+  flex: 1;
+  min-width: 0;
+}
+.inboxCopy span,
+.inboxCopy small {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: block;
+}
+.inboxCopy small {
+  margin-top: 3px;
+}
+.inboxCopy time {
+  float: right;
+  margin-left: 5px;
+  font-size: 12px;
+}
+.inboxPanel .inboxAll {
+  color: var(--accent-strong);
+  width: 100%;
+  padding: 16px;
+  text-align: center;
+  font-weight: 600;
+}
+.inboxPage .inboxBody {
+  display: grid;
+  grid-template-columns: 42% 58%;
+  min-height: 390px;
+}
+.inboxList {
+  min-width: 0;
+}
+.inboxPage .inboxList {
+  border-right: 1px solid var(--line);
+  max-height: max(430px, calc(100dvh - 300px));
+  overflow: auto;
+}
+.inboxList p,
+.inboxLogin {
+  padding: 58px 10px;
+  text-align: center;
+}
+.inboxDetail {
+  padding: 30px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 16px;
+}
+.inboxDetail p {
+  white-space: pre-wrap;
+  margin: 20px 0;
+  line-height: 1.9;
+}
+.inboxDetail blockquote {
+  margin: 16px 0;
+  padding: 12px 16px;
+  border-left: 3px solid var(--line);
+  font-size: 14px;
+  background: var(--input-bg);
+  border-radius: 0 10px 10px 0;
+  white-space: pre-wrap;
+}
+.inboxPanel .inboxSource {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+  font-size: 15px;
+  margin-top: 20px;
+}
+.inboxSource img {
+  width: 98px;
+  height: 80px;
+  object-fit: cover;
+}
+.inboxSource > span {
+  padding: 10px;
+}
+.inboxFeedback {
+  font-size: 14px;
+  color: var(--accent-strong);
+}
+.inboxDetail textarea {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  resize: vertical;
+  font: inherit;
+  color: inherit;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 14px;
+  margin: 22px 0 10px;
+}
+.inboxDetail textarea:focus {
+  outline: 2px solid var(--accent);
+}
+.inboxDetail form button {
+  display: block;
+  margin-left: auto;
+  background: var(--accent);
+  color: var(--paper);
+  padding: 10px 20px;
+  border-radius: 24px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.inboxDetail form button:enabled:hover {
+  color: var(--paper);
+  opacity: 0.9;
+}
+.inboxDialog .inboxDetail {
+  padding: 12px 22px;
+}
+.inboxPanel .inboxBack {
+  margin-bottom: 12px;
+  font-size: 14px;
+}
+.inboxDialog [data-selected='true'] .inboxList,
+.inboxPage .inboxBack {
+  display: none;
+}
+@media (max-width: 1150px) {
+  .noteTop:has(.inboxBell) .noteSearch {
+    width: 32vw;
+  }
+  .inboxPage {
+    padding: 20px 14px 90px;
+  }
+  .inboxPage .inboxBody {
+    grid-template-columns: 46% 54%;
+  }
+  .inboxDetail {
+    padding: 18px;
+  }
+  .inboxPanel .inboxRow {
+    padding: 16px;
+  }
+  .inboxRow i {
+    left: 5px;
+  }
+}
+@media (max-width: 850px) {
+  .classic:has(.inboxPage .inboxBody[data-selected='true']) > :is(.blogBot, .noteDock) {
+    display: none;
+  }
+  .inboxPage .inboxBody {
+    scroll-margin-top: var(--top);
+  }
+
+  .inboxPage {
+    padding: 12px 10px calc(100px + env(safe-area-inset-bottom));
+  }
+  .inboxPage .inboxBody,
+  .inboxPage .inboxBack {
+    display: block;
+  }
+  .inboxPage [data-selected='true'] .inboxList,
+  .inboxPage [data-selected='false'] .inboxDetail {
+    display: none;
+  }
+  .inboxPage .inboxList {
+    max-height: none;
+    border: 0;
+  }
+  .inboxPage .inboxRow[aria-current] {
+    background: none;
+    box-shadow: none;
+  }
+  .inboxPanel header {
+    padding: 16px 12px 10px;
+    gap: 6px;
+  }
+  .inboxPanel h1 {
+    font-size: 20px;
+  }
+  .inboxPage header button {
+    padding: 0 7px;
+  }
+  .inboxPanel nav {
+    gap: 16px;
+    padding: 0 14px;
+  }
+  .inboxPanel .inboxRow {
+    gap: 9px;
+  }
+  .inboxFace {
+    width: 34px;
+    height: 34px;
+  }
+}
+@media (max-width: 760px) {
+  .noteTop:has(.inboxBell) > div {
+    gap: 7px;
+  }
+  .noteTop:has(.inboxBell) .noteSearch {
+    width: auto;
+  }
+  .inboxDialog {
+    inset: auto 0 0;
+    width: 100%;
+    border-radius: 22px 22px 0 0;
+    max-height: calc(100dvh - 28px);
+  }
+  .inboxDialog .inboxPanel {
+    border-radius: 22px 22px 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .inboxDialog .inboxDetail {
+    padding: 10px 16px;
+  }
+  .inboxThumb {
+    display: none;
+  }
+  .inboxPanel nav {
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .inboxPanel header button {
+    min-height: 40px;
+  }
+  .inboxDetail textarea {
+    scroll-margin-bottom: 90px;
+  }
+}
+@media (max-width: 480px) {
+  .noteTop:has(.inboxBell) .noteBrand span {
+    display: none;
+  }
+  .inboxPanel header > span {
+    font-size: 12px;
+  }
+}
+@media (max-width: 350px) {
+  .inboxPanel header > span {
+    display: none;
+  }
+  .inboxPanel nav {
+    font-size: 13px;
+    gap: 8px;
+  }
+}

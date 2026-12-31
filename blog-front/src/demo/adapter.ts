@@ -4,6 +4,7 @@ type DemoDoc = KnowledgeDoc & { content: string }
 const documents = new Map<string, DemoDoc>()
 const excluded = new Set<string>()
 let settingsKB: KnowledgeSettings = {
+  cacheMiB: 64,
   size: 650,
   limit: 6,
   weights: [5, 4, 3.5, 3, 2.5, 1],
@@ -43,6 +44,7 @@ const demoSearch = (q: string, sources: string[] = [], skip: string[] = []) =>
       score: 1,
     }))
 import type { ArticleDetail, Comment, CreateArticleRequest } from '../types/api'
+import type { Notice } from '../api/notifications'
 import { articles, categories, comments, host, letters, tags, visitor } from './fixtures'
 
 import type { Holiday } from '../api/island'
@@ -136,6 +138,26 @@ const groupList = (kind: Kind, all: boolean) => {
 const groupFor = (kind: Kind, name: string) =>
   registry[kind].find((g) => g.name.toLowerCase() === name.toLowerCase())
 
+const inboxDemo: Notice[] = Object.values(comments)
+  .flat()
+  .map((c, index) => {
+    const article = articles.find((a) => comments[a.id]?.includes(c))!
+    return {
+      id: String(index + 1),
+      kind: index === 1 ? 'comment_like' : 'comment',
+      actor: c.user.name,
+      avatar: c.user.avatar || '',
+      articleId: article.id,
+      title: article.title,
+      cover: article.cover || '',
+      commentId: c.id,
+      parentId: '',
+      content: c.content,
+      quote: '',
+      createdAt: c.createdAt,
+      unread: index < 2,
+    }
+  })
 // This adapter is loaded only by the Vite demo server. Even unsupported calls
 // stay in the browser, and no account credentials are saved.
 export const demoAdapter: AxiosAdapter = async (config) => {
@@ -147,12 +169,30 @@ export const demoAdapter: AxiosAdapter = async (config) => {
     headers: {},
     config,
   })
+  const submit = () => JSON.parse(config.data)
+  if (url === '/notifications/unread' || url === '/notifications/read') {
+    if (url === '/notifications/read' && method === 'post') {
+      const { id, all } = submit()
+      for (const item of inboxDemo) if (all || item.id === id) item.unread = false
+    }
+    return respond(inboxDemo.filter((n) => n.unread).length)
+  }
+  if (url === '/notifications') {
+    const items = inboxDemo.filter(
+      (n) =>
+        params.filter === 'all' ||
+        !params.filter ||
+        (params.filter === 'unread' && n.unread) ||
+        (params.filter === 'comments' && n.kind === 'comment') ||
+        (params.filter === 'likes' && n.kind === 'comment_like'),
+    )
+    return respond({ items: params.preview ? items.slice(0, 4) : items, more: items.length > 4 })
+  }
   const entry = () => ({
     id: crypto.randomUUID?.() ?? String(Date.now()),
     createdAt: new Date().toLocaleDateString('zh-CN'),
     user: visitor,
   })
-  const submit = () => JSON.parse(config.data)
   if (url === '/island/environment')
     return respond({
       status: 'unavailable',
@@ -316,7 +356,25 @@ export const demoAdapter: AxiosAdapter = async (config) => {
       return respond(ai)
     }
   }
-  if (url === '/admin/knowledge') {
+  if (url === '/admin/knowledge/memory' || url === '/admin/knowledge') {
+    const count = demoDocs().filter((d) => d.enabled).length
+    const limitBytes = settingsKB.cacheMiB * 1048576
+    const perDoc = 412 * 1024
+    const cachedDocs = Math.min(count, Math.floor(limitBytes / perDoc))
+    const memory = {
+      sampled: new Date().toISOString(),
+      bodyReads: 0,
+      cacheBytes: perDoc * cachedDocs,
+      limitBytes,
+      fullBytes: perDoc * count,
+      directoryBytes: 1024 + 512 * count,
+      cachedDocs,
+      coldDocs: count - cachedDocs,
+      heapBytes: 24 * 1048576,
+      runtimeBytes: 35 * 1048576,
+      rssBytes: 39 * 1048576,
+    }
+    if (url === '/admin/knowledge/memory') return respond(memory)
     const docs = demoDocs()
     return respond({
       documents: docs,
@@ -326,6 +384,7 @@ export const demoAdapter: AxiosAdapter = async (config) => {
       failed: false,
       synced: new Date().toISOString(),
       settings: settingsKB,
+      memory,
     })
   }
   if (url === '/admin/knowledge/settings') {

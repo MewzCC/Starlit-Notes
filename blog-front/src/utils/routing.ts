@@ -16,6 +16,7 @@ export const urlToRoute = (query = window.location.search): Route => {
   const page = params.get('page')
 
   switch (page) {
+    case 'notifications':
     case 'plaza':
     case 'library':
     case 'experiments':

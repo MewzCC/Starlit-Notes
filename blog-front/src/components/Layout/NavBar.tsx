@@ -1,3 +1,5 @@
+import NotificationCenter from './NotificationCenter'
+import type { InboxState } from './useInbox'
 import NoteTheme from './NoteTheme'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import type { Route } from '../../types/route'
@@ -7,6 +9,7 @@ import { chapterOrder, chapters, navTitles } from '../../views/Drive/chapters'
 import { useUserStore } from '../../stores/userStore'
 import { useSettingsStore } from '../../stores/settingsStore'
 import {
+  BellOutlined,
   HomeOutlined,
   HistoryOutlined,
   StarOutlined,
@@ -21,6 +24,7 @@ import {
 import { Button, Tooltip, Dropdown, type MenuProps } from 'antd'
 
 export type NavBarProps = {
+  inbox: InboxState
   favorites?: boolean
   current: Route['name']
   onNavigate: (route: Route) => void
@@ -31,6 +35,7 @@ export type NavBarProps = {
 }
 
 export default function NavBar({
+  inbox,
   current,
   favorites,
   onNavigate,
@@ -45,7 +50,8 @@ export default function NavBar({
   const isAdmin = userInfo?.roles?.includes('admin')
   const canWrite = isAdmin || (import.meta.env.DEV && import.meta.env.MODE === 'demo')
   const { theme, setTheme, enableGuestbook, presentation } = useSettingsStore()
-  const classic = presentation === 'classic'
+  const classic = presentation === 'classic' || current === 'notifications'
+  const [showInbox, setShowInbox] = useState(false)
   const nav = useRef<HTMLElement>(null)
   const burger = useRef<HTMLButtonElement>(null)
   const links = chapterOrder
@@ -170,6 +176,11 @@ export default function NavBar({
 
   const userItems: MenuProps['items'] = [
     {
+      key: 'notifications',
+      label: '消息中心',
+      onClick: () => handleNav({ name: 'notifications' }),
+    },
+    {
       key: 'profile',
       label: '个人主页',
       onClick: () => handleNav({ name: 'user' }),
@@ -250,6 +261,22 @@ export default function NavBar({
                 <span>写文章</span>
               </button>
             )}
+            {userInfo && (
+              <button
+                className="inboxBell"
+                aria-label={`消息通知，${inbox.count} 条未读`}
+                aria-haspopup={current === 'notifications' ? undefined : 'dialog'}
+                aria-expanded={current === 'notifications' ? undefined : showInbox}
+                onClick={() => {
+                  if (current !== 'notifications') return setShowInbox(true)
+                  inbox.reload()
+                  window.scrollTo({ top: 0 })
+                }}
+              >
+                <BellOutlined />
+                {inbox.count > 0 && <b>{inbox.count > 99 ? '99+' : inbox.count}</b>}
+              </button>
+            )}
             <NoteTheme />
             {userInfo ? (
               <Dropdown menu={{ items: userItems }} trigger={['click']}>
@@ -264,6 +291,17 @@ export default function NavBar({
             )}
           </div>
         </header>
+        {userInfo && showInbox && (
+          <NotificationCenter
+            key={userInfo.id}
+            inbox={inbox}
+            onClose={() => setShowInbox(false)}
+            onNavigate={(next) => {
+              setShowInbox(false)
+              handleNav(next)
+            }}
+          />
+        )}
         <nav className="noteRail" aria-label="主导航">
           <button
             aria-current={current === 'home' ? 'page' : undefined}
@@ -395,6 +433,14 @@ export default function NavBar({
         <nav id="nav-mobile-menu" className="navMobileMenu" aria-label="移动端菜单">
           {searchForm}
           {menu(true)}
+          {userInfo && (
+            <button
+              className="navMobileMenuItem"
+              onClick={() => handleNav({ name: 'notifications' })}
+            >
+              <BellOutlined /> 消息中心
+            </button>
+          )}
           {!userInfo && (
             <button
               className="navMobileMenuItem navMobileRegister"

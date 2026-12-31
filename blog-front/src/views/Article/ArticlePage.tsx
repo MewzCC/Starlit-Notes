@@ -235,8 +235,8 @@ export default function ArticlePage({
 
   const refreshComments = () => setRepliesVersion((n) => n + 1)
 
-  const handleAddComment = async (content: string, parentId?: string) => {
-    const { data } = await createArticleComment(id, { content, parentId })
+  const handleAddComment = async (content: string, parentId?: string, replyToId?: string) => {
+    const { data } = await createArticleComment(id, { content, parentId, replyToId })
     if (data.code !== 200) {
       message.error(data.message || '评论未送达，请重试')
       return false

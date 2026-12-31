@@ -9,11 +9,13 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+	"unsafe"
 
 	"gorm.io/gorm"
 )
 
 type knowledgeSettings struct {
+	CacheMiB int        `json:"cacheMiB"`
 	Size     int        `json:"size"`
 	Limit    int        `json:"limit"`
 	Rewrite  bool       `json:"rewrite"`
@@ -21,7 +23,7 @@ type knowledgeSettings struct {
 	Weights  [6]float64 `json:"weights"`
 }
 
-var defaultKnowledge = knowledgeSettings{Size: 650, Limit: 6, Weights: [6]float64{5, 4, 3.5, 3, 2.5, 1}, Synonyms: "Go,Golang,Go语言\nAI,人工智能,大模型,LLM\nDocker,容器化\nTailscale,异地组网\nNginx,反向代理\nGitHub Actions,CI/CD"}
+var defaultKnowledge = knowledgeSettings{CacheMiB: 64, Size: 650, Limit: 6, Weights: [6]float64{5, 4, 3.5, 3, 2.5, 1}, Synonyms: "Go,Golang,Go语言\nAI,人工智能,大模型,LLM\nDocker,容器化\nTailscale,异地组网\nNginx,反向代理\nGitHub Actions,CI/CD"}
 
 type sourceDoc struct {
 	ID                      string    `json:"id"`
@@ -36,24 +38,29 @@ type knowledgeDoc struct {
 	sourceDoc
 	Public bool `json:"enabled"`
 	Count  int  `json:"count"`
-	chunks []passage
+	filter termFilter
+	cost   int64
+	length int
 }
 type passage struct {
 	Heading string `json:"heading"`
 	Text    string `json:"text"`
 	Line    int    `json:"line"`
-	terms   map[string][6]uint16
+	terms   []indexedTerm
 	length  int
 }
 type knowledgeIndex struct {
-	settings   knowledgeSettings
-	docs       []*knowledgeDoc
-	byID       map[string]*knowledgeDoc
-	synced     time.Time
-	generation uint64
-	count      int
-	df         map[string]int
-	avg        float64
+	settings                  knowledgeSettings
+	docs                      []*knowledgeDoc
+	byID                      map[string]*knowledgeDoc
+	synced                    time.Time
+	generation                uint64
+	count                     int
+	fullBytes, directoryBytes int64
+	cache                     passageCache
+	publicDocs                int
+	bodyReads                 atomic.Uint64
+	avg                       float64
 }
 type knowledgeBase struct {
 	mu         sync.Mutex
@@ -65,6 +72,7 @@ type knowledgeBase struct {
 	failed     atomic.Bool
 	// A future hybrid retriever can replace the scorer without owning visibility or source text.
 	retriever passageRetriever
+	coldScan  chan struct{}
 }
 
 func (k *knowledgeBase) start(db *gorm.DB) {
@@ -73,6 +81,7 @@ func (k *knowledgeBase) start(db *gorm.DB) {
 	k.wake = make(chan struct{}, 1)
 	k.done = make(chan struct{})
 	k.retriever = bm25Retriever{}
+	k.coldScan = make(chan struct{}, 1)
 	k.wake <- struct{}{}
 	go func() {
 		defer close(k.done)
@@ -169,7 +178,7 @@ func (k *knowledgeBase) snapshot(db *gorm.DB, force bool) (*knowledgeIndex, erro
 	if !force && old != nil && old.generation == gen {
 		return old, nil
 	}
-	idx := &knowledgeIndex{generation: gen, settings: defaultKnowledge, byID: map[string]*knowledgeDoc{}, df: map[string]int{}, docs: []*knowledgeDoc{}}
+	idx := &knowledgeIndex{generation: gen, settings: defaultKnowledge, byID: map[string]*knowledgeDoc{}, docs: []*knowledgeDoc{}}
 	err := db.Transaction(func(tx *gorm.DB) error {
 		var row struct{ Settings string }
 		if err := tx.Table("knowledge_settings").Where("id=1").Find(&row).Error; err != nil {
@@ -187,32 +196,25 @@ func (k *knowledgeBase) snapshot(db *gorm.DB, force bool) (*knowledgeIndex, erro
 		if err != nil {
 			return err
 		}
+		if force {
+			old = nil
+		}
+		idx.directoryBytes = int64(len(idx.settings.Synonyms)) + int64(unsafe.Sizeof(knowledgeIndex{}))
 		for _, s := range sources {
 			doc := &knowledgeDoc{sourceDoc: s, Public: s.Enabled == 1}
-			if doc.Public {
-				if !force && old != nil && old.settings.Size == idx.settings.Size && old.byID[s.ID] != nil && old.byID[s.ID].sourceDoc == s {
-					doc = old.byID[s.ID]
-				} else {
-					body, err := sourceBody(tx, s)
-					if err != nil {
-						return err
-					}
-					doc.chunks = splitKnowledge(body, idx.settings.Size)
-					doc.Count = len(doc.chunks)
-					for i := range doc.chunks {
-						doc.chunks[i].index(s)
-					}
-				}
-				for _, c := range doc.chunks {
-					idx.count++
-					idx.avg += float64(c.length)
-					for term := range c.terms {
-						idx.df[term]++
-					}
+			if old != nil && old.settings.Size == idx.settings.Size {
+				if prior := old.byID[s.ID]; prior != nil && prior.sourceDoc == s {
+					doc = prior
 				}
 			}
 			idx.byID[s.ID] = doc
 			idx.docs = append(idx.docs, doc)
+		}
+		idx.inherit(old)
+		for _, doc := range idx.docs {
+			if err := idx.prepare(tx, doc); err != nil {
+				return err
+			}
 		}
 		return nil
 	})

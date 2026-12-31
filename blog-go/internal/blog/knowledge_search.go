@@ -2,6 +2,7 @@ package blog
 
 import (
 	"context"
+	"errors"
 	"math"
 	"regexp"
 	"slices"
@@ -9,6 +10,8 @@ import (
 	"strings"
 	"time"
 	"unicode"
+
+	"gorm.io/gorm"
 )
 
 type kbHit struct {
@@ -29,7 +32,7 @@ type candidate struct {
 // A hybrid or vector ranker only returns IDs and offsets into this immutable snapshot.
 // Visibility checks, excerpts and citations stay in retrieve.
 type passageRetriever interface {
-	rank(context.Context, *knowledgeIndex, string) []candidate
+	rank(context.Context, *knowledgeIndex, string, chunkLoader) ([]candidate, error)
 }
 type bm25Retriever struct{}
 
@@ -56,16 +59,26 @@ func tokens(s string, add func(string)) {
 		}
 	}
 }
-func (p *passage) index(s sourceDoc) {
-	p.terms = make(map[string][6]uint16)
+func (p *passage) index(s sourceDoc) { p.indexMatching(s, nil) }
+func (p *passage) indexMatching(s sourceDoc, query map[string]float64) {
+	freq := make(map[string][6]uint16)
 	for i, field := range []string{s.Title, s.Tags, p.Heading, s.Summary, s.Category, p.Text} {
 		tokens(field, func(term string) {
-			counts := p.terms[term]
-			counts[i]++
-			p.terms[term] = counts
 			p.length++
+			if query != nil && query[term] == 0 {
+				return
+			}
+			counts := freq[term]
+			counts[i]++
+			freq[term] = counts
 		})
 	}
+	// Compact sorted arrays have a measurable payload and need no map buckets.
+	p.terms = make([]indexedTerm, 0, len(freq))
+	for word, counts := range freq {
+		p.terms = append(p.terms, indexedTerm{strings.Clone(word), counts})
+	}
+	slices.SortFunc(p.terms, func(a, b indexedTerm) int { return strings.Compare(a.word, b.word) })
 }
 func queryTerms(q, synonyms string) map[string]float64 {
 	terms := map[string]float64{}
@@ -88,58 +101,139 @@ func queryTerms(q, synonyms string) map[string]float64 {
 	}
 	return terms
 }
-func (bm25Retriever) rank(ctx context.Context, idx *knowledgeIndex, q string) []candidate {
+
+type chunkLoader func(*knowledgeDoc) ([]passage, error)
+
+// Compute document frequency only for the query terms. This keeps the global
+// vocabulary out of memory and gives uncached passages exactly the same score.
+func (bm25Retriever) rank(ctx context.Context, idx *knowledgeIndex, q string, load chunkLoader) ([]candidate, error) {
 	terms := queryTerms(q, idx.settings.Synonyms)
-	keys := make([]string, 0, len(terms))
-	for w := range terms {
-		if idx.df[w] > 0 {
-			terms[w] *= math.Log1p((float64(idx.count-idx.df[w]) + 0.5) / (float64(idx.df[w]) + 0.5))
-			keys = append(keys, w)
-		}
+	if len(terms) == 0 {
+		return nil, nil
 	}
-	if len(keys) == 0 {
-		return nil
+	keys := make([]string, 0, len(terms))
+	for word := range terms {
+		keys = append(keys, word)
 	}
 	sort.Strings(keys)
+	hashes := make([]uint64, len(keys))
+	for i, w := range keys {
+		hashes[i] = filterHash(w)
+	}
+	type match struct {
+		pos    int
+		weight float64
+	}
+	matches := make([][]match, len(keys))
+	frequencies := make([]int, len(keys))
 	var result []candidate
 	for _, d := range idx.docs {
-		if ctx.Err() != nil {
-			return nil
+		if !d.Public || !d.filter.possible(hashes) {
+			continue
 		}
-		for i, p := range d.chunks {
+		chunks := idx.cache.get(d.ID, false)
+		if chunks == nil {
+			var err error
+			chunks, err = load(d)
+			if err != nil {
+				return nil, err
+			}
+		}
+		for i, p := range chunks {
+			if err := ctx.Err(); err != nil {
+				return nil, err
+			}
+			if p.terms == nil {
+				// For cold candidates only retain frequencies needed for this query.
+				p.indexMatching(d.sourceDoc, terms)
+			}
 			norm := 1.2 * (0.25 + 0.75*float64(p.length)/idx.avg)
-			score := 0.0
-			for _, w := range keys {
-				counts, ok := p.terms[w]
+			pos := len(result)
+			for k, w := range keys {
+				at, ok := slices.BinarySearchFunc(p.terms, w, func(t indexedTerm, key string) int { return strings.Compare(t.word, key) })
 				if !ok {
 					continue
 				}
-				for j, n := range counts {
+				frequencies[k]++
+				weight := 0.0
+				for j, n := range p.terms[at].counts {
 					if n > 0 {
-						score += terms[w] * idx.settings.Weights[j] * 2.2 * float64(n) / (float64(n) + norm)
+						weight += idx.settings.Weights[j] * 2.2 * float64(n) / (float64(n) + norm)
 					}
 				}
-			}
-			if score > 0 {
-				result = append(result, candidate{d.ID, i, score})
+				if weight > 0 {
+					if pos == len(result) {
+						result = append(result, candidate{d.ID, i, 0})
+					}
+					matches[k] = append(matches[k], match{pos, weight})
+				}
 			}
 		}
 	}
+	for k, items := range matches {
+		df := float64(frequencies[k])
+		idf := terms[keys[k]] * math.Log1p((float64(idx.count)-df+0.5)/(df+0.5))
+		for _, item := range items {
+			result[item.pos].score += idf * item.weight
+		}
+	}
 	sort.SliceStable(result, func(i, j int) bool { return result[i].score > result[j].score })
-	return result
+	return result, nil
 }
 
 var overviewQuestion = regexp.MustCompile(`总结|概括|主要讲|讲了什么|大意|摘要|核心观点`)
 var latestQuestion = regexp.MustCompile(`^(最近|最新|推荐|再推荐一篇|换一篇|再来一篇)(的|发布的|几篇|有哪些|有什么|一些)?(文章|随笔|博客)?[？?。]?$`)
 
 func (r *request) retrieve(idx *knowledgeIndex, q string, focus string, skip []string) ([]kbHit, error) {
-	ranked := r.kb.retriever.rank(r.ctx, idx, q)
+	if focus != "" && (idx.byID[focus] == nil || !idx.byID[focus].Public) {
+		return []kbHit{}, nil
+	}
+	// Coalesce concurrent misses. Fully cached queries never wait on a database scan.
+	scanning := false
+	defer func() {
+		if scanning {
+			<-r.kb.coldScan
+		}
+	}()
+	var lastID string
+	var lastBody []passage
+	load := func(d *knowledgeDoc) ([]passage, error) {
+		if !scanning {
+			select {
+			case r.kb.coldScan <- struct{}{}:
+				scanning = true
+			case <-r.ctx.Done():
+				return nil, r.ctx.Err()
+			}
+			if cached := idx.cache.get(d.ID, false); cached != nil {
+				return cached, nil
+			}
+		}
+		if lastID == d.ID {
+			return lastBody, nil
+		}
+		idx.bodyReads.Add(1)
+		body, err := sourceBody(r.db, d.sourceDoc)
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, nil
+		}
+		if err != nil {
+			return nil, err
+		}
+		lastID, lastBody = d.ID, splitKnowledge(body, idx.settings.Size)
+		return lastBody, nil
+	}
+	var ranked []candidate
+	if !(focus != "" && overviewQuestion.MatchString(q) || focus == "" && latestQuestion.MatchString(q)) {
+		var err error
+		ranked, err = r.kb.retriever.rank(r.ctx, idx, q, load)
+		if err != nil {
+			return nil, err
+		}
+	}
 	limit := idx.settings.Limit
 	if focus != "" {
 		doc := idx.byID[focus]
-		if doc == nil || !doc.Public {
-			return []kbHit{}, nil
-		}
 		selected := []candidate{}
 		for _, v := range ranked {
 			if v.id == focus {
@@ -168,7 +262,7 @@ func (r *request) retrieve(idx *knowledgeIndex, q string, focus string, skip []s
 	var top, extra []candidate
 	for _, v := range ranked {
 		d := idx.byID[v.id]
-		if d == nil || !d.Public || v.part < 0 || v.part >= len(d.chunks) {
+		if d == nil || !d.Public || v.part < 0 || v.part >= d.Count {
 			continue
 		}
 		if seen[v.id] {
@@ -193,12 +287,33 @@ func (r *request) retrieve(idx *knowledgeIndex, q string, focus string, skip []s
 		allowed[s.ID] = s.Enabled == 1 && idx.byID[s.ID].sourceDoc == s
 	}
 	hits := []kbHit{}
+	hydrated := map[string][]passage{}
 	for _, v := range append(top, extra...) {
 		if !allowed[v.id] {
 			continue
 		}
 		d := idx.byID[v.id]
-		p := d.chunks[v.part]
+		chunks := idx.cache.get(d.ID, true)
+		if chunks == nil {
+			chunks = hydrated[v.id]
+			if chunks == nil {
+				chunks, err = load(d)
+				if err != nil {
+					return nil, err
+				}
+				if d.cost <= idx.budget() && len(chunks) > 0 && chunks[0].terms == nil {
+					for i := range chunks {
+						chunks[i].index(d.sourceDoc)
+					}
+					idx.admit(d, chunks, false)
+				}
+				hydrated[v.id] = chunks
+			}
+			if v.part >= len(chunks) {
+				continue
+			}
+		}
+		p := chunks[v.part]
 		hits = append(hits, kbHit{v.id, d.Title, d.Kind, clip(p.Heading, 160), p.Text, p.Line, math.Round(v.score*1000) / 1000})
 		if len(hits) == limit {
 			break
