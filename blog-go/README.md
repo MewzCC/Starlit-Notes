@@ -64,7 +64,7 @@ IP 归属地由 [ip2region](https://github.com/lionsoul2014/ip2region) 离线估
 
 ## 用户管理
 
-管理员在后台「用户管理」管理全平台账号。`GET /api/admin/users` 支持 `keyword`（昵称、邮箱或 ID）、`role`（user/admin）、`status`（active/disabled）、`page` 和 `pageSize`（最多 100），返回 `{list,total}`。`POST /api/admin/users` 创建账号，`PUT /api/admin/users/:id` 更新昵称、登录邮箱、简介、角色和状态。创建时需提供至少 8 个字符且最多 72 字节的初始密码，更新密码沿用登录页邮箱验证码流程。
+管理员在后台「用户管理」管理全平台账号。`GET /api/admin/users` 支持 `keyword`（昵称、邮箱或 ID）、`role`（user/admin）、`status`（active/disabled）、`page` 和 `pageSize`（最多 100），返回 `{list,total}`。`POST /api/admin/users` 创建账号，`PUT /api/admin/users/:id` 更新昵称、登录邮箱、简介、角色和状态。创建时需提供至少 8 个字符且最多 72 字节的初始密码，管理员可点击列表中的“修改密码”，通过 `PUT /api/admin/users/:id/password` 提交 `password` 和 `confirmPassword`，无需原密码。新密码至少 8 个字符、最多 72 字节，且两次输入须一致。修改后旧密码不能再用于登录，已有登录会话不会自动退出。密码经 bcrypt 哈希存储，响应和操作日志不包含密码或哈希。用户仍可通过登录页邮箱验证码找回密码。
 
 禁用账号后，登录和已有登录态的受限请求均被拦截；恢复后可继续使用，发布内容保留。当前管理员与配置的站长账号不能变更邮箱、角色或状态。管理接口均由后端校验管理员权限，新增和修改记录写入操作日志，响应与日志不包含密码。上线前通过 `cmd/migrate up` 应用 `011_user_management.sql`；已有用户默认正常，全量建库脚本已包含版本 011。
 
@@ -72,7 +72,8 @@ IP 归属地由 [ip2region](https://github.com/lionsoul2014/ip2region) 离线估
 
 - `MYSQL_URL` 使用 `mysql://host:port/database` 格式，可加 `?tls=true` 启用 TLS，使用 utf8mb4，按 UTC 读写日期时间列。后台日期显示采用服务进程的本地时区。
 - 保留 `Authorization: Bearer …`、`X-Visitor-Id` 和 `{code,message,data}`。文章详情同时提供 `liked/favorited` 和前端使用的 `isLiked/isFavorited`。未登录访问受限资源返回 HTTP 403。
-- Redis 默认使用逻辑库 0 和 `auth:code:*`、`auth:blacklist:*`、`blog:meta:*`、视频统计键。联调时可指定独立的 `REDIS_DB` 隔离测试数据。Redis 不可用时验证码和新登出记录仅在本进程暂存。生产环境应保持 Redis 可用，确保多个实例共享登录状态。
+- 登录使用 Redis 会话令牌，客户端仍以 `Authorization: Bearer …` 发送。`JWT_EXPIRATION_HOURS=72` 设置 3 天的滑动有效期：有效期内每次认证通过 Redis Lua 脚本原子校验并顺延 72 小时，连续 3 天未访问即失效。Redis 仅保存令牌摘要键 `auth:session:*` 与用户 ID，登出直接删除当前会话；多端独立登录互不影响。Redis 故障时登录及携带会话的请求返回 503，不降级为绕过校验；失效会话通过 `X-Auth-Expired: 1` 通知前端清理登录态，匿名公开访问仍可用。首次升级后旧 JWT 需要重新登录。`JWT_SECRET` 保留用于其他服务端密钥派生。
+- Redis 默认使用逻辑库 0，其他缓存使用 `auth:code:*`、`blog:meta:*` 及视频统计键。联调时可指定独立的 `REDIS_DB`。验证码在 Redis 故障时仍保留原有进程内暂存行为，登录会话始终以 Redis 为准。Redis 清空或未持久化重启将要求用户重新登录。
 - SMTP 端口 465 使用隐式 TLS，其他端口使用 STARTTLS。服务等待 SMTP 接受邮件后才返回发送成功。仅在隔离开发环境中将 `MAIL_DEV_MOCK_ENABLED=true` 并留空 `MAIL_HOST`，此时响应会包含验证码，禁止用于公网。
 - 视频单文件上限为 100 MiB，校验扩展名、MIME 和文件头。支持 GET、HEAD 和 Range 请求。统计以 MySQL 为准，Redis 保留兼容副本。
 

@@ -36,11 +36,16 @@
 }
 .userDesk .userRow {
   display: grid;
-  grid-template-columns: minmax(0, 1.7fr) minmax(130px, 0.7fr) minmax(150px, 0.8fr) 64px;
+  grid-template-columns: minmax(0, 1.7fr) minmax(130px, 0.7fr) minmax(150px, 0.8fr) 96px;
   gap: 18px;
   padding: 20px 0;
   align-items: center;
   border-bottom: 1px solid var(--line);
+}
+.userDesk .userActions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 .userDesk .userTableHeading {
   padding-top: 0;
@@ -169,7 +174,7 @@
   border-radius: 10px;
   background: var(--accent-soft);
 }
-.userDesk .userConfirm {
+.userDesk .userForm .userConfirm {
   display: flex;
   align-items: flex-start;
   gap: 8px;
@@ -201,7 +206,7 @@
   .userDesk time {
     grid-column: 1;
   }
-  .userDesk .userEdit {
+  .userDesk .userActions {
     grid-column: 2;
     grid-row: 2 / 4;
   }

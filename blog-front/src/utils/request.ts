@@ -40,15 +40,25 @@ service.interceptors.request.use(
 
 service.interceptors.response.use(
   (response: AxiosResponse) => {
-    // Assuming backend returns data directly or wrapped in { code, data, message }
-    // Adjust based on actual backend
+    clearExpiredSession(response)
     return response
   },
   (error) => {
+    if (error.response) clearExpiredSession(error.response)
     if (!error.config?.silentError)
       message.error(error.response?.data?.message || error.message || '请求失败')
     return Promise.reject(error)
   },
 )
+
+function clearExpiredSession(response: AxiosResponse) {
+  const current = useUserStore.getState()
+  if (
+    response.headers['x-auth-expired'] === '1' &&
+    current.token &&
+    response.config.headers.Authorization === `Bearer ${current.token}`
+  )
+    current.logout()
+}
 
 export default service

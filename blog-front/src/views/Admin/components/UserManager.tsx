@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { PlusOutlined, ReloadOutlined, SearchOutlined, TeamOutlined } from '@ant-design/icons'
-import { getUsers, saveUser, type ManagedUser, type UserInput } from '../../../api/adminUsers'
+import {
+  getUsers,
+  saveUser,
+  changeUserPassword,
+  type ManagedUser,
+  type UserInput,
+} from '../../../api/adminUsers'
 import { useResource, errorText } from './useResource'
 import { DeskDialog, LoadingState } from './WorkspaceUI'
 import './user-manager.css'
@@ -12,6 +18,7 @@ export default function UserManager() {
   const load = useCallback(() => getUsers(query), [query])
   const { data, loading, error, refresh } = useResource(load)
   const [editing, setEditing] = useState<ManagedUser | 'new'>()
+  const [passwordUser, setPasswordUser] = useState<ManagedUser>()
   const [notice, setNotice] = useState('')
   useEffect(() => {
     if (!loading && data && query.page > 1 && (query.page - 1) * query.pageSize >= data.total)
@@ -103,13 +110,22 @@ export default function UserManager() {
                   {user.protected && <small>受保护账号</small>}
                 </div>
                 <time dateTime={user.createdAt}>{date(user.createdAt)}</time>
-                <button
-                  className="userEdit"
-                  aria-label={'管理用户 ' + user.name}
-                  onClick={() => setEditing(user)}
-                >
-                  管理
-                </button>
+                <div className="userActions">
+                  <button
+                    className="userEdit"
+                    aria-label={'管理用户 ' + user.name}
+                    onClick={() => setEditing(user)}
+                  >
+                    管理
+                  </button>
+                  <button
+                    className="userEdit"
+                    aria-label={'修改密码 ' + user.name}
+                    onClick={() => setPasswordUser(user)}
+                  >
+                    修改密码
+                  </button>
+                </div>
               </article>
             ))}
           </>
@@ -141,6 +157,17 @@ export default function UserManager() {
           saved={() => {
             setEditing(undefined)
             setNotice(editing === 'new' ? '用户已创建' : '用户已更新')
+            refresh()
+          }}
+        />
+      )}
+      {passwordUser && (
+        <PasswordEditor
+          user={passwordUser}
+          close={() => setPasswordUser(undefined)}
+          saved={() => {
+            setPasswordUser(undefined)
+            setNotice('密码已修改')
             refresh()
           }}
         />
@@ -281,7 +308,7 @@ function UserEditor({
               />
             </label>
             {user?.protected && <p>当前管理员和站长账号的邮箱、角色与状态受保护。</p>}
-            {user && <p>用户可在登录页通过邮箱验证码重置密码。</p>}
+            {user && <p>可关闭此窗口，点击列表中的“修改密码”设置新密码。</p>}
             {risky && (
               <div className="userWarning">
                 <p>
@@ -318,6 +345,119 @@ function UserEditor({
           </button>
           <button className="deskPrimary" type="submit" disabled={busy || (risky && !confirmed)}>
             {busy ? '保存中…' : user ? '保存修改' : '创建用户'}
+          </button>
+        </footer>
+      </form>
+    </DeskDialog>
+  )
+}
+
+function PasswordEditor({
+  user,
+  close,
+  saved,
+}: {
+  user: ManagedUser
+  close: () => void
+  saved: () => void
+}) {
+  const [password, setPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
+  const [confirmed, setConfirmed] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const pending = useRef(false)
+  const [error, setError] = useState('')
+  const submit = async (e: FormEvent) => {
+    e.preventDefault()
+    if (pending.current || !confirmed) return
+    if (Array.from(password).length < 8 || new TextEncoder().encode(password).length > 72) {
+      setError('密码至少 8 个字符且不能超过 72 字节')
+      return
+    }
+    if (password !== confirmPassword) {
+      setError('两次输入的密码不一致')
+      return
+    }
+    pending.current = true
+    setBusy(true)
+    setError('')
+    try {
+      await changeUserPassword(user.id, password, confirmPassword)
+      saved()
+    } catch (e) {
+      setError(errorText(e))
+    } finally {
+      pending.current = false
+      setBusy(false)
+    }
+  }
+  return (
+    <DeskDialog
+      title={'修改密码 · ' + user.name}
+      close={() => {
+        if (!pending.current) close()
+      }}
+    >
+      <form className="userForm" onSubmit={submit}>
+        <div className="userFormBody">
+          <fieldset disabled={busy}>
+            <p>
+              {user.name} · {user.email}
+              <br />
+              新密码保存后，原密码将无法用于登录。已有登录会话不会自动退出。
+            </p>
+            <label>
+              新密码
+              <input
+                type="password"
+                autoComplete="new-password"
+                required
+                minLength={8}
+                maxLength={72}
+                value={password}
+                onChange={(e) => {
+                  setPassword(e.target.value)
+                  setConfirmed(false)
+                }}
+              />
+            </label>
+            <small>至少 8 个字符，最多 72 字节。</small>
+            <label>
+              确认新密码
+              <input
+                type="password"
+                autoComplete="new-password"
+                required
+                minLength={8}
+                maxLength={72}
+                value={confirmPassword}
+                onChange={(e) => {
+                  setConfirmPassword(e.target.value)
+                  setConfirmed(false)
+                }}
+              />
+            </label>
+            <label className="userConfirm">
+              <input
+                type="checkbox"
+                checked={confirmed}
+                onChange={(e) => setConfirmed(e.target.checked)}
+              />
+              确认修改「{user.name}」的密码
+            </label>
+          </fieldset>
+        </div>
+        {error && (
+          <p role="alert" className="userNotice">
+            {error}
+          </p>
+        )}
+        <footer>
+          <button type="button" disabled={busy} onClick={close}>
+            取消
+          </button>
+          <button className="deskPrimary" type="submit" disabled={busy || !confirmed}>
+            {busy ? '保存中…' : '确认修改密码'}
           </button>
         </footer>
       </form>

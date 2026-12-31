@@ -81,6 +81,9 @@ func (a *App) handle(level access, fn endpoint) gin.HandlerFunc {
 				write(c, nil, "", err)
 				return
 			}
+			if r.user == nil {
+				c.Header("X-Auth-Expired", "1")
+			}
 		}
 		if (level != public && r.user == nil) || (level == admin && !r.user.admin()) {
 			write(c, nil, "", fail(403, "禁止访问"))
@@ -151,6 +154,7 @@ func (a *App) Router() *gin.Engine {
 	api.GET("/admin/users", a.handle(admin, managedUsers))
 	api.POST("/admin/users", a.handle(admin, createManagedUser))
 	api.PUT("/admin/users/:id", a.handle(admin, updateManagedUser))
+	api.PUT("/admin/users/:id/password", a.handle(admin, changeManagedPassword))
 	api.GET("/admin/dashboard", a.handle(admin, dashboard))
 	api.GET("/admin/images", a.handle(admin, listImages))
 	api.POST("/admin/images", a.handle(admin, uploadImage))

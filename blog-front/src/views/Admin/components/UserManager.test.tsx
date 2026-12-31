@@ -2,9 +2,13 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import '@testing-library/jest-dom/vitest'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import UserManager from './UserManager'
-import { getUsers, saveUser, type ManagedUser } from '../../../api/adminUsers'
+import { getUsers, saveUser, changeUserPassword, type ManagedUser } from '../../../api/adminUsers'
 
-vi.mock('../../../api/adminUsers', () => ({ getUsers: vi.fn(), saveUser: vi.fn() }))
+vi.mock('../../../api/adminUsers', () => ({
+  getUsers: vi.fn(),
+  saveUser: vi.fn(),
+  changeUserPassword: vi.fn(),
+}))
 const user: ManagedUser = {
   id: 'customer',
   name: '测试客户',
@@ -28,6 +32,33 @@ beforeEach(() => {
   vi.mocked(saveUser).mockResolvedValue(user)
 })
 describe('用户管理', () => {
+  it('validates password confirmation and retries failures without changing profile data', async () => {
+    vi.mocked(changeUserPassword)
+      .mockRejectedValueOnce(new Error('修改失败'))
+      .mockResolvedValueOnce(null)
+    render(<UserManager />)
+    fireEvent.click(await screen.findByRole('button', { name: '修改密码 测试客户' }))
+    const password = screen.getByLabelText('新密码', { exact: true })
+    const confirmation = screen.getByLabelText('确认新密码', { exact: true })
+    const save = screen.getByRole('button', { name: '确认修改密码' })
+    expect(save).toBeDisabled()
+    fireEvent.change(password, { target: { value: 'new-password' } })
+    fireEvent.change(confirmation, { target: { value: 'mismatch-password' } })
+    fireEvent.click(screen.getByRole('checkbox'))
+    fireEvent.click(save)
+    expect(await screen.findByRole('alert')).toHaveTextContent('两次输入的密码不一致')
+    expect(changeUserPassword).not.toHaveBeenCalled()
+    fireEvent.change(confirmation, { target: { value: 'new-password' } })
+    expect(save).toBeDisabled()
+    fireEvent.click(screen.getByRole('checkbox'))
+    fireEvent.click(save)
+    expect(await screen.findByRole('alert')).toHaveTextContent('修改失败')
+    fireEvent.click(save)
+    await screen.findByText('密码已修改')
+    expect(changeUserPassword).toHaveBeenLastCalledWith('customer', 'new-password', 'new-password')
+    expect(saveUser).not.toHaveBeenCalled()
+    expect(screen.queryByLabelText('新密码', { exact: true })).toBeNull()
+  })
   it('requires confirmation for access changes and preserves input after a failed save', async () => {
     vi.mocked(saveUser).mockRejectedValueOnce(new Error('保存失败'))
     render(<UserManager />)

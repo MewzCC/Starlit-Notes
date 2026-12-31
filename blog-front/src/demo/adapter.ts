@@ -158,6 +158,21 @@ export const demoAdapter: AxiosAdapter = async (config) => {
     return respond(null)
   }
 
+  if (url.startsWith('/admin/users/') && url.endsWith('/password') && method === 'put') {
+    const id = decodeURIComponent(url.split('/').at(-2)!)
+    const user = demoUsers.find((u) => u.id === id)
+    if (!user) return respond(null, 404, '用户不存在')
+    const { password, confirmPassword } = submit()
+    if (
+      typeof password !== 'string' ||
+      Array.from(password).length < 8 ||
+      new TextEncoder().encode(password).length > 72
+    )
+      return respond(null, 400, '密码至少 8 个字符且不能超过 72 字节')
+    if (password !== confirmPassword) return respond(null, 400, '两次输入的密码不一致')
+    user.updatedAt = new Date().toISOString()
+    return respond(null, 200, '演示：密码修改成功，不保存密码')
+  }
   if (url === '/admin/users' && method === 'get') {
     const keyword = String(params.keyword ?? '').toLowerCase()
     const rows = demoUsers.filter(

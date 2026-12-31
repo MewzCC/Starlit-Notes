@@ -12,6 +12,15 @@ export type ManagedUser = {
   updatedAt: string
   protected: boolean
 }
+
+export const changeUserPassword = (id: string, password: string, confirmPassword: string) =>
+  unwrap(
+    request.put<ApiResponse<null>>(
+      '/admin/users/' + encodeURIComponent(id) + '/password',
+      { password, confirmPassword },
+      { silentError: true },
+    ),
+  )
 export type UserInput = Pick<ManagedUser, 'name' | 'email' | 'role' | 'status'> & {
   bio: string
   password?: string

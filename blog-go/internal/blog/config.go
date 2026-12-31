@@ -196,6 +196,9 @@ type App struct {
 }
 
 func Open(cfg Config) (*App, error) {
+	if cfg.Lifetime <= 0 {
+		cfg.Lifetime = 72 * time.Hour
+	}
 	objects, err := newObjectClient(cfg.Objects)
 	if err != nil {
 		return nil, err

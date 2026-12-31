@@ -194,14 +194,14 @@ export default function App() {
 
       try {
         const userRes = await getUserInfo()
+        if (useUserStore.getState().token !== token) return
         if (userRes.data.code === 200) {
           useUserStore.getState().login(token, userRes.data.data)
-        } else {
+        } else if (userRes.data.code === 403) {
           useUserStore.getState().logout()
         }
       } catch (error) {
         console.error(error)
-        useUserStore.getState().logout()
       }
     }
 

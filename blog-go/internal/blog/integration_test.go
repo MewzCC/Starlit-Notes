@@ -76,7 +76,7 @@ func testApp(t *testing.T) *App {
 		}
 	}
 	cache := miniredis.RunT(t)
-	a, err := Open(Config{DSN: cfg.FormatDSN(), Redis: redis.Options{Addr: cache.Addr()}, UploadDir: t.TempDir(), AdminEmail: "admin@example.test", AdminPassword: "admin-test-pass", Secret: bytes.Repeat([]byte{1}, 64), Lifetime: time.Hour, Mail: mailConfig{Mock: true}})
+	a, err := Open(Config{DSN: cfg.FormatDSN(), Redis: redis.Options{Addr: cache.Addr()}, UploadDir: t.TempDir(), AdminEmail: "admin@example.test", AdminPassword: "admin-test-pass", Secret: bytes.Repeat([]byte{1}, 64), Lifetime: 72 * time.Hour, Mail: mailConfig{Mock: true}})
 	if err != nil {
 		t.Fatal(err)
 	}

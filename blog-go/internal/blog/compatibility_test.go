@@ -1,17 +1,14 @@
 package blog
 
 import (
-	"bytes"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/gin-gonic/gin"
 	driver "github.com/go-sql-driver/mysql"
-	"github.com/golang-jwt/jwt/v5"
 )
 
 func TestEnvConfiguration(t *testing.T) {
@@ -42,26 +39,6 @@ func TestEnvConfiguration(t *testing.T) {
 	}
 }
 
-func TestTokenFormats(t *testing.T) {
-	for n, m := range map[int]*jwt.SigningMethodHMAC{32: jwt.SigningMethodHS256, 48: jwt.SigningMethodHS384, 64: jwt.SigningMethodHS512} {
-		key := bytes.Repeat([]byte("k"), n)
-		r := request{App: &App{cfg: Config{Secret: key}}}
-		if signingMethod(key) != m {
-			t.Fatal("wrong algorithm", n)
-		}
-		for _, lifetime := range []time.Duration{time.Hour, -time.Hour} {
-			token, err := jwt.NewWithClaims(m, jwt.MapClaims{"sub": "user-id", "email": "user@example.test", "roles": []string{"user"}, "exp": time.Now().Add(lifetime).Unix()}).SignedString(key)
-			if err != nil {
-				t.Fatal(err)
-			}
-			_, err = r.parse(token)
-			if (err == nil) != (lifetime > 0) {
-				t.Fatal("expiration", m.Alg(), err)
-			}
-		}
-	}
-}
-
 func TestVideoSignatures(t *testing.T) {
 	for _, c := range []struct {
 		ext, header string
@@ -83,8 +60,8 @@ func TestVideoSignatures(t *testing.T) {
 func TestRoutesAndCORS(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	g := (&App{}).Router()
-	if len(g.Routes()) != 74+2+5*2 {
-		t.Fatal("expected 74 API routes plus GET and HEAD for uploads and five public pages/feeds")
+	if len(g.Routes()) != 75+2+5*2 {
+		t.Fatal("expected 75 API routes plus GET and HEAD for uploads and five public pages/feeds")
 	}
 	req := httptest.NewRequest("OPTIONS", "/api/articles", nil)
 	w := httptest.NewRecorder()

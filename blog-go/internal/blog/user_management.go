@@ -110,7 +110,7 @@ func (in *managedUserInput) validate(create bool) error {
 		return bad("密码至少 8 个字符且不能超过 72 字节")
 	}
 	if !create && in.Password != "" {
-		return bad("请通过邮箱验证码流程重置密码")
+		return bad("请使用独立的修改密码功能")
 	}
 	return nil
 }
@@ -142,6 +142,40 @@ func createManagedUser(r *request) (any, error) {
 	r.describeUser(&u)
 	r.logContent = "新增用户：" + u.ID
 	return u, nil
+}
+
+func changeManagedPassword(r *request) (any, error) {
+	var in struct{ Password, ConfirmPassword string }
+	if err := r.bind(&in); err != nil {
+		return nil, err
+	}
+	if utf8.RuneCountInString(in.Password) < 8 || len(in.Password) > 72 {
+		return nil, bad("密码至少 8 个字符且不能超过 72 字节")
+	}
+	if in.Password != in.ConfirmPassword {
+		return nil, bad("两次输入的密码不一致")
+	}
+	var u account
+	if err := r.db.Table("users").Select("id").Where("id=?", r.Param("id")).Take(&u).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, notFound("用户不存在")
+		}
+		return nil, err
+	}
+	hash, err := bcrypt.GenerateFromPassword([]byte(in.Password), bcrypt.DefaultCost)
+	if err != nil {
+		return nil, err
+	}
+	result := r.db.Table("users").Where("id=?", u.ID).Updates(map[string]any{"password_hash": string(hash), "updated_at": now()})
+	if result.Error != nil {
+		return nil, result.Error
+	}
+	if result.RowsAffected == 0 {
+		return nil, notFound("用户不存在")
+	}
+	r.logContent = "修改用户密码：" + u.ID
+	r.message = "密码修改成功"
+	return nil, nil
 }
 
 func updateManagedUser(r *request) (any, error) {

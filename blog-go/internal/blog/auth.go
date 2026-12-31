@@ -2,7 +2,9 @@ package blog
 
 import (
 	"crypto/rand"
+	"crypto/sha256"
 	"errors"
+	"fmt"
 	"math/big"
 	"net/mail"
 	"strconv"
@@ -12,7 +14,6 @@ import (
 	"unicode/utf8"
 
 	"github.com/gin-gonic/gin"
-	"github.com/golang-jwt/jwt/v5"
 	"github.com/redis/go-redis/v9"
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
@@ -20,38 +21,30 @@ import (
 
 func now() time.Time { return time.Now().UTC().Truncate(time.Microsecond) }
 
-// Choose the HMAC algorithm from the length of the decoded key.
-func signingMethod(key []byte) *jwt.SigningMethodHMAC {
-	switch {
-	case len(key) >= 64:
-		return jwt.SigningMethodHS512
-	case len(key) >= 48:
-		return jwt.SigningMethodHS384
-	default:
-		return jwt.SigningMethodHS256
-	}
+// Redis stores only a digest of the bearer token, never the token itself.
+func sessionKey(token string) string {
+	return fmt.Sprintf("auth:session:%x", sha256.Sum256([]byte(token)))
 }
 
-func (r *request) parse(token string) (jwt.MapClaims, error) {
-	method := signingMethod(r.cfg.Secret)
-	t, err := jwt.Parse(token, func(_ *jwt.Token) (any, error) { return r.cfg.Secret, nil }, jwt.WithValidMethods([]string{method.Alg()}), jwt.WithExpirationRequired(), jwt.WithStrictDecoding())
-	if err != nil {
-		return nil, err
-	}
-	return t.Claims.(jwt.MapClaims), nil
-}
+var renewSession = redis.NewScript(`
+local user = redis.call("GET", KEYS[1])
+if not user then return false end
+redis.call("PEXPIRE", KEYS[1], ARGV[1])
+return user
+`)
 
 func (r *request) authenticate(token string) error {
-	claims, err := r.parse(token)
+	if len(token) != 55 || !strings.HasPrefix(token, "sn_") {
+		return nil
+	}
+	// Atomic read-and-renew, including Redis versions before GETEX was added.
+	// An expired or deleted session is never recreated by a concurrent request.
+	id, err := renewSession.Run(r.ctx, r.cache, []string{sessionKey(token)}, r.cfg.Lifetime.Milliseconds()).Text()
+	if errors.Is(err, redis.Nil) {
+		return nil
+	}
 	if err != nil {
-		return nil
-	}
-	id, err := claims.GetSubject()
-	if err != nil || id == "" {
-		return nil
-	}
-	if r.blacklisted(token) {
-		return nil
+		return fail(503, "登录服务暂不可用，请稍后重试")
 	}
 	var u account
 	err = r.db.Table("users").Where("id=?", id).Take(&u).Error
@@ -66,14 +59,16 @@ func (r *request) authenticate(token string) error {
 }
 
 func (r *request) authResponse(u *account) (any, error) {
-	t := now()
-	token, err := jwt.NewWithClaims(signingMethod(r.cfg.Secret), jwt.MapClaims{"sub": u.ID, "email": u.Email, "roles": u.roles(), "iat": t.Unix(), "exp": t.Add(r.cfg.Lifetime).Unix(), "jti": rand.Text()}).SignedString(r.cfg.Secret)
+	p, err := profile(r.db, u)
 	if err != nil {
 		return nil, err
 	}
+	token := "sn_" + rand.Text() + rand.Text()
+	if err := r.cache.Set(r.ctx, sessionKey(token), u.ID, r.cfg.Lifetime).Err(); err != nil {
+		return nil, fail(503, "登录服务暂不可用，请稍后重试")
+	}
 	r.user = u
-	p, err := profile(r.db, u)
-	return gin.H{"token": token, "user": p}, err
+	return gin.H{"token": token, "user": p}, nil
 }
 
 func login(r *request) (any, error) {
@@ -106,16 +101,8 @@ func login(r *request) (any, error) {
 }
 
 func logout(r *request) (any, error) {
-	claims, err := r.parse(r.token)
-	if err != nil {
-		return nil, fail(403, "禁止访问")
-	}
-	exp, err := claims.GetExpirationTime()
-	if err != nil {
-		return nil, err
-	}
-	if ttl := time.Until(exp.Time); ttl > 0 {
-		r.store("auth:blacklist:"+r.token, "1", ttl)
+	if err := r.cache.Del(r.ctx, sessionKey(r.token)).Err(); err != nil {
+		return nil, fail(503, "登录服务暂不可用，请稍后重试")
 	}
 	r.message = "退出成功"
 	return nil, nil
@@ -155,15 +142,6 @@ func (r *request) store(key, value string, ttl time.Duration) {
 	if err := r.cache.Set(r.ctx, key, value, ttl).Err(); err != nil {
 		r.state.local(key, expiring{value, now().Add(ttl)}, "")
 	}
-}
-
-func (r *request) blacklisted(token string) bool {
-	key := "auth:blacklist:" + token
-	if r.state.local(key, expiring{}, "") != "" {
-		return true
-	}
-	n, _ := r.cache.Exists(r.ctx, key).Result()
-	return n != 0
 }
 
 var consumeCode = redis.NewScript(`if redis.call("get",KEYS[1]) == ARGV[1] then return redis.call("del",KEYS[1]) else return 0 end`)

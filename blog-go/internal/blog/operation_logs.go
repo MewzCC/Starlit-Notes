@@ -199,6 +199,7 @@ type operationLog struct {
 }
 
 var operationNames = map[string]string{
+	"PUT /admin/users/:id/password": "修改用户密码",
 	"POST /admin/holidays": "新增节日", "PUT /admin/holidays/:id": "编辑节日", "DELETE /admin/holidays/:id": "删除节日",
 	"PUT /admin/ipdb": "设置 IP 库更新计划", "POST /admin/ipdb/update": "更新 IP 库",
 	"POST /admin/users": "新增用户", "PUT /admin/users/:id": "管理用户",
