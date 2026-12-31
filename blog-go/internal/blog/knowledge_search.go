@@ -15,13 +15,16 @@ import (
 )
 
 type kbHit struct {
-	ID      string  `json:"id"`
-	Title   string  `json:"title"`
-	Kind    string  `json:"kind"`
-	Heading string  `json:"heading"`
-	Text    string  `json:"text"`
-	Line    int     `json:"line"`
-	Score   float64 `json:"score"`
+	PublishDate string  `json:"publishDate,omitempty"`
+	Category    string  `json:"category,omitempty"`
+	Cover       string  `json:"cover,omitempty"`
+	ID          string  `json:"id"`
+	Title       string  `json:"title"`
+	Kind        string  `json:"kind"`
+	Heading     string  `json:"heading"`
+	Text        string  `json:"text"`
+	Line        int     `json:"line"`
+	Score       float64 `json:"score"`
 }
 type candidate struct {
 	id    string
@@ -182,7 +185,6 @@ func (bm25Retriever) rank(ctx context.Context, idx *knowledgeIndex, q string, lo
 }
 
 var overviewQuestion = regexp.MustCompile(`总结|概括|主要讲|讲了什么|大意|摘要|核心观点`)
-var latestQuestion = regexp.MustCompile(`^(最近|最新|推荐|再推荐一篇|换一篇|再来一篇)(的|发布的|几篇|有哪些|有什么|一些)?(文章|随笔|博客)?[？?。]?$`)
 
 func (r *request) retrieve(idx *knowledgeIndex, q string, focus string, skip []string) ([]kbHit, error) {
 	if focus != "" && (idx.byID[focus] == nil || !idx.byID[focus].Public) {
@@ -224,9 +226,24 @@ func (r *request) retrieve(idx *knowledgeIndex, q string, focus string, skip []s
 		return lastBody, nil
 	}
 	var ranked []candidate
-	if !(focus != "" && overviewQuestion.MatchString(q) || focus == "" && latestQuestion.MatchString(q)) {
+	selection := selectArticles(q)
+	query := q
+	if selection.list {
+		query = selection.topic
+		if focus != "" {
+			src := idx.byID[focus]
+			if query == "" && relatedQuestion.MatchString(q) {
+				query = src.Title + " " + src.Tags + " " + src.Category
+			}
+			if relatedQuestion.MatchString(q) {
+				skip = append(skip, focus)
+			}
+			focus = ""
+		}
+	}
+	if query != "" && !(focus != "" && overviewQuestion.MatchString(q)) {
 		var err error
-		ranked, err = r.kb.retriever.rank(r.ctx, idx, q, load)
+		ranked, err = r.kb.retriever.rank(r.ctx, idx, query, load)
 		if err != nil {
 			return nil, err
 		}
@@ -248,12 +265,26 @@ func (r *request) retrieve(idx *knowledgeIndex, q string, focus string, skip []s
 			}
 		}
 		ranked = selected
-	} else if latestQuestion.MatchString(q) {
+	} else if selection.list && (query == "" || selection.topic == "" && !slices.ContainsFunc(ranked, func(v candidate) bool {
+		d := idx.byID[v.id]
+		return d != nil && d.Public && d.Kind == "article" && !slices.Contains(skip, v.id)
+	})) {
 		ranked = nil
 		for _, d := range idx.docs {
 			if d.Kind == "article" && d.Count > 0 && !slices.Contains(skip, d.ID) {
 				ranked = append(ranked, candidate{d.ID, 0, 0})
 			}
+		}
+	}
+	if selection.list {
+		limit = min(limit, 3)
+		if singleArticle.MatchString(q) {
+			limit = 1
+		} else if strings.Contains(q, "两篇") || strings.Contains(q, "二篇") || strings.Contains(q, "2篇") {
+			limit = min(limit, 2)
+		}
+		if selection.latest && query != "" {
+			sort.SliceStable(ranked, func(i, j int) bool { return idx.byID[ranked[i].id].Published.After(idx.byID[ranked[j].id].Published) })
 		}
 	}
 	// Keep the best excerpt per document before filling remaining slots.
@@ -263,6 +294,9 @@ func (r *request) retrieve(idx *knowledgeIndex, q string, focus string, skip []s
 	for _, v := range ranked {
 		d := idx.byID[v.id]
 		if d == nil || !d.Public || v.part < 0 || v.part >= d.Count {
+			continue
+		}
+		if selection.list && (d.Kind != "article" || slices.Contains(skip, v.id) || seen[v.id]) {
 			continue
 		}
 		if seen[v.id] {
@@ -314,7 +348,15 @@ func (r *request) retrieve(idx *knowledgeIndex, q string, focus string, skip []s
 			}
 		}
 		p := chunks[v.part]
-		hits = append(hits, kbHit{v.id, d.Title, d.Kind, clip(p.Heading, 160), p.Text, p.Line, math.Round(v.score*1000) / 1000})
+		hit := kbHit{ID: v.id, Title: d.Title, Kind: d.Kind, Heading: clip(p.Heading, 160), Text: p.Text, Line: p.Line, Score: math.Round(v.score*1000) / 1000}
+		if d.Kind == "article" {
+			hit.Category = d.Category
+			hit.Cover = d.Cover
+			if !d.Published.IsZero() {
+				hit.PublishDate = d.Published.In(blogTime).Format(time.RFC3339Nano)
+			}
+		}
+		hits = append(hits, hit)
 		if len(hits) == limit {
 			break
 		}
@@ -327,7 +369,7 @@ func (r *request) searchKB(q, focus string, cfg assistantConfig, skip []string) 
 		return nil, "", err
 	}
 	hits, err := r.retrieve(idx, q, focus, skip)
-	if err != nil || len(hits) > 0 || focus != "" || !idx.settings.Rewrite || !cfg.enabled() {
+	if err != nil || len(hits) > 0 || focus != "" || selectArticles(q).list || !idx.settings.Rewrite || !cfg.enabled() {
 		return hits, "", err
 	}
 	ctx, cancel := context.WithTimeout(r.ctx, 5*time.Second)

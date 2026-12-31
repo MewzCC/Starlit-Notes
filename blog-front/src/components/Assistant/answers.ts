@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { publishTime } from '../../utils/publishTime'
 import type { Reference } from '../../api/knowledge'
 import request from '../../utils/request'
 import { readChatStream } from './stream'
@@ -11,6 +12,28 @@ export const useOpenNote = create<{
   citation?: { id: string; line: number }
 }>(() => ({}))
 export type Destination = { title: string; caption: string; route: Route; image: string }
+export function articleCards(turn: Turn): Destination[] {
+  if (
+    !/最新|最近|推荐|换一篇|再来一篇|文章|随笔|博文|原文|阅读|打开|跳转|哪篇|前端开发|生活随笔|发布|发文|发表/.test(
+      turn.question,
+    )
+  )
+    return []
+  const cards: Destination[] = []
+  const ids = new Set<string>()
+  for (const ref of turn.references ?? []) {
+    if (ref.kind !== 'article' || ids.has(ref.id)) continue
+    ids.add(ref.id)
+    cards.push({
+      title: ref.title,
+      caption: publishTime(ref.publishDate) || ref.category || '阅读原文',
+      image: ref.cover ?? '',
+      route: { name: 'article', params: { id: ref.id } },
+    })
+    if (cards.length === 3) break
+  }
+  return cards
+}
 export type Reply = {
   answer: string
   references?: Reference[]
@@ -110,7 +133,7 @@ export async function answer({
   onReferences,
 }: Query): Promise<Reply> {
   const direct =
-    island && !/怎么|如何|文章|资料|知识库|教程|总结|为什么/.test(question)
+    island && !/怎么|如何|文章|资料|知识库|教程|总结|为什么|推荐|最新|最近/.test(question)
       ? guide(question, history)
       : undefined
   if (direct) return direct
@@ -135,17 +158,27 @@ export async function answer({
   }
   const previous = history.at(-1)?.references ?? []
   const ids = [...new Set(previous.map((v) => v.id))]
+  const articleIds = [...new Set(previous.filter((v) => v.kind === 'article').map((v) => v.id))]
   const ordinal = question.match(/第([一二三四五六七八九十]|10|[1-9])篇/)?.[1]
   const num = ordinal ? Number(ordinal) || ' 一二三四五六七八九十'.indexOf(ordinal) : 0
   const follow = /它|上面|上篇|刚才|继续|具体说|详细说|展开|再讲|上一个/.test(question)
-  const currentQuestion = /这篇|本文|文中|总结|摘要|主要讲|原文/.test(question)
+  const currentQuestion =
+    /这篇|本文|文中|总结|摘要|主要讲|原文|发布时间|发布日期|发文时间|什么时候发|哪天发|几点发/.test(
+      question,
+    )
+  const related =
+    /推荐.*(类似|相关|相似|同类)|再推荐一篇|再来一篇|换一篇|类似.*推荐|相关.*文章|相似.*文章/.test(
+      question,
+    )
   const focus = num
-    ? ids[num - 1]
-    : follow
-      ? (ids[0] ?? note?.id)
-      : currentQuestion
-        ? (note?.id ?? ids[0])
-        : undefined
+    ? (articleIds.length ? articleIds : ids)[num - 1]
+    : related
+      ? (note?.id ?? articleIds[0])
+      : follow
+        ? (ids[0] ?? note?.id)
+        : currentQuestion
+          ? (note?.id ?? ids[0])
+          : undefined
   if (num && !focus) return { answer: '上一轮没有这么多篇资料。可以直接告诉我想看的标题。' }
   const sources = focus ? [focus] : []
   const skip = /换一篇|再来一篇|再推荐一篇/.test(question)

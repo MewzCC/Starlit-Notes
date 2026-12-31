@@ -34,6 +34,7 @@ import {
   CarOutlined,
   CameraOutlined,
   CheckOutlined,
+  MailOutlined,
   CompassOutlined,
   ControlOutlined,
   EnvironmentOutlined,
@@ -58,6 +59,7 @@ import './island-hud.css'
 import './flight.css'
 
 type DriveHomeProps = {
+  unread?: number
   onNavigate: (route: Route) => void
   reading?: boolean
   landOnLoad?: boolean
@@ -69,6 +71,7 @@ type DriveHomeProps = {
 
 export default function DriveHome({
   onNavigate,
+  unread = 0,
   reading = false,
   landOnLoad = false,
   onDarkChange,
@@ -130,6 +133,7 @@ export default function DriveHome({
     sound,
   })
   settings.current = {
+    unread,
     dark,
     driving: requestedDriving,
     overview,
@@ -178,12 +182,20 @@ export default function DriveHome({
 
   const { group, buttons, project } = useStationPins(
     driving,
-    [arriving, overview, telemetry.nearest, enableGuestbook, panel, help, reading, viewpoint].join(
-      '/',
-    ),
+    [
+      arriving,
+      unread,
+      overview,
+      telemetry.nearest,
+      enableGuestbook,
+      panel,
+      help,
+      reading,
+      viewpoint,
+    ].join('/'),
   )
-  const actions = useRef({ setPanel, enableGuestbook })
-  actions.current = { setPanel, enableGuestbook }
+  const actions = useRef({ setPanel, enableGuestbook, onNavigate })
+  actions.current = { setPanel, enableGuestbook, onNavigate }
   const panelRef = useRef<HTMLElement>(null),
     returnFocus = useRef<HTMLElement | null>(null)
   const modalOpen = useRef(false)
@@ -257,6 +269,7 @@ export default function DriveHome({
               if (!controller.signal.aborted) setOrbitVisible(true)
             },
             onProject: (id, x, y, first) => project(id, x, y, settings.current.driving, first),
+            onMailbox: () => actions.current.onNavigate({ name: 'notifications' }),
             onStation: (id) => {
               if (id !== 'guestbook' || actions.current.enableGuestbook)
                 actions.current.setPanel(id)
@@ -767,6 +780,22 @@ export default function DriveHome({
               </button>
             )
           })}
+          <button
+            ref={(el) => {
+              buttons.current.mailbox = el
+            }}
+            data-station="mailbox"
+            className="drift__mailbox"
+            data-unread={unread > 0}
+            aria-label={unread ? '打开消息中心，' + unread + ' 条未读' : '打开消息中心'}
+            onClick={() => onNavigate({ name: 'notifications' })}
+          >
+            <span className="drift__station-icon">
+              <MailOutlined />
+            </span>
+            <strong>信箱</strong>
+            {unread > 0 && <b>{unread > 99 ? '99+' : unread}</b>}
+          </button>
         </nav>
       )}
       {!arriving && !error && (

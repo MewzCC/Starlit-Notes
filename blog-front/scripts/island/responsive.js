@@ -79,9 +79,10 @@ async (page) => {
                 .filter(({ r }) => r.left < -1 || r.right > innerWidth + 1 || r.top < -1 || r.bottom > innerHeight + 1)
                 .map(({ s }) => s)
               if(mode==='intro'){
-                const main=Array.from(document.querySelectorAll('.drift__destinations button:not([data-minor])'))
+                const main=Array.from(document.querySelectorAll('.drift__destinations button:not([data-minor],.drift__mailbox)'))
+                if(!document.querySelector('.drift__mailbox'))outside.push('missing mailbox')
                 if(main.length!==4||main.some(e=>getComputedStyle(e).visibility==='hidden'))outside.push('missing main pin')
-                if(document.querySelectorAll('.drift__destinations button').length!==9)outside.push('missing station')
+                if(document.querySelectorAll('.drift__destinations button:not(.drift__mailbox)').length!==9)outside.push('missing station')
               }
               const overlap = []
               for (let i = 0; i < boxes.length; i++)

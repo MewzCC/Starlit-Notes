@@ -9,7 +9,13 @@ export type KnowledgeDoc = {
   count: number
 }
 export type Passage = { heading: string; text: string; line: number }
-export type Reference = Passage & Pick<KnowledgeDoc, 'id' | 'title' | 'kind'> & { score: number }
+export type Reference = Passage &
+  Pick<KnowledgeDoc, 'id' | 'title' | 'kind'> & {
+    score: number
+    publishDate?: string
+    category?: string
+    cover?: string
+  }
 export type KnowledgeMemory = {
   bodyReads: number
   sampled: string

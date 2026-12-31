@@ -50,7 +50,7 @@ export default function NavBar({
   const isAdmin = userInfo?.roles?.includes('admin')
   const canWrite = isAdmin || (import.meta.env.DEV && import.meta.env.MODE === 'demo')
   const { theme, setTheme, enableGuestbook, presentation } = useSettingsStore()
-  const classic = presentation === 'classic' || current === 'notifications'
+  const classic = presentation === 'classic'
   const [showInbox, setShowInbox] = useState(false)
   const nav = useRef<HTMLElement>(null)
   const burger = useRef<HTMLButtonElement>(null)

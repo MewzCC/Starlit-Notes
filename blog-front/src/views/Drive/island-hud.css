@@ -2007,3 +2007,29 @@
 .drift[data-weather='fog'] .drift__map-island {
   fill: #aac2c5;
 }
+
+.drift .drift__mailbox {
+  --station-color: var(--drift-accent);
+}
+.drift .drift__mailbox[data-unread='true'] {
+  --station-color: #ffbc84;
+}
+.drift .drift__mailbox b {
+  background: #bc2435;
+  color: white;
+  font:
+    700 12px/19px 'Outfit Variable',
+    sans-serif;
+  min-width: 19px;
+  border-radius: 14px;
+  padding-inline: 3px;
+}
+.drift .drift__destinations .drift__mailbox:is(.is-outside, :not([style*='left'])) {
+  visibility: hidden;
+}
+@media (pointer: coarse), (max-width: 760px) {
+  .drift .drift__destinations .drift__mailbox:not([hidden]) {
+    min-height: 38px;
+    padding-inline: 6px 10px;
+  }
+}

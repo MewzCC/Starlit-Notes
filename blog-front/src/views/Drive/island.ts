@@ -153,7 +153,9 @@ export type IslandTelemetry = {
   hits: number
   lastHit: { name: string; damage: number; hp: number } | null
 }
+export type IslandPin = StationId | 'mailbox'
 export type IslandSettings = {
+  unread?: number
   realHour?: number
   weather?: import('../../api/island').Conditions['weather']
   decoration?: import('../../api/island').Decoration

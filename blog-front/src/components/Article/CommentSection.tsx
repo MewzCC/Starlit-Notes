@@ -1,6 +1,12 @@
 import { useState, type FormEvent } from 'react'
 import { Avatar, Popconfirm } from 'antd'
-import { LikeOutlined, MessageOutlined, DeleteOutlined, WarningOutlined } from '@ant-design/icons'
+import {
+  LikeOutlined,
+  LikeFilled,
+  MessageOutlined,
+  DeleteOutlined,
+  WarningOutlined,
+} from '@ant-design/icons'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import rehypeHighlight from 'rehype-highlight'
@@ -111,10 +117,11 @@ export default function CommentSection({
           <div className="commentActions">
             <button
               aria-label={'点赞评论，已有' + likes + '赞'}
+              aria-pressed={!!item.isLiked}
               disabled={!!pending}
               onClick={() => run(onLikeComment, id)}
             >
-              <LikeOutlined />
+              {item.isLiked ? <LikeFilled /> : <LikeOutlined />}
               {likes || 0}
             </button>
             <button aria-expanded={replying} onClick={() => setReplyTo(replying ? null : id)}>
@@ -140,9 +147,9 @@ export default function CommentSection({
                 cancelText="取消"
                 onConfirm={() => run(onReportComment, id)}
               >
-                <button disabled={!!pending}>
+                <button disabled={!!pending || item.isReported}>
                   <WarningOutlined />
-                  举报
+                  {item.isReported ? '已举报' : '举报'}
                 </button>
               </Popconfirm>
             )}

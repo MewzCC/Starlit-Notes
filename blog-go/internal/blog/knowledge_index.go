@@ -31,6 +31,7 @@ type sourceDoc struct {
 	Kind                    string    `json:"kind"`
 	Enabled                 int       `json:"-"`
 	Revision                string    `json:"-"`
+	Cover                   string    `json:"-"`
 	Category, Tags, Summary string    `json:"-"`
 	Published               time.Time `json:"-"`
 }
@@ -123,6 +124,7 @@ func (k *knowledgeBase) invalidate() {
 
 // updated_at also changes on views. Compare content and indexed metadata instead.
 const kbArticles = `SELECT a.id, 'article' kind,a.title,a.category,a.summary,a.publish_date published,
+ IF(CHAR_LENGTH(a.cover)<=2048 AND a.cover NOT LIKE 'data:%',a.cover,'') cover,
  COALESCE((SELECT GROUP_CONCAT(tag_name ORDER BY tag_name SEPARATOR ' ') FROM article_tags WHERE article_id=a.id),'') tags,
  SHA2(a.content,256) revision, IF(e.article_id IS NULL,1,0) enabled
  FROM articles a LEFT JOIN knowledge_exclusions e ON e.article_id=a.id WHERE a.status='APPROVED'`

@@ -1,4 +1,7 @@
 import { Avatar, Switch } from 'antd'
+import { useEffect, useState } from 'react'
+import { getArticles } from '../../api/article'
+import type { ReadingEntry } from '../../stores/readingStore'
 import {
   ArrowRightOutlined,
   HistoryOutlined,
@@ -44,8 +47,43 @@ export default function UserPage({ onNavigate, tab = 'profile' }: UserPageProps)
     import.meta.env.DEV && import.meta.env.MODE === 'demo' && presentation === 'classic'
   const readerId = user?.id ?? (demoShelf ? 'passenger' : undefined)
   const { owner, entries } = useReadingStore()
+  const [favorites, setFavorites] = useState<{
+    owner?: string
+    list: ReadingEntry[]
+    error?: boolean
+  }>({ list: [] })
+  const [retry, setRetry] = useState(0)
+  useEffect(() => {
+    if (tab !== 'favorites' || !readerId) return
+    let active = true
+    setFavorites({ list: [] })
+    void (async () => {
+      try {
+        const list: ReadingEntry[] = []
+        for (let page = 1; ; page++) {
+          const { data } = await getArticles({ favorited: true, page, pageSize: 100 }, true)
+          if (!active) return
+          if (data.code !== 200) throw new Error(data.message)
+          list.push(...data.data.list.map((a) => ({ ...a, isFavorited: true })))
+          if (!data.data.list.length || list.length >= data.data.total) break
+        }
+        if (active) setFavorites({ owner: readerId, list })
+      } catch {
+        if (active) setFavorites({ owner: readerId, list: [], error: true })
+      }
+    })()
+    return () => {
+      active = false
+    }
+  }, [readerId, tab, retry])
   const reading =
-    owner === readerId ? entries.filter((entry) => tab === 'history' || entry.isFavorited) : []
+    tab === 'favorites'
+      ? favorites.owner === readerId
+        ? favorites.list
+        : []
+      : owner === readerId
+        ? entries
+        : []
   if (presentation === 'classic' && (tab === 'favorites' || tab === 'history')) {
     const saved = tab === 'favorites'
     return (
@@ -67,7 +105,13 @@ export default function UserPage({ onNavigate, tab = 'profile' }: UserPageProps)
             </button>
           ))}
         </nav>
-        {!readerId || !reading.length ? (
+        {tab === 'favorites' && readerId && favorites.owner !== readerId ? (
+          <p role="status">正在加载收藏…</p>
+        ) : tab === 'favorites' && favorites.error ? (
+          <p role="alert">
+            收藏加载失败。<button onClick={() => setRetry((n) => n + 1)}>重试</button>
+          </p>
+        ) : !readerId || !reading.length ? (
           <section className="shelfEmpty" key={tab}>
             <div className="shelfFan" aria-hidden="true">
               {[0, 1, 5].map((n) => (
@@ -97,7 +141,9 @@ export default function UserPage({ onNavigate, tab = 'profile' }: UserPageProps)
         ) : (
           <>
             <p className="journalSub">
-              本次浏览{saved ? '收藏' : '读过'}了 {reading.length} 篇文章，刷新后记录会清空。
+              {saved
+                ? `已收藏 ${reading.length} 篇文章，收藏状态已保存。`
+                : `本次浏览读过 ${reading.length} 篇文章，刷新后浏览记录会清空。`}
             </p>
             <section className="shelfBooks" key={tab}>
               {reading.map((entry) => (

@@ -84,11 +84,7 @@ export default function App() {
   const [mode, setMode] = useState<AuthMode>('login')
   const [route, setRoute] = useState<Route>(urlToRoute)
   const { theme: appTheme, applyServerSettings, presentation, setPresentation } = useSettingsStore()
-  const island =
-    presentation === 'island' &&
-    route.name !== 'notifications' &&
-    route.name !== 'admin' &&
-    route.name !== 'editor'
+  const island = presentation === 'island' && route.name !== 'admin' && route.name !== 'editor'
   useEffect(() => {
     const refreshAI = () => {
       void getSiteSettings(true)
@@ -103,7 +99,7 @@ export default function App() {
   const [assistantHost, setAssistantHost] = useState<HTMLDivElement | null>(null)
   const [aiEnabled, setAIEnabled] = useState(false)
   const assistantOwner = useUserStore((s) => s.userInfo?.id)
-  const inbox = useInbox(island ? undefined : assistantOwner)
+  const inbox = useInbox(assistantOwner)
   const reading = island && route.name !== 'home'
   const [islandDark, setIslandDark] = useState(appTheme === 'dark')
   const [visits, setVisits] = useState<StationId[]>([])
@@ -264,7 +260,7 @@ export default function App() {
   }
 
   const handleNavigate = (next: Route) => {
-    if (island && !['admin', 'editor', 'notifications'].includes(next.name)) {
+    if (island && !['admin', 'editor'].includes(next.name)) {
       if (next.name === 'home') return returnHome()
       if (routeToUrl(route) === routeToUrl(next)) return
       // Keep the visible page (and the parked car) in place while the next
@@ -749,6 +745,7 @@ export default function App() {
                 }
               >
                 <HomePage
+                  unread={inbox.count}
                   onNavigate={handleNavigate}
                   onOpenAuth={onOpenAuth}
                   reading={reading}

@@ -5,6 +5,7 @@ import DriveHome from '../Drive/DriveHome'
 export type HomePageProps = {
   onNavigate: (route: Route) => void
   onOpenAuth: () => void
+  unread?: number
   reading?: boolean
   landOnLoad?: boolean
   onDarkChange?: (dark: boolean) => void

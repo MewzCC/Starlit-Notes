@@ -194,7 +194,11 @@ function Feed({ filter, onNavigate, onClose, inbox, drafts, setDrafts }: FeedPro
   async function choose(n: Notice) {
     if (busy) return
     setSelected(n.id)
-    if (preview || window.matchMedia('(max-width:850px)').matches) {
+    if (
+      preview ||
+      body.current?.closest('.islandBook') ||
+      window.matchMedia('(max-width:850px)').matches
+    ) {
       requestAnimationFrame(() => {
         const section = body.current
         if (!section) return

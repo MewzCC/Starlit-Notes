@@ -80,9 +80,17 @@ export default function IslandBook({
   const Symbol = symbols[station]
   const chapter = String(order.indexOf(station) + 1).padStart(2, '0')
   const title =
-    route.name === 'auth' ? '通行证' : route.name === 'user' ? '个人中心' : labels[station]
-  const accountPage = route.name === 'auth' || route.name === 'user'
-  const landmark = accountPage ? title : stop.name.split(' / ')[0]
+    route.name === 'notifications'
+      ? '消息中心'
+      : route.name === 'auth'
+        ? '通行证'
+        : route.name === 'user'
+          ? '个人中心'
+          : labels[station]
+  const accountPage =
+    route.name === 'notifications' || route.name === 'auth' || route.name === 'user'
+  const landmark =
+    route.name === 'notifications' ? '海岛信箱' : accountPage ? title : stop.name.split(' / ')[0]
   const open = (id: StationId) => {
     setMenuOpen(false)
     onNavigate(chapters[id])
@@ -287,7 +295,13 @@ export default function IslandBook({
               </span>
             </div>
             <div className="islandBook__caption">
-              <span>{accountPage ? 'ISLAND PASSPORT' : stop.en}</span>
+              <span>
+                {route.name === 'notifications'
+                  ? 'ISLAND MAIL'
+                  : accountPage
+                    ? 'ISLAND PASSPORT'
+                    : stop.en}
+              </span>
               <strong>{landmark}</strong>
             </div>
             <nav id="journal-directory" className="islandBook__tabs" aria-label="手记目录">

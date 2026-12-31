@@ -16,9 +16,11 @@ import {
 } from '@ant-design/icons'
 import type { Route } from '../../types/route'
 import { noteCover } from '../../utils/noteCover'
+import { mediaURL } from '../../utils/media'
+import { publishTime } from '../../utils/publishTime'
 import { message } from '../Message/MessageProvider'
 import Mascot from './Mascot'
-import { answer, useOpenNote, type Turn, type Destination } from './answers'
+import { answer, articleCards, useOpenNote, type Turn, type Destination } from './answers'
 import './assistant.css'
 
 type Props = {
@@ -34,9 +36,17 @@ function Card({ card, go }: { card: Destination; go: () => void }) {
   const route = card.route
   const fallback = route.name === 'article' ? noteCover(route.params.id) : '/notes/1.webp'
   return (
-    <button type="button" className="bot-card" onClick={go}>
+    <button
+      type="button"
+      className="bot-card"
+      data-article={route.name === 'article' || undefined}
+      title={
+        route.name === 'article' ? card.title + ' · ' + card.caption + '（北京时间）' : card.title
+      }
+      onClick={go}
+    >
       <img
-        src={card.image || fallback}
+        src={mediaURL(card.image || fallback)}
         alt=""
         onError={(e) => {
           if (e.currentTarget.getAttribute('src') !== fallback) e.currentTarget.src = fallback
@@ -398,10 +408,13 @@ export default function Assistant({ island, dark, route, ai, host, onNavigate, o
                             className="bot-cite"
                             title={ref.title}
                             onClick={(e) => {
-                              const el = e.currentTarget
+                              const group = e.currentTarget
                                 .closest('.bot-reply')
-                                ?.querySelectorAll('details')[Number(part.slice(1, -1)) - 1]
-                              if (el) {
+                                ?.querySelector<HTMLDetailsElement>('.bot-sources')
+                              const el =
+                                group?.querySelectorAll('details')[Number(part.slice(1, -1)) - 1]
+                              if (group && el) {
+                                group.open = true
                                 el.open = true
                                 el.querySelector('summary')?.focus()
                               }
@@ -414,14 +427,34 @@ export default function Assistant({ island, dark, route, ai, host, onNavigate, o
                         )
                       })}
                     </div>
+                    {articleCards(turn).map((card, i) => (
+                      <Card
+                        key={i}
+                        card={card}
+                        go={() => {
+                          if (card.route.name === 'article' && card.route.params.id === article?.id)
+                            close()
+                          else go(card.route)
+                        }}
+                      />
+                    ))}
                     {!!turn.references?.length && (
-                      <div className="bot-sources">
-                        <small>参考资料 · {turn.references.length} 个片段</small>
+                      <details className="bot-sources">
+                        <summary>参考资料 · {turn.references.length} 个片段</summary>
                         {turn.references.map((ref, i) => (
                           <details key={i}>
                             <summary>
                               [{i + 1}] {ref.title}
                             </summary>
+                            {ref.kind === 'article' && ref.publishDate && (
+                              <small>
+                                发布于{' '}
+                                <time dateTime={ref.publishDate}>
+                                  {publishTime(ref.publishDate)}
+                                </time>
+                                （北京时间）
+                              </small>
+                            )}
                             {ref.heading && <small>{ref.heading}</small>}
                             <div>{ref.text}</div>
                             {ref.kind === 'article' && (
@@ -437,7 +470,7 @@ export default function Assistant({ island, dark, route, ai, host, onNavigate, o
                             )}
                           </details>
                         ))}
-                      </div>
+                      </details>
                     )}
                     {turn.interrupted && <small>回答已停止，可重新回答</small>}
                     {turn.card && <Card card={turn.card} go={() => go(turn.card!.route)} />}

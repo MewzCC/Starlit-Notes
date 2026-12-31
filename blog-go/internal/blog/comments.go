@@ -15,6 +15,7 @@ type message struct {
 	ID, ArticleID, ParentID, UserID, VisitorID, AuthorName, AuthorAvatar, Content string
 	CreatedAt                                                                     time.Time
 	Likes                                                                         int64
+	IsLiked, IsReported                                                           bool
 }
 
 func (r *request) actorIDs() (any, any) {
@@ -47,6 +48,7 @@ func (m message) dto(comment bool) gin.H {
 	v := gin.H{"id": m.ID, "content": m.Content, "createdAt": m.CreatedAt, "user": user}
 	if comment {
 		v["likes"] = m.Likes
+		v["isLiked"], v["isReported"] = m.IsLiked, m.IsReported
 		v["replies"] = []gin.H{}
 	}
 	return v
@@ -94,8 +96,11 @@ func addGuest(r *request) (any, error) {
 
 func comments(r *request) (any, error) {
 	var rows []message
+	uid, vid := r.actorIDs()
 	err := r.db.Raw(`SELECT c.*,(SELECT COUNT(*) FROM comment_reactions l WHERE l.comment_id=c.id) likes
- FROM comments c WHERE c.article_id=? ORDER BY c.created_at ASC`, r.Param("id")).Scan(&rows).Error
+ ,EXISTS(SELECT 1 FROM comment_reactions l WHERE l.comment_id=c.id AND (l.user_id=? OR l.visitor_id=?)) is_liked
+ ,EXISTS(SELECT 1 FROM comment_reports p WHERE p.comment_id=c.id AND (p.user_id=? OR p.visitor_id=?)) is_reported
+ FROM comments c WHERE c.article_id=? ORDER BY c.created_at ASC`, uid, vid, uid, vid, r.Param("id")).Scan(&rows).Error
 	if err != nil {
 		return nil, err
 	}

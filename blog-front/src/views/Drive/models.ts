@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { travelStops, tokens } from './island'
+import { buildMailbox } from './mailbox'
 import { createTide } from './coast'
 import { createFooting } from './footing'
 import { buildGroundLight, type Lamp } from './groundLight'
@@ -176,6 +177,11 @@ export function buildIsland(scene: T.Scene, master: T.Group) {
     if (item.name === 'traffic-cone') s.parts = trafficConeParts
     return { ...s, mesh: item }
   })
+  const mailbox = buildMailbox(scene)
+  const { x, z } = mailbox.root.position
+  const width = mailbox.root.scale.x * 1.62
+  const height = mailbox.root.scale.y * 3.1
+  solids.push({ x, z, y: height / 2, w: width, h: height, d: width, shape: 'cylinder' })
   const bulbs = JSON.parse(shore.lamps) as Lamp[]
   ground.bake(solids, bulbs, plants)
   for (const [x, y, z, size, color] of bulbs) lanterns.light(x, y, z, size, '#' + color)
@@ -296,6 +302,7 @@ export function buildIsland(scene: T.Scene, master: T.Group) {
     actors,
     van,
     markers,
+    mailbox,
     tokenMeshes,
     animate,
     mesh,

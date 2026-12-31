@@ -15,6 +15,7 @@ export const getArticles = (
     keyword?: string
     category?: string
     tag?: string
+    favorited?: boolean
   },
   silentError = false,
 ) => {

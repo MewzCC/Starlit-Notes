@@ -72,6 +72,8 @@ export const chapters: Record<StationId, Route> = {
 
 export function chapterFor(route: Route): StationId {
   switch (route.name) {
+    case 'notifications':
+      return 'guestbook'
     case 'auth':
     case 'user':
       return 'about'

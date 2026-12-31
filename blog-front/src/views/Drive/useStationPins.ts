@@ -1,8 +1,8 @@
 import { useCallback, useLayoutEffect, useRef } from 'react'
-import type { StationId } from './island'
+import type { IslandPin } from './island'
 
 type Bounds = { left: number; right: number; top: number; bottom: number }
-type PinSizes = Partial<Record<StationId, { w: number; h: number; minor: boolean }>>
+type PinSizes = Partial<Record<IslandPin, { w: number; h: number; minor: boolean }>>
 const obstacles = [
   '.drift__welcome .drift__eyebrow',
   '.drift__welcome h1',
@@ -33,7 +33,7 @@ const offsets = Array.from({ length: 6 }, (_, ring) =>
 // Read the HUD after a layout change only. The WebGL projection is called every frame.
 export default function useStationPins(driving: boolean, layout: string) {
   const group = useRef<HTMLElement>(null)
-  const buttons = useRef<Partial<Record<StationId, HTMLButtonElement | null>>>({})
+  const buttons = useRef<Partial<Record<IslandPin, HTMLButtonElement | null>>>({})
   const metrics = useRef({
     width: 0,
     height: 0,
@@ -50,7 +50,7 @@ export default function useStationPins(driving: boolean, layout: string) {
     const measure = () => {
       const sizes: PinSizes = {}
       for (const pin of pins) {
-        sizes[pin.dataset.station as StationId] = {
+        sizes[pin.dataset.station as IslandPin] = {
           w: pin.offsetWidth,
           h: pin.offsetHeight,
           minor: pin.dataset.minor === 'true',
@@ -89,7 +89,7 @@ export default function useStationPins(driving: boolean, layout: string) {
     }
   }, [driving, layout])
   const project = useCallback(
-    (id: StationId, x: number, y: number, drive: boolean, first: boolean) => {
+    (id: IslandPin, x: number, y: number, drive: boolean, first: boolean) => {
       // The engine has already changed camera targets during a HUD exit.
       // Leave the outgoing badges anchored until the next layout takes over.
       if (group.current?.inert) return
@@ -128,7 +128,7 @@ export default function useStationPins(driving: boolean, layout: string) {
             for (const [u, v] of offsets) {
               const sx = u * side * (size.w + 6),
                 sy = v * (size.h + 6)
-              if (!size.minor && Math.hypot(sx, sy) > size.w * 0.85) continue
+              if (id !== 'mailbox' && !size.minor && Math.hypot(sx, sy) > size.w * 0.85) continue
               const candidate = boundsAt(sx, sy)
               if (blocked(candidate)) continue
               bounds = candidate

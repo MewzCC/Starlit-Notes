@@ -13,6 +13,7 @@ import type { ArticleDetail } from '../../types/api'
 import type { Route } from '../../types/route'
 import { noteCover } from '../../utils/noteCover'
 import { mediaURL, recoverImage } from '../../utils/media'
+import { publishTime } from '../../utils/publishTime'
 import './note-reader.css'
 
 type Props = {
@@ -102,8 +103,8 @@ export default function NoteReader({
             <img src={a.author.avatar || '/starlit-96.png'} alt="" />
             <div>
               {a.author.name}{' '}
-              <time>
-                {new Date(a.publishDate).toLocaleDateString('zh-CN')} · {a.views} 阅读
+              <time dateTime={a.publishDate} title="发布时间（北京时间）">
+                {publishTime(a.publishDate)} · {a.views} 阅读
               </time>
             </div>
           </header>

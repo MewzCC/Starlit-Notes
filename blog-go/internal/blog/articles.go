@@ -79,6 +79,10 @@ func listArticles(r *request, managed bool) (any, error) {
 	} else if status := r.Query("status"); status != "" {
 		q = q.Where("a.status=?", strings.ToUpper(status))
 	}
+	uid, vid := r.actorIDs()
+	if r.Query("favorited") == "true" {
+		q = q.Where("EXISTS(SELECT 1 FROM article_reactions f WHERE f.article_id=a.id AND f.reaction_type='favorite' AND (f.user_id=? OR f.visitor_id=?))", uid, vid)
+	}
 	if k := strings.ToLower(strings.TrimSpace(r.Query("keyword"))); k != "" {
 		q = q.Where("(LOCATE(?,LOWER(a.title))>0 OR LOCATE(?,LOWER(a.summary))>0 OR LOCATE(?,LOWER(a.content))>0)", k, k, k)
 	}
@@ -101,6 +105,27 @@ func listArticles(r *request, managed bool) (any, error) {
 		}
 	}
 	list, err := summaries(r.db, rows)
+	if err == nil && len(list) > 0 {
+		ids := make([]string, 0, len(rows))
+		for _, a := range rows {
+			ids = append(ids, a.ID)
+		}
+		var states []struct {
+			ArticleID            string
+			IsLiked, IsFavorited bool
+		}
+		err = r.db.Raw(`SELECT article_id, MAX(reaction_type='like') is_liked, MAX(reaction_type='favorite') is_favorited
+ FROM article_reactions WHERE article_id IN ? AND (user_id=? OR visitor_id=?) GROUP BY article_id`, ids, uid, vid).Scan(&states).Error
+		byID := map[string]struct{ liked, favorited bool }{}
+		for _, s := range states {
+			byID[s.ArticleID] = struct{ liked, favorited bool }{s.IsLiked, s.IsFavorited}
+		}
+		for _, item := range list {
+			s := byID[item["id"].(string)]
+			item["isLiked"] = s.liked
+			item["isFavorited"] = s.favorited
+		}
+	}
 	return gin.H{"list": list, "total": total}, err
 }
 

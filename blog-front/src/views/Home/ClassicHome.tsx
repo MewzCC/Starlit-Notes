@@ -16,6 +16,7 @@ import type { Route } from '../../types/route'
 import { noteCover } from '../../utils/noteCover'
 import { previewSources, recoverImage } from '../../utils/media'
 import { useArticles } from '../../components/Article/useArticles'
+import { useUserStore } from '../../stores/userStore'
 import { ArticleListStatus } from '../../components/Article/ArticleList'
 import './home-page.css'
 
@@ -46,6 +47,7 @@ type Props = {
 type Reaction = { likes: number; isLiked: boolean }
 
 export default function ClassicHome(props: Props) {
+  const actor = useUserStore((s) => s.userInfo?.id ?? 'guest')
   const [list, setList] = useState(() => localStorage.getItem('notes-layout') === 'list')
   const [categories, setCategories] = useState<Category[]>([])
   const [category, setCategory] = useState('')
@@ -111,7 +113,7 @@ export default function ClassicHome(props: Props) {
           ))}
         </div>
       </div>
-      <Feed list={list} key={category} {...props} category={category} />
+      <Feed list={list} key={category + ':' + actor} {...props} category={category} />
     </main>
   )
 }

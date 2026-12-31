@@ -26,6 +26,10 @@ func sessionKey(token string) string {
 	return fmt.Sprintf("auth:session:%x", sha256.Sum256([]byte(token)))
 }
 
+func sessionValue(u *account) string {
+	return fmt.Sprintf("%s:%x", u.ID, sha256.Sum256([]byte(u.PasswordHash)))
+}
+
 var renewSession = redis.NewScript(`
 local user = redis.call("GET", KEYS[1])
 if not user then return false end
@@ -39,16 +43,24 @@ func (r *request) authenticate(token string) error {
 	}
 	// Atomic read-and-renew, including Redis versions before GETEX was added.
 	// An expired or deleted session is never recreated by a concurrent request.
-	id, err := renewSession.Run(r.ctx, r.cache, []string{sessionKey(token)}, r.cfg.Lifetime.Milliseconds()).Text()
+	value, err := renewSession.Run(r.ctx, r.cache, []string{sessionKey(token)}, r.cfg.Lifetime.Milliseconds()).Text()
 	if errors.Is(err, redis.Nil) {
 		return nil
 	}
 	if err != nil {
 		return fail(503, "登录服务暂不可用，请稍后重试")
 	}
+	id, _, valid := strings.Cut(value, ":")
+	if !valid {
+		return nil
+	}
 	var u account
 	err = r.db.Table("users").Where("id=?", id).Take(&u).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil
+	}
+	if err == nil && value != sessionValue(&u) {
+		_ = r.cache.Del(r.ctx, sessionKey(token)).Err()
 		return nil
 	}
 	if err == nil && u.Status != "disabled" {
@@ -64,7 +76,7 @@ func (r *request) authResponse(u *account) (any, error) {
 		return nil, err
 	}
 	token := "sn_" + rand.Text() + rand.Text()
-	if err := r.cache.Set(r.ctx, sessionKey(token), u.ID, r.cfg.Lifetime).Err(); err != nil {
+	if err := r.cache.Set(r.ctx, sessionKey(token), sessionValue(u), r.cfg.Lifetime).Err(); err != nil {
 		return nil, fail(503, "登录服务暂不可用，请稍后重试")
 	}
 	r.user = u

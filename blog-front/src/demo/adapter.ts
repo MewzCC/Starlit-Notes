@@ -1,6 +1,11 @@
 import type { AxiosAdapter } from 'axios'
 import type { KnowledgeDoc, KnowledgeSettings } from '../api/knowledge'
-type DemoDoc = KnowledgeDoc & { content: string }
+type DemoDoc = KnowledgeDoc & {
+  content: string
+  publishDate?: string
+  category?: string
+  cover?: string
+}
 const documents = new Map<string, DemoDoc>()
 const excluded = new Set<string>()
 let settingsKB: KnowledgeSettings = {
@@ -17,6 +22,9 @@ const demoDocs = (): DemoDoc[] => [
     kind: 'article' as const,
     title: a.title,
     content: a.content,
+    publishDate: a.publishDate.length === 10 ? a.publishDate + 'T09:30:00+08:00' : a.publishDate,
+    category: a.category,
+    cover: a.cover || undefined,
     enabled: !excluded.has(a.id),
     count: excluded.has(a.id) ? 0 : 1,
   })),
@@ -24,20 +32,25 @@ const demoDocs = (): DemoDoc[] => [
 ]
 const demoSearch = (q: string, sources: string[] = [], skip: string[] = []) =>
   demoDocs()
+    .sort((a, b) => (b.publishDate ?? '').localeCompare(a.publishDate ?? ''))
     .filter(
       (d) =>
         d.enabled &&
         !skip.includes(d.id) &&
-        (sources.length
-          ? sources.includes(d.id)
-          : /最新|换一篇|推荐/.test(q) ||
-            [d.title, d.content].join(' ').toLowerCase().includes(q.toLowerCase())),
+        (/最新|最近|换一篇|推荐/.test(q)
+          ? d.kind === 'article' && !sources.includes(d.id)
+          : sources.length
+            ? sources.includes(d.id)
+            : [d.title, d.content].join(' ').toLowerCase().includes(q.toLowerCase())),
     )
-    .slice(0, settingsKB.limit)
+    .slice(0, Math.min(settingsKB.limit, /一篇/.test(q) ? 1 : /最新|最近|推荐/.test(q) ? 3 : 10))
     .map((d) => ({
       id: d.id,
       title: d.title,
       kind: d.kind,
+      publishDate: d.publishDate,
+      category: d.category,
+      cover: d.cover,
       text: d.content.slice(0, settingsKB.size),
       line: 1,
       heading: '',
@@ -669,6 +682,7 @@ export const demoAdapter: AxiosAdapter = async (config) => {
     const { keyword = '', category, tag, page = 1, pageSize = 10 } = params
     const list = published().filter(
       (a) =>
+        (!params.favorited || a.isFavorited) &&
         (!category || a.category === category) &&
         (!tag || a.tags.includes(tag)) &&
         [a.title, a.summary, a.content, a.category, ...a.tags].some((value) =>
@@ -719,7 +733,11 @@ export const demoAdapter: AxiosAdapter = async (config) => {
           if (article) article.comments -= 1 + (item.replies?.length ?? 0)
           list.splice(list.indexOf(item), 1)
         }
-        if (operation === 'like') item.likes++
+        if (operation === 'like') {
+          item.isLiked = !item.isLiked
+          item.likes += item.isLiked ? 1 : -1
+        }
+        if (operation === 'report') item.isReported = true
         return respond(item)
       }
     }

@@ -9,6 +9,7 @@ import {
 import { Avatar } from 'antd'
 import ReactMarkdown from 'react-markdown'
 import { mediaURL, recoverImage } from '../../utils/media'
+import { publishTime } from '../../utils/publishTime'
 import rehypeHighlight from 'rehype-highlight'
 import remarkGfm from 'remark-gfm'
 import 'highlight.js/styles/atom-one-dark.css'
@@ -130,7 +131,7 @@ export default function ArticlePage({
     return () => {
       active = false
     }
-  }, [id, reload])
+  }, [id, reload, account])
 
   useEffect(() => {
     let active = true
@@ -148,7 +149,7 @@ export default function ArticlePage({
     return () => {
       active = false
     }
-  }, [id, repliesVersion, reload])
+  }, [id, repliesVersion, reload, account])
 
   useEffect(() => {
     const content = body.current
@@ -262,6 +263,7 @@ export default function ArticlePage({
   const handleReportComment = async (commentId: string) => {
     const { data } = await reportComment(commentId)
     if (data.code !== 200) return message.error(data.message || '举报失败')
+    refreshComments()
     message.success(
       import.meta.env.DEV && import.meta.env.MODE === 'demo'
         ? '已模拟举报，未实际提交'
@@ -392,9 +394,9 @@ export default function ArticlePage({
               </Avatar>
               {article.author.name}
             </span>
-            <time dateTime={article.publishDate}>
+            <time dateTime={article.publishDate} title="发布时间（北京时间）">
               <CalendarOutlined />
-              {new Date(article.publishDate).toLocaleDateString('zh-CN')}
+              {publishTime(article.publishDate)}
             </time>
             <span>
               <EyeOutlined />

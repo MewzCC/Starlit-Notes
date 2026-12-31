@@ -51,6 +51,8 @@ export interface ResetPasswordRequest {
 }
 
 export interface ArticleSummary {
+  isLiked?: boolean
+  isFavorited?: boolean
   id: string
   title: string
   summary: string
@@ -82,6 +84,8 @@ export interface CreateArticleRequest {
 }
 
 export interface Comment {
+  isLiked?: boolean
+  isReported?: boolean
   id: string
   content: string
   createdAt: string

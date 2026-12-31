@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { articles } from '../../demo/fixtures'
 import request from '../../utils/request'
-import { answer, type Turn } from './answers'
+import { answer, articleCards, type Turn } from './answers'
 
 vi.mock('../../utils/request', () => ({ default: { post: vi.fn() } }))
 afterEach(() => vi.clearAllMocks())
@@ -42,6 +42,24 @@ it('retrieves passages without a model and tracks sources across questions', asy
   const reply = await answer({ ...base, question })
   expect(reply.references).toEqual(refs)
   expect(reply.answer).toBe('原文 [1]')
+  const article = {
+    ...reply.references![0],
+    publishDate: '2026-12-30T17:15:00Z',
+    cover: '/notes/1.webp',
+  }
+  const cards = articleCards({
+    question: '最新文章',
+    answer: '推荐',
+    references: [{ ...article, kind: 'faq' }, article, article, reply.references![1]],
+  })
+  expect(cards).toHaveLength(2)
+  expect(cards[0]).toEqual({
+    title: article.title,
+    image: article.cover,
+    caption: '2026-12-31 01:15',
+    route: { name: 'article', params: { id: article.id } },
+  })
+  expect(articleCards({ question: '解释一下检索原理', ...reply })).toHaveLength(0)
   const history = [{ question, ...reply }]
   mock()
   await answer({ ...base, question: '第二篇讲了什么', history })

@@ -22,7 +22,7 @@ type indexedTerm struct {
 
 func (idx *knowledgeIndex) prepare(db *gorm.DB, d *knowledgeDoc) error {
 	// Includes the ordered pointer, directory map entry and per-document metadata.
-	idx.directoryBytes += int64(unsafe.Sizeof(knowledgeDoc{})) + 48 + int64(len(d.ID)+len(d.Title)+len(d.Category)+len(d.Tags)+len(d.Summary)+len(d.Revision)+len(d.Kind))
+	idx.directoryBytes += int64(unsafe.Sizeof(knowledgeDoc{})) + 48 + int64(len(d.ID)+len(d.Title)+len(d.Category)+len(d.Tags)+len(d.Summary)+len(d.Cover)+len(d.Revision)+len(d.Kind))
 	if !d.Public {
 		return nil
 	}

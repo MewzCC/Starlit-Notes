@@ -1163,3 +1163,92 @@
     opacity: 0;
   }
 }
+
+/* Personal mail shares the post office artwork but stays separate from public letters. */
+.islandBook .inboxPage {
+  padding: 0 0 42px;
+}
+.islandBook .inboxPanel {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+.islandBook .inboxPanel header {
+  background: none;
+  padding: 0 0 10px;
+  gap: 6px;
+}
+.islandBook .inboxPanel h1 {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.islandBook .inboxPanel header > span {
+  display: block;
+  font-weight: 600;
+  color: var(--text-primary);
+  font-size: 15px;
+}
+.islandBook .inboxPanel header button {
+  background: var(--accent-soft);
+  padding-inline: 8px;
+}
+.islandBook .inboxPanel nav {
+  padding: 0;
+  gap: clamp(12px, 2vw, 26px);
+}
+.islandBook .inboxBody,
+.islandBook .inboxPage .inboxBack {
+  display: block;
+  min-height: 0;
+  scroll-margin-top: 12px;
+}
+.islandBook .inboxPage .inboxList {
+  border: none;
+  max-height: none;
+}
+.islandBook .inboxBody[data-selected='true'] .inboxList,
+.islandBook .inboxBody[data-selected='false'] .inboxDetail {
+  display: none;
+}
+.islandBook .inboxList .inboxRow[aria-current] {
+  background: none;
+  box-shadow: none;
+}
+.islandBook .inboxPanel .inboxRow {
+  padding: 16px 2px 16px 17px;
+}
+.islandBook .inboxRow i {
+  left: 2px;
+}
+.islandBook .inboxDetail {
+  padding: 14px 0;
+}
+.islandBook .inboxDetail form button {
+  margin: 0 auto;
+}
+.islandBook .inboxLogin button {
+  background: var(--accent-soft);
+  padding: 12px 20px;
+  border-radius: 24px;
+}
+@media (max-width: 480px) {
+  .islandBook .inboxPanel header > span {
+    font-size: 13px;
+  }
+  .islandBook .inboxPanel nav {
+    font-size: 13px;
+    gap: 9px;
+  }
+  .islandBook .inboxPanel .inboxRow {
+    gap: 7px;
+    padding-left: 13px;
+  }
+  .islandBook .inboxCopy time {
+    display: block;
+    float: none;
+  }
+}

@@ -960,3 +960,59 @@
 .blogBot .bot-cite {
   padding: 0 3px;
 }
+
+.blogBot .bot-card[data-article] {
+  margin: 12px 0 0;
+  transform: none;
+  border-radius: 10px;
+  gap: 10px;
+  padding: 10px;
+}
+.paperBot .bot-card[data-article]::before {
+  display: none;
+}
+.blogBot .bot-card[data-article] img {
+  width: clamp(42px, 12vw, 62px);
+  height: 54px;
+  border-radius: 6px;
+}
+.blogBot .bot-card[data-article] small {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.blogBot .bot-card[data-article]:hover {
+  border-color: var(--bot-muted);
+  background: var(--bot-soft);
+}
+.blogBot .bot-sources > summary {
+  display: list-item;
+  min-height: 32px;
+  padding-block: 6px;
+  color: var(--bot-muted);
+  font-weight: 400;
+  font-size: 13px;
+}
+.blogBot .bot-sources summary:focus-visible {
+  outline: 2px solid var(--bot-muted);
+  outline-offset: 2px;
+}
+.blogBot .bot-sources summary:hover {
+  color: var(--bot-ink);
+}
+@media (max-width: 380px) {
+  .blogBot .bot-card[data-article] {
+    gap: 6px;
+    padding: 8px;
+  }
+  .blogBot .bot-card[data-article] strong {
+    font-size: 14px;
+  }
+  .blogBot .bot-card[data-article] img {
+    width: 40px;
+    height: 45px;
+  }
+  .blogBot .bot-card[data-article] > .anticon {
+    display: none;
+  }
+}

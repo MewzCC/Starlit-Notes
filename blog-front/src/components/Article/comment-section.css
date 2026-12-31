@@ -96,7 +96,7 @@
   font-size: 14px;
   min-height: 34px;
 }
-.commentActions button:is(:hover, [aria-expanded='true']) {
+.commentActions button:is(:hover, [aria-expanded='true'], [aria-pressed='true']) {
   color: var(--accent);
 }
 .commentActions button:last-child {

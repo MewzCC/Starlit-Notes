@@ -174,6 +174,9 @@ func changeManagedPassword(r *request) (any, error) {
 		return nil, notFound("用户不存在")
 	}
 	r.logContent = "修改用户密码：" + u.ID
+	if u.ID == r.user.ID {
+		r.Header("X-Auth-Expired", "1")
+	}
 	r.message = "密码修改成功"
 	return nil, nil
 }

@@ -28,9 +28,11 @@ import {
   initialTelemetry,
   islandSize,
   spawn,
+  stations as mainStops,
   travelStops as stations,
   tokens,
   type DriveInput,
+  type IslandPin,
   type IslandSettings,
   type IslandTelemetry,
   type StationId,
@@ -41,7 +43,8 @@ export type EngineOptions = {
   getInput: () => DriveInput
   onTelemetry: (data: IslandTelemetry) => void
   onStation: (id: StationId) => void
-  onProject: (id: StationId, x: number, y: number, first: boolean) => void
+  onMailbox: () => void
+  onProject: (id: IslandPin, x: number, y: number, first: boolean) => void
   onReady: () => void
   onOrbit: () => void
   shouldSkip: () => boolean
@@ -330,7 +333,7 @@ export function activateIsland(
     if (journey.phase !== 'landed' || options.getSettings().paused) return
     unlockSound()
     dragging = true
-    dragMoved = false
+    dragMoved = pointers.size > 0
     downX = event.clientX
     downY = event.clientY
     pointers.set(event.pointerId, new T.Vector2(downX, downY))
@@ -353,6 +356,7 @@ export function activateIsland(
       downY = event.clientY
       return
     }
+    if (Math.abs(event.clientX - originX) + Math.abs(event.clientY - originY) > 4) dragMoved = true
     if (settings.driving && !settings.overview) return
     if (span) {
       dragMoved = true
@@ -360,7 +364,6 @@ export function activateIsland(
       return
     }
     const dx = event.clientX - downX
-    if (Math.abs(event.clientX - originX) + Math.abs(event.clientY - originY) > 4) dragMoved = true
     orbit += dx * 0.005
     downX = event.clientX
   }
@@ -376,6 +379,7 @@ export function activateIsland(
       event.type === 'pointerup' &&
       dragging &&
       !dragMoved &&
+      !options.getSettings().paused &&
       options.getSettings().viewpoint === undefined
     ) {
       const rect = canvas.getBoundingClientRect()
@@ -384,6 +388,11 @@ export function activateIsland(
         (-(event.clientY - rect.top) / rect.height) * 2 + 1,
       )
       raycaster.setFromCamera(mouse, camera)
+      if (raycaster.intersectObject(models.mailbox.root, true).length) {
+        dragging = false
+        options.onMailbox()
+        return
+      }
       const hits = raycaster.intersectObjects(models.markers.map((m) => m.pin))
       if (hits[0]) {
         const marker = models.markers.find((m) => m.pin === hits[0].object)
@@ -595,6 +604,7 @@ export function activateIsland(
       !!view,
       T.MathUtils.smootherstep(intro, coastEntry, 0.69),
     )
+    models.mailbox.update(!!settings.unread, solar.night, dt, reduced.matches)
     postalMarker.pin.visible = postalMarker.rim.visible = !view && available('guestbook')
     nearest = null
     let distance = Infinity
@@ -940,18 +950,28 @@ export function activateIsland(
       captureRequest = undefined
     }
     if (intro === 1 && !view) {
-      let first = true
-      for (const { id, building, x, z } of stations) {
-        if (settings.driving && !settings.overview) projected.set(x, 6.5, z)
-        else projected.fromArray(building)
+      // Place the mailbox after the main destinations, before the smaller badges.
+      for (const [i, station] of stations.entries()) {
+        if (i === mainStops.length) {
+          projected.copy(models.mailbox.root.position)
+          projected.y = models.mailbox.root.scale.y * (settings.unread ? 4.05 : 3.52)
+          projected.project(camera)
+          options.onProject(
+            'mailbox',
+            (1 + projected.x) * 50,
+            Math.abs(projected.z) <= 1 ? (1 - projected.y) * 50 : -1,
+            false,
+          )
+        }
+        if (settings.driving && !settings.overview) projected.set(station.x, 6.5, station.z)
+        else projected.fromArray(station.building)
         projected.project(camera)
         options.onProject(
-          id,
+          station.id,
           (1 + projected.x) * 50,
           Math.abs(projected.z) <= 1 ? (1 - projected.y) * 50 : -1,
-          first,
+          i === 0,
         )
-        first = false
       }
     }
     canvas.dataset.drawCalls = String(renderer.info.render.calls)

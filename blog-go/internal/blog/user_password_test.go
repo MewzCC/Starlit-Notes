@@ -18,6 +18,8 @@ func TestChangeManagedPassword(t *testing.T) {
 	input := jsonString(obj{"password": "changed-password", "confirmPassword": "changed-password"})
 	user := guest
 	user.token = guest.post("/auth/login", `{"username":"password@example.test","password":"original-password"}`).(obj)["token"].(string)
+	otherDevice := user
+	otherDevice.token = guest.post("/auth/login", `{"username":"password@example.test","password":"original-password"}`).(obj)["token"].(string)
 	guest.call("PUT", path, input, 403)
 	user.call("PUT", path, input, 403)
 	for _, password := range []string{"", "short", strings.Repeat("a", 73), strings.Repeat("文", 25)} {
@@ -30,6 +32,9 @@ func TestChangeManagedPassword(t *testing.T) {
 		t.Fatal("password endpoint returned data", result)
 	}
 	guest.call("POST", "/auth/login", `{"username":"password@example.test","password":"original-password"}`, 401)
+	user.call("GET", "/auth/me", "", 403)
+	otherDevice.call("GET", "/auth/me", "", 403)
+	admin.get("/auth/me")
 	guest.post("/auth/login", `{"username":"password@example.test","password":"changed-password"}`)
 	var stored account
 	if err := a.db.Table("users").Where("id=?", id).Take(&stored).Error; err != nil {
@@ -45,5 +50,6 @@ func TestChangeManagedPassword(t *testing.T) {
 	// Protected administrator accounts can also change their password.
 	self := admin.get("/admin/users?role=admin").(obj)["list"].([]any)[0].(obj)
 	admin.call("PUT", "/admin/users/"+self["id"].(string)+"/password", input, 200)
+	admin.call("GET", "/auth/me", "", 403)
 	guest.post("/auth/login", `{"username":"admin@example.test","password":"changed-password"}`)
 }

@@ -27,7 +27,10 @@ if (seed) {
 }
 
 export function rememberHome(articles: ArticleSummary[]) {
-  snapshot = { at: Date.now(), articles }
+  snapshot = {
+    at: Date.now(),
+    articles: articles.map(({ isLiked: _liked, isFavorited: _favorited, ...a }) => a),
+  }
 }
 
 export function cachedHome() {
