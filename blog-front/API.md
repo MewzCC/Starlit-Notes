@@ -74,6 +74,7 @@ interface ApiResponse<T = any> {
   - `keyword`: 搜索关键字 (可选)
   - `category`: 分类 ID 或名称 (可选)
   - `tag`: 标签 ID 或名称 (可选)
+  - `feed=true` 用于经典首页、海岛书店和书架。未指定分类、标签、关键词或收藏筛选时，全站置顶文章排在第一位并返回 `pinned: true`。置顶文章计入分页及总数，后续页也应携带此参数。
 - **Response Data (`ArticleListResponse`)**:
   ```json
   {
@@ -81,6 +82,12 @@ interface ApiResponse<T = any> {
     "total": 100     // 总记录数
   }
   ```
+
+#### 管理全站置顶
+
+- 管理员通过 `GET /admin/posts` 查看置顶状态，当前置顶文章优先显示。
+- `POST /admin/articles/:id/pin` 将一篇已发布文章设为唯一置顶，自动替换上一条。下架、驳回或删除后自动撤销，重新发布不会恢复置顶。
+- `POST /admin/articles/:id/unpin` 仅取消指定文章的置顶，不影响其他文章。两个写入接口均限管理员使用，无需请求体。
 
 ### 2.2 获取文章详情
 - **URL**: `/articles/:id`
@@ -280,7 +287,7 @@ interface GuestbookMessage {
 }
 ```
 
-## 个人阅读书架（一期至三期）
+## 个人阅读书架
 
 以下路径以 `/api/reading` 为前缀，均使用登录账号，响应禁止缓存。演示模式使用本页内存。个人书架接口不写入管理操作日志，既有文章详情访问统计和日志策略不变。
 

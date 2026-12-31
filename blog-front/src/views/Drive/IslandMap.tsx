@@ -1,3 +1,4 @@
+import { Button } from 'antd'
 import { islandSize, type IslandTelemetry, type StationId } from './island'
 
 const x = (value: number) => 50 + (value / islandSize.width) * 88
@@ -113,7 +114,9 @@ export default function IslandMap({
       </svg>
       {onTravel &&
         stations.map((s) => (
-          <button
+          <Button
+            type="text"
+            rootClassName="uiAction"
             key={s.id}
             className="drift__chart-pin"
             data-station={s.id}
@@ -128,7 +131,7 @@ export default function IslandMap({
             onClick={() => onTravel(s.id)}
           >
             {s.name.split(' / ')[0]}
-          </button>
+          </Button>
         ))}
     </div>
   )

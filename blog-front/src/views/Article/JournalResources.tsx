@@ -1,3 +1,4 @@
+import { Button } from 'antd'
 import { ArrowRightOutlined, ReadOutlined } from '@ant-design/icons'
 import { useArticles } from '../../components/Article/useArticles'
 import type { ArticleDetail, ArticleSummary } from '../../types/api'
@@ -33,23 +34,30 @@ export default function JournalResources({ article, onNavigate }: Props) {
         <ReadOutlined aria-hidden="true" /> 继续翻阅
       </h2>
       {related.map((other) => (
-        <button
+        <Button
+          type="text"
+          rootClassName="uiAction"
           key={other.id}
           className="journalRelated"
           onClick={() => onNavigate({ name: 'article', params: { id: other.id } })}
         >
           <span>{other.title}</span>
           <ArrowRightOutlined aria-hidden="true" />
-        </button>
+        </Button>
       ))}
-      <button className="journalDetour" onClick={() => onNavigate(chapters[stop])}>
+      <Button
+        type="text"
+        rootClassName="uiAction"
+        className="journalDetour"
+        onClick={() => onNavigate(chapters[stop])}
+      >
         <StationArt id={stop} />
         <span>
           <strong>{heading}</strong>
           {stationCard[stop].action}
         </span>
         <ArrowRightOutlined aria-hidden="true" />
-      </button>
+      </Button>
     </section>
   )
 }

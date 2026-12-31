@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { AutoComplete, Button, Checkbox, DatePicker, Form, Input, Select } from 'antd'
+import dayjs from 'dayjs'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { isAxiosError } from 'axios'
 import { PlusOutlined, ReloadOutlined } from '@ant-design/icons'
 import {
@@ -65,8 +67,7 @@ export default function HolidayManager() {
       setFormError('')
     }
   }
-  const save = async (event: FormEvent) => {
-    event.preventDefault()
+  const save = async () => {
     if (!editing || lock.current) return
     lock.current = true
     setBusy(true)
@@ -117,7 +118,9 @@ export default function HolidayManager() {
           <h2>节日管理</h2>
           <p>为小岛安排值得庆祝的时刻。</p>
         </div>
-        <button
+        <Button
+          type="text"
+          rootClassName="uiAction"
           className="deskPrimary"
           onClick={() => {
             setFormError('')
@@ -126,16 +129,16 @@ export default function HolidayManager() {
         >
           <PlusOutlined />
           新建节日
-        </button>
+        </Button>
       </header>
       <div className="deskPanel holidayIntro">
         <strong>按指定时区准时开场，持续时间结束后自动撤下</strong>
         <p>
           多个节日重叠时，优先级较高的装饰生效；同级选择较晚开始的场景。春节日期与生日请按实际年份安排。
         </p>
-        <button onClick={refresh} disabled={loading}>
+        <Button type="text" rootClassName="uiAction" onClick={refresh} disabled={loading}>
           <ReloadOutlined /> 刷新列表
-        </button>
+        </Button>
       </div>
       {notice && (
         <p className="holidayNotice" role="status">
@@ -186,22 +189,26 @@ export default function HolidayManager() {
                   </div>
                 </dl>
                 <div className="holidayActions">
-                  <button
+                  <Button
+                    type="text"
+                    rootClassName="uiAction"
                     onClick={() => {
                       setFormError('')
                       setEditing({ ...h })
                     }}
                   >
                     编辑
-                  </button>
-                  <button
+                  </Button>
+                  <Button
+                    type="text"
+                    rootClassName="uiAction"
                     onClick={() => {
                       setFormError('')
                       setRemoving(h)
                     }}
                   >
                     删除
-                  </button>
+                  </Button>
                 </div>
               </article>
             ))}
@@ -209,10 +216,11 @@ export default function HolidayManager() {
       )}
       {editing && (
         <DeskDialog title={editing.id ? '编辑节日' : '新建节日'} close={close}>
-          <form onSubmit={save} className="holidayForm">
+          <Form onFinish={save} className="holidayForm">
             <label>
               节日名称
-              <input
+              <Input
+                variant="borderless"
                 autoFocus
                 required
                 maxLength={80}
@@ -223,51 +231,55 @@ export default function HolidayManager() {
             </label>
             <label>
               场景装饰
-              <select
+              <Select
+                className="uiSelect"
+                aria-label="装饰样式"
                 value={editing.decoration}
-                onChange={(e) => change('decoration', e.target.value as Decoration)}
-              >
-                {Object.entries(decorations).map(([key, name]) => (
-                  <option value={key} key={key}>
-                    {name}
-                  </option>
-                ))}
-              </select>
+                onChange={(value: string) => change('decoration', value as Decoration)}
+                options={[
+                  ...Object.entries(decorations).map(([value, label]) => ({ value, label })),
+                ]}
+              />
             </label>
             <label>
               开始时间
-              <input
-                type="datetime-local"
+              <DatePicker
+                classNames={{ popup: { root: 'holidayPicker' } }}
+                showTime={{ format: 'HH:mm' }}
+                format="YYYY-MM-DD HH:mm"
+                allowClear={false}
+                aria-label="开始时间"
                 required
-                min="2000-01-01T00:00"
-                max="2100-12-31T23:59"
-                value={editing.startLocal}
-                onChange={(e) => change('startLocal', e.target.value)}
+                minDate={dayjs('2000-01-01T00:00')}
+                maxDate={dayjs('2100-12-31T23:59')}
+                value={editing.startLocal ? dayjs(editing.startLocal) : null}
+                onChange={(date) => change('startLocal', date?.format('YYYY-MM-DDTHH:mm') ?? '')}
               />
             </label>
             <label>
               排期时区
-              <input
-                required
-                maxLength={64}
+              <AutoComplete
+                aria-label="排期时区"
                 value={editing.timeZone}
-                onChange={(e) => change('timeZone', e.target.value)}
-                list="holidayTimeZones"
-                placeholder="Asia/Shanghai"
-              />
+                onChange={(zone) => change('timeZone', zone)}
+                options={[
+                  'Asia/Shanghai',
+                  'Asia/Tokyo',
+                  'Europe/London',
+                  'America/New_York',
+                  'UTC',
+                ].map((value) => ({ value }))}
+              >
+                <Input required maxLength={64} placeholder="Asia/Shanghai" />
+              </AutoComplete>
               <small>上述开始时间按此时区解释，所有访客在同一时刻看到装饰。</small>
             </label>
-            <datalist id="holidayTimeZones">
-              {['Asia/Shanghai', 'Asia/Tokyo', 'Europe/London', 'America/New_York', 'UTC'].map(
-                (zone) => (
-                  <option key={zone} value={zone} />
-                ),
-              )}
-            </datalist>
+
             <div className="holidayFields">
               <label>
                 持续时间（分钟）
-                <input
+                <Input
+                  variant="borderless"
                   type="number"
                   required
                   min={1}
@@ -280,7 +292,8 @@ export default function HolidayManager() {
               </label>
               <label>
                 优先级
-                <input
+                <Input
+                  variant="borderless"
                   type="number"
                   required
                   min={0}
@@ -291,24 +304,29 @@ export default function HolidayManager() {
                 />
               </label>
             </div>
-            <label className="holidayEnabled">
-              <input
-                type="checkbox"
-                checked={editing.enabled}
-                onChange={(e) => change('enabled', e.target.checked)}
-              />
+            <Checkbox
+              className="holidayEnabled"
+              checked={editing.enabled}
+              onChange={(e) => change('enabled', e.target.checked)}
+            >
               启用这个节日
-            </label>
+            </Checkbox>
             {formError && <p role="alert">{formError}</p>}
             <footer>
-              <button type="button" disabled={busy} onClick={close}>
+              <Button type="text" rootClassName="uiAction" disabled={busy} onClick={close}>
                 取消
-              </button>
-              <button className="deskPrimary" disabled={busy}>
+              </Button>
+              <Button
+                type="text"
+                rootClassName="uiAction"
+                htmlType="submit"
+                className="deskPrimary"
+                disabled={busy}
+              >
                 {busy ? '保存中…' : '保存节日'}
-              </button>
+              </Button>
             </footer>
-          </form>
+          </Form>
         </DeskDialog>
       )}
       {removing && (
@@ -317,12 +335,18 @@ export default function HolidayManager() {
             <p>确定删除「{removing.name}」及其排期？海岛会在同步后撤下对应装饰。</p>
             {formError && <p role="alert">{formError}</p>}
             <footer>
-              <button onClick={close} disabled={busy}>
+              <Button type="text" rootClassName="uiAction" onClick={close} disabled={busy}>
                 取消
-              </button>
-              <button className="deskPrimary" onClick={remove} disabled={busy}>
+              </Button>
+              <Button
+                type="text"
+                rootClassName="uiAction"
+                className="deskPrimary"
+                onClick={remove}
+                disabled={busy}
+              >
                 {busy ? '删除中…' : '确认删除'}
-              </button>
+              </Button>
             </footer>
           </div>
         </DeskDialog>

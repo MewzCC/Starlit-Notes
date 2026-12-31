@@ -1,3 +1,4 @@
+import { Button } from 'antd'
 import { useEffect, useState, useRef } from 'react'
 import { kinds, type Kind, type Mark, type MarkFilter } from '../../api/marks'
 import { useReadingStore } from '../../stores/readingStore'
@@ -38,27 +39,42 @@ export default function MarkShelf({
   return (
     <section className="markShelf" aria-label="我的标注">
       <div className="markActions">
-        <button aria-pressed={!filter.kind} onClick={() => change({ ...filter, kind: undefined })}>
+        <Button
+          type="text"
+          rootClassName="uiAction"
+          aria-pressed={!filter.kind}
+          onClick={() => change({ ...filter, kind: undefined })}
+        >
           全部
-        </button>
+        </Button>
         {(Object.keys(kinds) as Kind[]).map((kind) => (
-          <button
+          <Button
+            type="text"
+            rootClassName="uiAction"
             key={kind}
             aria-pressed={filter.kind === kind}
             onClick={() => change({ ...filter, kind })}
           >
             {kinds[kind]}
-          </button>
+          </Button>
         ))}
       </div>
       {filter.articleId && (
-        <button className="markFilter" onClick={() => change({ kind: filter.kind })}>
+        <Button
+          type="text"
+          rootClassName="uiAction"
+          className="markFilter"
+          onClick={() => change({ kind: filter.kind })}
+        >
           仅看本篇 · 显示所有文章 ×
-        </button>
+        </Button>
       )}
       {failed ? (
         <p role="alert">
-          标注加载失败 <button onClick={refresh}>重试</button>
+          标注加载失败{' '}
+          <Button type="text" rootClassName="uiAction" onClick={refresh}>
+            重试
+          </Button>
         </p>
       ) : (
         !busy &&
@@ -75,7 +91,15 @@ export default function MarkShelf({
         edit={edit}
         filter={filter.articleId ? undefined : (articleId) => change({ ...filter, articleId })}
       />
-      {busy ? <p role="status">正在读取标注…</p> : more && <button onClick={next}>加载更多</button>}
+      {busy ? (
+        <p role="status">正在读取标注…</p>
+      ) : (
+        more && (
+          <Button type="text" rootClassName="uiAction" onClick={next}>
+            加载更多
+          </Button>
+        )
+      )}
       {editing && (
         <MarkEditor
           edit={editing}

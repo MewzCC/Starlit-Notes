@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { Modal } from 'antd'
+import { Button, Modal } from 'antd'
 import {
   CloseOutlined,
   CompressOutlined,
@@ -17,12 +17,13 @@ import { noteCover } from '../../utils/noteCover'
 import { previewSources, recoverImage } from '../../utils/media'
 import { useArticles } from '../../components/Article/useArticles'
 import { useUserStore } from '../../stores/userStore'
+import PinnedArticle from '../../components/Article/PinnedArticle'
 import { ArticleListStatus } from '../../components/Article/ArticleList'
 import './home-page.css'
 
 const ArticlePage = lazy(() => import('../Article/ArticlePage'))
 // Keep the hit area still while the image tilts under the pointer.
-function tilt(event: React.PointerEvent<HTMLButtonElement>) {
+function tilt(event: React.PointerEvent<HTMLElement>) {
   if (
     event.pointerType !== 'mouse' ||
     !matchMedia('(hover:hover) and (prefers-reduced-motion:no-preference)').matches
@@ -67,8 +68,10 @@ export default function ClassicHome(props: Props) {
       <div className="noteToolbar">
         <nav aria-label="文章分类" className="noteFilters">
           {[{ id: '', name: '全部' }, ...categories].map((c) => (
-            <button
+            <Button
+              type="text"
               key={c.id}
+              title={c.name}
               aria-pressed={category === c.id}
               onClick={() => {
                 setCategory(c.id)
@@ -76,12 +79,13 @@ export default function ClassicHome(props: Props) {
               }}
             >
               {c.name}
-            </button>
+            </Button>
           ))}
         </nav>
         <div className="noteLayouts" role="group" aria-label="排列方式">
           {['瀑布流', '列表'].map((name, i) => (
-            <button
+            <Button
+              type="text"
               key={name}
               title={name}
               aria-label={name}
@@ -109,7 +113,7 @@ export default function ClassicHome(props: Props) {
                   <path d="M2 2h6v9H2zM12 2h6v5h-6zM2 15h6v3H2zM12 11h6v7h-6z" />
                 )}
               </svg>
-            </button>
+            </Button>
           ))}
         </div>
       </div>
@@ -135,7 +139,7 @@ function useReaderFullscreen(open: boolean) {
         event.key !== 'Escape' ||
         event.isComposing ||
         event.defaultPrevented ||
-        target?.querySelector('dialog[open]')
+        target?.querySelector('[data-site-dialog]')
       )
         return
       if (document.fullscreenElement && document.fullscreenElement !== target) return
@@ -152,7 +156,7 @@ function useReaderFullscreen(open: boolean) {
     }
   }, [open, target])
 
-  function toggle(button: HTMLButtonElement) {
+  function toggle(button: HTMLElement) {
     if (target) return setTarget(null)
     const modal = button.closest<HTMLElement>('.noteModal')
     if (!modal) return
@@ -172,7 +176,7 @@ function Feed({
   onNavigate,
   onClose,
 }: Props & { category: string; list: boolean }) {
-  const results = useArticles({ category: category || undefined }, 20)
+  const results = useArticles({ category: category || undefined, feed: !category || undefined }, 20)
   const { articles } = results
   const [reactions, setReactions] = useState<Record<string, Reaction>>({})
   const [busy, setBusy] = useState('')
@@ -227,11 +231,13 @@ function Feed({
     )
       results.next()
   }, [id, at, articles.length, results])
+  const pinned = !category && articles[0]?.pinned ? articles[0] : undefined
+  const cards = pinned ? articles.slice(1) : articles
   const stacks = Array.from({ length: list ? 1 : columns }, () => ({
     height: 0,
     items: [] as { a: ArticleSummary; ratio: number; index: number }[],
   }))
-  articles.forEach((a, i) => {
+  cards.forEach((a, i) => {
     const ratio = [0.96, 1.36, 0.83, 1.13, 1.45, 1.06, 1.24, 0.9][i % 8]
     const stack = stacks.reduce((x, y) => (x.height <= y.height ? x : y))
     stack.items.push({ a, ratio, index: i })
@@ -239,6 +245,7 @@ function Feed({
   })
   return (
     <>
+      {pinned && <PinnedArticle article={pinned} onOpen={open} />}
       <div className={list ? 'noteGrid noteList' : 'noteGrid'} ref={grid}>
         {stacks.map(({ items }, i) => (
           <div key={i}>
@@ -256,13 +263,14 @@ function Feed({
                       : { animationDelay: Math.min(5, index) * 45 + 'ms' }
                   }
                 >
-                  <button
+                  <Button
+                    type="text"
                     onPointerMove={list ? undefined : tilt}
                     className="noteCard"
-                    title={a.title}
+                    aria-label={a.title}
                     onClick={() => open(a.id)}
                   >
-                    <span style={{ aspectRatio: ratio }}>
+                    <span className="notePhoto" style={{ aspectRatio: ratio }}>
                       <img
                         key={cover}
                         loading={firstRow ? 'eager' : 'lazy'}
@@ -273,14 +281,15 @@ function Feed({
                       />
                     </span>
                     <strong>{a.title}</strong>
-                    {list && <small>{a.summary}</small>}
-                  </button>
+                    {list && a.summary && <small>{a.summary}</small>}
+                  </Button>
                   <footer>
                     {a.category && <span>{a.category}</span>}
                     <time dateTime={a.publishDate} title={a.author.name}>
                       {a.publishDate.slice(0, 10).replaceAll('-', '.')}
                     </time>
-                    <button
+                    <Button
+                      type="text"
                       aria-label={'点赞 ' + a.title}
                       aria-pressed={liked}
                       disabled={!!busy}
@@ -288,7 +297,7 @@ function Feed({
                     >
                       {liked ? <HeartFilled /> : <HeartOutlined />}
                       {r.likes.toLocaleString()}
-                    </button>
+                    </Button>
                   </footer>
                 </article>
               )
@@ -312,9 +321,11 @@ function Feed({
         footer={null}
         onCancel={close}
         afterClose={closing ? onClose : undefined}
-        aria-label="文章详情"
+        title="文章详情"
+        classNames={{ header: 'uiDialogLabel' }}
       >
-        <button
+        <Button
+          type="text"
           className="noteExpand"
           onClick={(event) => toggle(event.currentTarget)}
           title={fullscreenLabel}
@@ -322,19 +333,29 @@ function Feed({
           aria-pressed={fullscreen}
         >
           {fullscreen ? <CompressOutlined /> : <ExpandOutlined />}
-        </button>
-        <button className="noteExit" onClick={close} aria-label="关闭文章">
+        </Button>
+        <Button type="text" className="noteExit" onClick={close} aria-label="关闭文章">
           <CloseOutlined />
-        </button>
+        </Button>
         {prev && (
-          <button className="notePrevious" aria-label="上一篇" onClick={() => open(prev.id)}>
+          <Button
+            type="text"
+            className="notePrevious"
+            aria-label="上一篇"
+            onClick={() => open(prev.id)}
+          >
             <LeftOutlined />
-          </button>
+          </Button>
         )}
         {next && (
-          <button className="noteNext" aria-label="下一篇" onClick={() => open(next.id)}>
+          <Button
+            type="text"
+            className="noteNext"
+            aria-label="下一篇"
+            onClick={() => open(next.id)}
+          >
             <RightOutlined />
-          </button>
+          </Button>
         )}
         <Suspense fallback={<div className="journalStatus">正在加载…</div>}>
           {id && (

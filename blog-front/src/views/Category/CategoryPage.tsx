@@ -1,3 +1,4 @@
+import { Button } from 'antd'
 import { useEffect, useRef, useState, useContext } from 'react'
 import { JournalContext } from '../Drive/journalState'
 import { getAllCategories, getAllTags } from '../../api/meta'
@@ -123,7 +124,9 @@ export default function CategoryPage({
         />
       ) : (
         <div role="group" className="journalTools" aria-label={heading}>
-          <button
+          <Button
+            type="text"
+            rootClassName="uiAction"
             className="journalChip"
             aria-pressed={all}
             onClick={() => {
@@ -131,11 +134,13 @@ export default function CategoryPage({
             }}
           >
             全部
-          </button>
+          </Button>
           {options.map((option) => {
             const current = !all && (tag ? (name || id) === option.name : id === option.id)
             return (
-              <button
+              <Button
+                type="text"
+                rootClassName="uiAction"
                 key={option.id}
                 className="journalChip"
                 aria-pressed={current}
@@ -146,15 +151,20 @@ export default function CategoryPage({
                 {tag && '#'}
                 {option.name}
                 <small>{option.count}</small>
-              </button>
+              </Button>
             )
           })}
         </div>
       )}
       {error && (
-        <button className="journalChip" onClick={() => setRetry((n) => n + 1)}>
+        <Button
+          type="text"
+          rootClassName="uiAction"
+          className="journalChip"
+          onClick={() => setRetry((n) => n + 1)}
+        >
           重新加载{tag ? '标签' : '分类'}
-        </button>
+        </Button>
       )}
       <CategoryResults
         optionsReady={!!options.length || error}

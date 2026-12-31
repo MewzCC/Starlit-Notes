@@ -1,3 +1,5 @@
+import { Button, Collapse, Form, Input } from 'antd'
+import type { TextAreaRef } from 'antd/es/input/TextArea'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
@@ -36,8 +38,9 @@ function Card({ card, go }: { card: Destination; go: () => void }) {
   const route = card.route
   const fallback = route.name === 'article' ? noteCover(route.params.id) : '/notes/1.webp'
   return (
-    <button
-      type="button"
+    <Button
+      type="text"
+      rootClassName="uiAction"
       className="bot-card"
       data-article={route.name === 'article' || undefined}
       title={
@@ -57,11 +60,13 @@ function Card({ card, go }: { card: Destination; go: () => void }) {
         <small>{card.caption}</small>
       </span>
       <ArrowRightOutlined />
-    </button>
+    </Button>
   )
 }
 
 export default function Assistant({ island, dark, route, ai, host, onNavigate, onMap }: Props) {
+  const [sources, setSources] = useState<Record<number, string[]>>({})
+  const [expandedRefs, setExpandedRefs] = useState<Record<number, string[]>>({})
   const [phase, setPhase] = useState<'off' | 'open' | 'closing'>('off')
   const [expanded, setExpanded] = useState(false)
   const [input, setInput] = useState('')
@@ -78,7 +83,7 @@ export default function Assistant({ island, dark, route, ai, host, onNavigate, o
   const panel = useRef<HTMLElement>(null)
   const launcher = useRef<HTMLButtonElement>(null)
   const log = useRef<HTMLDivElement>(null)
-  const field = useRef<HTMLTextAreaElement>(null)
+  const field = useRef<TextAreaRef>(null)
   const current = useOpenNote((state) => state.note)
   const article = route.name === 'article' && current?.id === route.params.id ? current : undefined
   const name = island ? '灯塔船长' : '纸仔'
@@ -91,7 +96,9 @@ export default function Assistant({ island, dark, route, ai, host, onNavigate, o
     ? ['总结这篇', '摘一句话', '再推荐一篇']
     : island
       ? ['带我逛逛', '下一站', route.name === 'home' ? '看看地图' : '最新文章']
-      : ['最新文章', last ? '换一篇' : '生活随笔', '前端开发']
+      : ai
+        ? ['随便聊聊', '今天星期几', '最新文章']
+        : ['最新文章', last ? '换一篇' : '生活随笔', '前端开发']
   const close = () => {
     setPhase('closing')
     setConfirm(false)
@@ -99,6 +106,8 @@ export default function Assistant({ island, dark, route, ai, host, onNavigate, o
   const reset = () => {
     task.current?.abort()
     setPending('')
+    setSources({})
+    setExpandedRefs({})
     setTurns([])
     setConfirm(false)
     setInput('')
@@ -168,17 +177,15 @@ export default function Assistant({ island, dark, route, ai, host, onNavigate, o
   function stopAnswer() {
     task.current?.abort()
     if (pending && partial)
-      setTurns((prev) =>
-        [
-          ...prev,
-          {
-            question: pending,
-            answer: partial,
-            references: streamingRefs.current,
-            interrupted: true,
-          },
-        ].slice(-20),
-      )
+      setTurns((prev) => [
+        ...prev,
+        {
+          question: pending,
+          answer: partial,
+          references: streamingRefs.current,
+          interrupted: true,
+        },
+      ])
     else if (pending) setInput(pending)
     setPartial('')
     setPending('')
@@ -220,7 +227,7 @@ export default function Assistant({ island, dark, route, ai, host, onNavigate, o
         },
       })
       if (signal.aborted) return
-      setTurns([...history, { ...result, question }].slice(-20))
+      setTurns([...history, { ...result, question }])
     } catch {
       if (!signal.aborted)
         setTurns([...history, { question, answer: '暂时连不上博客，请检查网络后重试。' }])
@@ -243,6 +250,25 @@ export default function Assistant({ island, dark, route, ai, host, onNavigate, o
     close()
     onNavigate(dest)
   }
+  const trigger = (
+    <Button
+      type="text"
+      className="bot-launch"
+      ref={launcher}
+      aria-label={'打开' + name}
+      aria-expanded={opened}
+      aria-haspopup="dialog"
+      onClick={() => {
+        stick.current = true
+        setPhase('open')
+      }}
+    >
+      <span className="bot-greeting">
+        {busy ? '正在想…' : island ? '上岛聊聊？' : '聊点什么？'}
+      </span>
+      {avatar}
+    </Button>
+  )
   const body = (
     <div
       className={'blogBot ' + (island ? 'captain' : 'paperBot') + (modal ? ' inReader' : '')}
@@ -253,23 +279,7 @@ export default function Assistant({ island, dark, route, ai, host, onNavigate, o
         if (e.key !== 'Tab') e.stopPropagation()
       }}
     >
-      <button
-        type="button"
-        className="bot-launch"
-        ref={launcher}
-        aria-label={'打开' + name}
-        aria-expanded={opened}
-        aria-haspopup="dialog"
-        onClick={() => {
-          stick.current = true
-          setPhase('open')
-        }}
-      >
-        <span className="bot-greeting">
-          {busy ? '正在翻找…' : island ? '上岛看看？' : '翻翻随笔？'}
-        </span>
-        {avatar}
-      </button>
+      {trigger}
       {phase !== 'off' && (
         <aside
           className={'bot-panel' + (expanded ? ' is-large' : '')}
@@ -316,19 +326,23 @@ export default function Assistant({ island, dark, route, ai, host, onNavigate, o
                 <b>{name}</b>
                 <small>
                   <i />
-                  {busy ? (island ? '正在探路' : '正在翻阅') : ai ? 'AI 在线' : '站内检索'}
+                  {busy ? '正在思考' : ai ? 'AI 在线' : '站内检索'}
                 </small>
               </div>
             </div>
             <div className="bot-tools">
-              <button
+              <Button
+                type="text"
+                rootClassName="uiAction"
                 aria-label="清空对话"
                 disabled={!last && !busy}
                 onClick={() => setConfirm(!confirm)}
               >
                 <DeleteOutlined />
-              </button>
-              <button
+              </Button>
+              <Button
+                type="text"
+                rootClassName="uiAction"
                 aria-label={expanded ? '还原窗口' : '放大窗口'}
                 onClick={() => {
                   setExpanded(!expanded)
@@ -336,11 +350,13 @@ export default function Assistant({ island, dark, route, ai, host, onNavigate, o
                 }}
               >
                 {expanded ? <CompressOutlined /> : <ExpandOutlined />}
-              </button>
-              <button aria-label="收起助手" onClick={close}>
+              </Button>
+              <Button type="text" rootClassName="uiAction" aria-label="收起助手" onClick={close}>
                 <MinusOutlined />
-              </button>
-              <button
+              </Button>
+              <Button
+                type="text"
+                rootClassName="uiAction"
                 aria-label="关闭助手"
                 onClick={() => {
                   stopAnswer()
@@ -350,13 +366,18 @@ export default function Assistant({ island, dark, route, ai, host, onNavigate, o
                 }}
               >
                 <CloseOutlined />
-              </button>
+              </Button>
             </div>
           </header>
           {confirm && (
             <div className="bot-confirm">
-              清空本次对话？<button onClick={() => setConfirm(false)}>取消</button>
-              <button onClick={reset}>清空</button>
+              清空本次对话？
+              <Button type="text" rootClassName="uiAction" onClick={() => setConfirm(false)}>
+                取消
+              </Button>
+              <Button type="text" rootClassName="uiAction" onClick={reset}>
+                清空
+              </Button>
             </div>
           )}
           <div
@@ -372,13 +393,17 @@ export default function Assistant({ island, dark, route, ai, host, onNavigate, o
             {!turns.length && !busy && (
               <div className="bot-start">
                 {avatar}
-                <h3>{island ? '欢迎上岛！' : '想读点什么？'}</h3>
+                <h3>{island ? '欢迎上岛！' : '想聊点什么？'}</h3>
                 <p>
                   {article
                     ? '正在阅读《' + article.title + '》'
-                    : island
-                      ? '我是灯塔船长。选一站出发，或告诉我你想读的话题。'
-                      : '我是纸仔。可以问我站内文章和常见问题，点引用就能查看原文。'}
+                    : !ai
+                      ? island
+                        ? '我是灯塔船长。可以带你逛岛、查找文章，也能告诉你今天星期几。'
+                        : '我是纸仔。可以帮你查找站内文章、查看日期和时间。'
+                      : island
+                        ? '我是灯塔船长。可以带你逛岛，也可以聊生活、技术和你感兴趣的事。'
+                        : '我是纸仔。可以闲聊、讨论问题、一起写点东西，也能帮你找站内文章。'}
                 </p>
                 {island && (
                   <div className="bot-route">
@@ -390,7 +415,11 @@ export default function Assistant({ island, dark, route, ai, host, onNavigate, o
                     风车
                   </div>
                 )}
-                {ai && <small>提问、最近两轮对话和匹配的公开片段可能发送给本站配置的模型。</small>}
+                {ai && (
+                  <small>
+                    提问、本次会话历史、当前时区和匹配的公开片段可能发送给本站配置的模型。
+                  </small>
+                )}
               </div>
             )}
             {turns.map((turn, index) => (
@@ -403,25 +432,31 @@ export default function Assistant({ island, dark, route, ai, host, onNavigate, o
                       {turn.answer.split(/(\[\d+\])/).map((part, i) => {
                         const ref = i % 2 === 1 && turn.references?.[Number(part.slice(1, -1)) - 1]
                         return ref ? (
-                          <button
+                          <Button
+                            type="text"
+                            rootClassName="uiAction"
                             key={i}
                             className="bot-cite"
                             title={ref.title}
                             onClick={(e) => {
-                              const group = e.currentTarget
-                                .closest('.bot-reply')
-                                ?.querySelector<HTMLDetailsElement>('.bot-sources')
-                              const el =
-                                group?.querySelectorAll('details')[Number(part.slice(1, -1)) - 1]
-                              if (group && el) {
-                                group.open = true
-                                el.open = true
-                                el.querySelector('summary')?.focus()
-                              }
+                              const reply = e.currentTarget.closest('.bot-reply')
+                              const key = part.slice(1, -1)
+                              setSources((prev) => ({ ...prev, [index]: ['content'] }))
+                              setExpandedRefs((prev) => ({
+                                ...prev,
+                                [index]: [...new Set([...(prev[index] ?? []), key])],
+                              }))
+                              requestAnimationFrame(() =>
+                                reply
+                                  ?.querySelectorAll<HTMLElement>(
+                                    '.bot-reference .ant-collapse-header',
+                                  )
+                                  [Number(key) - 1]?.focus(),
+                              )
                             }}
                           >
                             {part}
-                          </button>
+                          </Button>
                         ) : (
                           part
                         )
@@ -439,49 +474,87 @@ export default function Assistant({ island, dark, route, ai, host, onNavigate, o
                       />
                     ))}
                     {!!turn.references?.length && (
-                      <details className="bot-sources">
-                        <summary>参考资料 · {turn.references.length} 个片段</summary>
-                        {turn.references.map((ref, i) => (
-                          <details key={i}>
-                            <summary>
-                              [{i + 1}] {ref.title}
-                            </summary>
-                            {ref.kind === 'article' && ref.publishDate && (
-                              <small>
-                                发布于{' '}
-                                <time dateTime={ref.publishDate}>
-                                  {publishTime(ref.publishDate)}
-                                </time>
-                                （北京时间）
-                              </small>
-                            )}
-                            {ref.heading && <small>{ref.heading}</small>}
-                            <div>{ref.text}</div>
-                            {ref.kind === 'article' && (
-                              <button
-                                onClick={() => {
-                                  useOpenNote.setState({ citation: { id: ref.id, line: ref.line } })
-                                  if (article?.id === ref.id) close()
-                                  else go({ name: 'article', params: { id: ref.id } })
-                                }}
-                              >
-                                定位原文 <ArrowRightOutlined />
-                              </button>
-                            )}
-                          </details>
-                        ))}
-                      </details>
+                      <Collapse
+                        ghost
+                        className="bot-sources"
+                        activeKey={sources[index] ?? []}
+                        onChange={(keys) => setSources((prev) => ({ ...prev, [index]: keys }))}
+                        items={[
+                          {
+                            key: 'content',
+                            label: <>参考资料 · {turn.references.length}个片段</>,
+                            children: (
+                              <Collapse
+                                ghost
+                                className="bot-reference"
+                                activeKey={expandedRefs[index] ?? []}
+                                onChange={(keys) =>
+                                  setExpandedRefs((prev) => ({ ...prev, [index]: keys }))
+                                }
+                                items={turn.references.map((ref, i) => ({
+                                  key: String(i + 1),
+                                  label: (
+                                    <>
+                                      [{i + 1}] {ref.title}
+                                    </>
+                                  ),
+                                  children: (
+                                    <>
+                                      {ref.kind === 'article' && ref.publishDate && (
+                                        <small>
+                                          发布于{' '}
+                                          <time dateTime={ref.publishDate}>
+                                            {publishTime(ref.publishDate)}
+                                          </time>
+                                          （北京时间）
+                                        </small>
+                                      )}
+                                      {ref.heading && <small>{ref.heading}</small>}
+                                      <div className="bot-excerpt">{ref.text}</div>
+                                      {ref.kind === 'article' && (
+                                        <Button
+                                          type="text"
+                                          rootClassName="uiAction"
+                                          onClick={() => {
+                                            useOpenNote.setState({
+                                              citation: { id: ref.id, line: ref.line },
+                                            })
+                                            if (article?.id === ref.id) close()
+                                            else go({ name: 'article', params: { id: ref.id } })
+                                          }}
+                                        >
+                                          定位原文 <ArrowRightOutlined />
+                                        </Button>
+                                      )}
+                                    </>
+                                  ),
+                                }))}
+                              />
+                            ),
+                          },
+                        ]}
+                      />
                     )}
                     {turn.interrupted && <small>回答已停止，可重新回答</small>}
                     {turn.card && <Card card={turn.card} go={() => go(turn.card!.route)} />}
                     <div className="bot-feedback">
-                      <button aria-label="复制回答" onClick={() => copy(turn.answer)}>
+                      <Button
+                        type="text"
+                        rootClassName="uiAction"
+                        aria-label="复制回答"
+                        onClick={() => copy(turn.answer)}
+                      >
                         <CopyOutlined />
-                      </button>
+                      </Button>
                       {index === turns.length - 1 && !busy && (
-                        <button aria-label="重新回答" onClick={() => ask(turn.question, true)}>
+                        <Button
+                          type="text"
+                          rootClassName="uiAction"
+                          aria-label="重新回答"
+                          onClick={() => ask(turn.question, true)}
+                        >
                           <ReloadOutlined />
-                        </button>
+                        </Button>
                       )}
                     </div>
                   </div>
@@ -508,22 +581,28 @@ export default function Assistant({ island, dark, route, ai, host, onNavigate, o
               </>
             )}
           </div>
-          <form
+          <Form
             className="bot-compose"
-            onSubmit={(e) => {
-              e.preventDefault()
+            onFinish={() => {
               void ask(input)
             }}
           >
             <div className="bot-chips">
               {options.map((option) => (
-                <button type="button" disabled={busy} key={option} onClick={() => ask(option)}>
+                <Button
+                  type="text"
+                  rootClassName="uiAction"
+                  disabled={busy}
+                  key={option}
+                  onClick={() => ask(option)}
+                >
                   {option}
-                </button>
+                </Button>
               ))}
             </div>
             <div className="bot-entry">
-              <textarea
+              <Input.TextArea
+                variant="borderless"
                 aria-label={'问问' + name}
                 placeholder={island ? '问问船长…' : '写下你的问题…'}
                 rows={1}
@@ -546,16 +625,27 @@ export default function Assistant({ island, dark, route, ai, host, onNavigate, o
                 }}
               />
               {busy ? (
-                <button type="button" aria-label="停止回答" onClick={stopAnswer}>
+                <Button
+                  type="text"
+                  rootClassName="uiAction"
+                  aria-label="停止回答"
+                  onClick={stopAnswer}
+                >
                   <StopOutlined />
-                </button>
+                </Button>
               ) : (
-                <button aria-label="发送" disabled={!input.trim()} type="submit">
+                <Button
+                  type="text"
+                  rootClassName="uiAction"
+                  aria-label="发送"
+                  disabled={!input.trim()}
+                  htmlType="submit"
+                >
                   {island ? <SendOutlined /> : <ArrowUpOutlined />}
-                </button>
+                </Button>
               )}
             </div>
-          </form>
+          </Form>
         </aside>
       )}
     </div>

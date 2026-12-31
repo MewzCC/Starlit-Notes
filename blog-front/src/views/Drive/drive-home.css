@@ -47,7 +47,7 @@
   margin-bottom: 22px;
 }
 .drift__modal-shade {
-  position: absolute;
+  position: fixed;
   inset: 0;
   z-index: 10;
   background: #1025376b;
@@ -57,7 +57,24 @@
   justify-content: flex-end;
   padding: 24px;
 }
+.drift__panelFrame.ant-modal {
+  top: 0;
+  max-width: none;
+  height: 100%;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  justify-content: inherit;
+  align-items: center;
+  pointer-events: none;
+  font: inherit;
+}
+.drift__panelFrame > .ant-modal-container,
+.drift__panelFrame > .ant-modal-container > .ant-modal-body {
+  display: contents;
+}
 .drift__panel {
+  pointer-events: auto;
   overflow-wrap: anywhere;
   position: relative;
   width: min(470px, 100%);
@@ -160,6 +177,15 @@
     sans-serif;
   color: var(--drift-muted);
 }
+.drift__article-list button[data-pinned] {
+  background: color-mix(in srgb, var(--drift-accent) 12%, transparent);
+  border-inline-start: 3px solid var(--drift-accent);
+  padding-inline: 12px;
+}
+.drift__article-list button[data-pinned] > span {
+  color: inherit;
+  font-weight: 700;
+}
 .drift__article-list button div {
   min-width: 0;
   overflow-wrap: anywhere;
@@ -261,13 +287,18 @@
   font-size: 12px;
   margin: 20px 0;
 }
-.drift__quality select {
+.drift__quality .uiSelect {
+  width: 154px;
   max-width: 65%;
+  color: var(--drift-ink);
   background: var(--drift-paper);
   border: 1px solid var(--drift-ink);
   border-radius: 5px;
-  padding: 9px;
-  font-size: 11px;
+  padding: 5px 10px;
+  font-size: 14px;
+}
+.drift__quality .ant-select-suffix {
+  color: inherit;
 }
 .drift__panel .drift__fine-print {
   font-size: 10px;

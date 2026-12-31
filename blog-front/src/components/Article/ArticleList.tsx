@@ -1,6 +1,8 @@
+import { Button } from 'antd'
 import type { ReactNode } from 'react'
 import { DownOutlined, ReloadOutlined } from '@ant-design/icons'
 import type { useArticles } from './useArticles'
+import PinnedArticle from './PinnedArticle'
 import ArticleCard from './ArticleCard'
 
 type Results = ReturnType<typeof useArticles>
@@ -17,10 +19,10 @@ export function ArticleListStatus({ results, empty }: { results: Results; empty:
     return (
       <div className="journalStatus" role="alert">
         <p>暂时没能加载文章。</p>
-        <button className="journalAction" onClick={retry}>
+        <Button type="text" className="journalAction" onClick={retry}>
           <ReloadOutlined />
           重新加载
-        </button>
+        </Button>
       </div>
     )
   if (!articles.length)
@@ -32,9 +34,9 @@ export function ArticleListStatus({ results, empty }: { results: Results; empty:
   if (articles.length < total)
     return (
       <div className="journalMore">
-        <button className="journalChip" onClick={next}>
+        <Button type="text" className="journalChip" onClick={next}>
           加载更多 <DownOutlined />
-        </button>
+        </Button>
       </div>
     )
   return null
@@ -51,9 +53,11 @@ export default function ArticleList({
   onArticleClick,
   empty = '这里还没有文章。',
 }: Props) {
+  const pinned = results.articles[0]?.pinned ? results.articles[0] : undefined
   return (
     <section aria-label="文章列表" aria-busy={results.pending}>
-      {results.articles.map((article) => (
+      {pinned && <PinnedArticle article={pinned} onOpen={onArticleClick} />}
+      {(pinned ? results.articles.slice(1) : results.articles).map((article) => (
         <ArticleCard
           key={article.id}
           article={article}

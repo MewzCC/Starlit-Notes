@@ -90,7 +90,7 @@ export function trackReading(
     // should turn a programmatic scroll into a new reading position.
     if (
       event?.target instanceof Element &&
-      event.target.closest('dialog,button,input,textarea,select')
+      event.target.closest('[data-site-dialog],button,input,textarea,.ant-select')
     ) {
       inputUntil = 0
       return
@@ -161,7 +161,7 @@ export function trackReading(
       !active() ||
       document.hidden ||
       !visible ||
-      layout.viewport.querySelector('dialog[open]')
+      document.querySelector('[data-site-dialog]')
     ) {
       visibleSince = endSince = 0
       if (qualified) flush()

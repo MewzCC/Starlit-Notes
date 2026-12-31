@@ -1,4 +1,4 @@
-.classic .noteLayer .ant-modal-container {
+.classic .noteLayer .noteModal > .ant-modal-container {
   padding: 0;
   border-radius: 22px;
   background: var(--glass-bg);
@@ -336,7 +336,7 @@
   height: 100dvh;
   background: var(--glass-bg);
 }
-.classic .noteLayer .noteFullscreen .ant-modal-container,
+.classic .noteLayer .noteFullscreen > .ant-modal-container,
 .noteFullscreen .noteReader {
   height: 100dvh;
   border-radius: 0;

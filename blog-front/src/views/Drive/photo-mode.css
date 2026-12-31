@@ -90,7 +90,7 @@
   padding: 0 16px;
   font-size: 15px;
 }
-.photoMode__light input {
+.photoMode__light .ant-slider {
   flex: auto;
   min-width: 0;
   accent-color: #ffbd69;
@@ -202,7 +202,7 @@
     gap: 6px;
     font-size: 12px;
   }
-  .photoMode__light input {
+  .photoMode__light .ant-slider {
     width: 0;
   }
 }

@@ -127,9 +127,9 @@ func (a *App) discovery(c *gin.Context) {
 		data.URL = base + "/"
 		// Match the public feed's sort and page size. No session data in the HTML.
 		err := a.db.WithContext(c.Request.Context()).Table("articles a").
-			Select("a.id,a.title,a.summary,a.category,a.cover,a.publish_date,a.likes,u.name AS author_name").
+			Select("a.id,a.title,a.summary,a.category,a.cover,a.publish_date,a.likes,u.name AS author_name" + pinColumn).Joins(pinJoin).
 			Joins("LEFT JOIN users u ON u.id=a.author_id").Where("a.status='APPROVED'").
-			Order("a.publish_date DESC,a.id ASC").Limit(20).Scan(&data.Home).Error
+			Order(pinOrder).Limit(20).Scan(&data.Home).Error
 		if err != nil {
 			c.Status(503)
 			return
@@ -181,6 +181,7 @@ func (a *App) discovery(c *gin.Context) {
 }
 
 type homeCard struct {
+	Pinned      bool      `json:"pinned,omitempty"`
 	ID          string    `json:"id"`
 	Title       string    `json:"title"`
 	Cover       string    `json:"cover"`

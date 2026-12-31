@@ -1,4 +1,5 @@
-import { useState, type FormEvent } from 'react'
+import { Progress, Button, Checkbox, Form, Input } from 'antd'
+import { useState } from 'react'
 import './auth-card.css'
 
 export type AuthMode = 'login' | 'register' | 'forgot'
@@ -53,7 +54,7 @@ export type AuthCardProps = {
   loginErrors: LoginErrors
   loginSubmitting: boolean
   onLoginChange: (next: LoginFormValue) => void
-  onLoginSubmit: (event: FormEvent) => void
+  onLoginSubmit: () => void
 
   registerValue: RegisterFormValue
   registerErrors: RegisterErrors
@@ -62,7 +63,7 @@ export type AuthCardProps = {
   registerCodeSecondsLeft: number
   registerCodeSending: boolean
   onRegisterChange: (next: RegisterFormValue) => void
-  onRegisterSubmit: (event: FormEvent) => void
+  onRegisterSubmit: () => void
   onRegisterRequestCode: () => void
 
   forgotValue: ForgotFormValue
@@ -72,7 +73,7 @@ export type AuthCardProps = {
   forgotCodeSecondsLeft: number
   forgotCodeSending: boolean
   onForgotChange: (next: ForgotFormValue) => void
-  onForgotSubmit: (event: FormEvent) => void
+  onForgotSubmit: () => void
   onForgotRequestCode: () => void
 
   onModeChange: (next: AuthMode) => void
@@ -133,10 +134,11 @@ export default function AuthCard({
             <h1 className="authTitle">欢迎回来</h1>
             <p className="authSubtitle">输入账号和密码</p>
 
-            <form className="authForm" onSubmit={onLoginSubmit}>
+            <Form className="authForm" onFinish={onLoginSubmit}>
               <label className="authField">
                 <span className="authLabel">账号</span>
-                <input
+                <Input
+                  variant="borderless"
                   className="authInput"
                   value={loginValue.account}
                   onChange={(e) => onLoginChange({ ...loginValue, account: e.target.value })}
@@ -155,7 +157,8 @@ export default function AuthCard({
 
               <label className="authField">
                 <span className="authLabel">密码</span>
-                <input
+                <Input
+                  variant="borderless"
                   className="authInput"
                   value={loginValue.password}
                   onChange={(e) => onLoginChange({ ...loginValue, password: e.target.value })}
@@ -173,31 +176,45 @@ export default function AuthCard({
               </label>
 
               <div className="authRow">
-                <label className="authCheck">
-                  <input
-                    className="authCheckBox"
-                    type="checkbox"
-                    checked={visible}
-                    onChange={(e) => setVisible(e.target.checked)}
-                  />
+                <Checkbox
+                  className="authCheck"
+                  checked={visible}
+                  onChange={(e) => setVisible(e.target.checked)}
+                >
                   <span className="authCheckText">显示密码</span>
-                </label>
-                <button className="authLink" type="button" onClick={() => onModeChange('forgot')}>
+                </Checkbox>
+                <Button
+                  type="text"
+                  rootClassName="uiAction"
+                  className="authLink"
+                  onClick={() => onModeChange('forgot')}
+                >
                   忘记密码
-                </button>
+                </Button>
               </div>
 
-              <button className="authSubmit" type="submit" disabled={loginSubmitting}>
+              <Button
+                type="text"
+                rootClassName="uiAction"
+                className="authSubmit"
+                htmlType="submit"
+                disabled={loginSubmitting}
+              >
                 <span className="authSubmitText">{loginSubmitting ? '登录中...' : '登录'}</span>
-              </button>
+              </Button>
 
               <div className="authFoot">
                 <span className="authFootText">还没有账号？</span>
-                <button className="authLink" type="button" onClick={() => onModeChange('register')}>
+                <Button
+                  type="text"
+                  rootClassName="uiAction"
+                  className="authLink"
+                  onClick={() => onModeChange('register')}
+                >
                   立即注册
-                </button>
+                </Button>
               </div>
-            </form>
+            </Form>
           </div>
 
           <div
@@ -207,11 +224,12 @@ export default function AuthCard({
             <h1 className="authTitle">创建账号</h1>
             <p className="authSubtitle">使用邮箱注册，完成验证码验证后即可登录。</p>
 
-            <form className="authForm" onSubmit={onRegisterSubmit}>
+            <Form className="authForm" onFinish={onRegisterSubmit}>
               <label className="authField">
                 <span className="authLabel">邮箱</span>
                 <div className="authSplit">
-                  <input
+                  <Input
+                    variant="borderless"
                     className="authInput"
                     value={registerValue.email}
                     onChange={(e) => onRegisterChange({ ...registerValue, email: e.target.value })}
@@ -222,14 +240,15 @@ export default function AuthCard({
                     aria-invalid={registerErrors.email ? 'true' : 'false'}
                     aria-describedby={registerErrors.email ? registerEmailErrorId : undefined}
                   />
-                  <button
+                  <Button
+                    type="text"
+                    rootClassName="uiAction"
                     className="authCodeBtn"
-                    type="button"
                     onClick={onRegisterRequestCode}
                     disabled={registerCodeSecondsLeft > 0 || registerCodeSending}
                   >
                     {registerCodeSecondsLeft > 0 ? `${registerCodeSecondsLeft}s` : '获取验证码'}
-                  </button>
+                  </Button>
                 </div>
                 {registerErrors.email ? (
                   <div className="authFieldError" id={registerEmailErrorId}>
@@ -240,7 +259,8 @@ export default function AuthCard({
 
               <label className="authField">
                 <span className="authLabel">验证码</span>
-                <input
+                <Input
+                  variant="borderless"
                   className="authInput"
                   value={registerValue.code}
                   onChange={(e) => onRegisterChange({ ...registerValue, code: e.target.value })}
@@ -259,7 +279,8 @@ export default function AuthCard({
 
               <label className="authField">
                 <span className="authLabel">密码</span>
-                <input
+                <Input
+                  variant="borderless"
                   className="authInput"
                   value={registerValue.password}
                   onChange={(e) => onRegisterChange({ ...registerValue, password: e.target.value })}
@@ -281,17 +302,18 @@ export default function AuthCard({
                   <span className="authStrengthLabel">强度</span>
                   <span className="authStrengthValue">{registerStrength.label}</span>
                 </div>
-                <div className="authStrengthBar" aria-hidden="true">
-                  <div
-                    className="authStrengthFill"
-                    style={{ width: `${registerStrength.percent}%` }}
-                  />
-                </div>
+                <Progress
+                  percent={registerStrength.percent}
+                  showInfo={false}
+                  size="small"
+                  aria-label="密码强度"
+                />
               </div>
 
               <label className="authField">
                 <span className="authLabel">确认密码</span>
-                <input
+                <Input
+                  variant="borderless"
                   className="authInput"
                   value={registerValue.confirmPassword}
                   onChange={(e) =>
@@ -312,17 +334,28 @@ export default function AuthCard({
                 ) : null}
               </label>
 
-              <button className="authSubmit" type="submit" disabled={registerSubmitting}>
+              <Button
+                type="text"
+                rootClassName="uiAction"
+                className="authSubmit"
+                htmlType="submit"
+                disabled={registerSubmitting}
+              >
                 <span className="authSubmitText">{registerSubmitting ? '注册中...' : '注册'}</span>
-              </button>
+              </Button>
 
               <div className="authFoot">
                 <span className="authFootText">已经有账号了？</span>
-                <button className="authLink" type="button" onClick={() => onModeChange('login')}>
+                <Button
+                  type="text"
+                  rootClassName="uiAction"
+                  className="authLink"
+                  onClick={() => onModeChange('login')}
+                >
                   返回登录
-                </button>
+                </Button>
               </div>
-            </form>
+            </Form>
           </div>
 
           <div
@@ -332,11 +365,12 @@ export default function AuthCard({
             <h1 className="authTitle">找回密码</h1>
             <p className="authSubtitle">发送验证码到邮箱，验证后即可重置密码。</p>
 
-            <form className="authForm" onSubmit={onForgotSubmit}>
+            <Form className="authForm" onFinish={onForgotSubmit}>
               <label className="authField">
                 <span className="authLabel">邮箱</span>
                 <div className="authSplit">
-                  <input
+                  <Input
+                    variant="borderless"
                     className="authInput"
                     value={forgotValue.email}
                     onChange={(e) => onForgotChange({ ...forgotValue, email: e.target.value })}
@@ -347,14 +381,15 @@ export default function AuthCard({
                     aria-invalid={forgotErrors.email ? 'true' : 'false'}
                     aria-describedby={forgotErrors.email ? forgotEmailErrorId : undefined}
                   />
-                  <button
+                  <Button
+                    type="text"
+                    rootClassName="uiAction"
                     className="authCodeBtn"
-                    type="button"
                     onClick={onForgotRequestCode}
                     disabled={forgotCodeSecondsLeft > 0 || forgotCodeSending}
                   >
                     {forgotCodeSecondsLeft > 0 ? `${forgotCodeSecondsLeft}s` : '获取验证码'}
-                  </button>
+                  </Button>
                 </div>
                 {forgotErrors.email ? (
                   <div className="authFieldError" id={forgotEmailErrorId}>
@@ -365,7 +400,8 @@ export default function AuthCard({
 
               <label className="authField">
                 <span className="authLabel">验证码</span>
-                <input
+                <Input
+                  variant="borderless"
                   className="authInput"
                   value={forgotValue.code}
                   onChange={(e) => onForgotChange({ ...forgotValue, code: e.target.value })}
@@ -384,7 +420,8 @@ export default function AuthCard({
 
               <label className="authField">
                 <span className="authLabel">新密码</span>
-                <input
+                <Input
+                  variant="borderless"
                   className="authInput"
                   value={forgotValue.password}
                   onChange={(e) => onForgotChange({ ...forgotValue, password: e.target.value })}
@@ -406,17 +443,18 @@ export default function AuthCard({
                   <span className="authStrengthLabel">强度</span>
                   <span className="authStrengthValue">{forgotStrength.label}</span>
                 </div>
-                <div className="authStrengthBar" aria-hidden="true">
-                  <div
-                    className="authStrengthFill"
-                    style={{ width: `${forgotStrength.percent}%` }}
-                  />
-                </div>
+                <Progress
+                  percent={forgotStrength.percent}
+                  showInfo={false}
+                  size="small"
+                  aria-label="密码强度"
+                />
               </div>
 
               <label className="authField">
                 <span className="authLabel">确认新密码</span>
-                <input
+                <Input
+                  variant="borderless"
                   className="authInput"
                   value={forgotValue.confirmPassword}
                   onChange={(e) =>
@@ -437,19 +475,30 @@ export default function AuthCard({
                 ) : null}
               </label>
 
-              <button className="authSubmit" type="submit" disabled={forgotSubmitting}>
+              <Button
+                type="text"
+                rootClassName="uiAction"
+                className="authSubmit"
+                htmlType="submit"
+                disabled={forgotSubmitting}
+              >
                 <span className="authSubmitText">
                   {forgotSubmitting ? '提交中...' : '重置密码'}
                 </span>
-              </button>
+              </Button>
 
               <div className="authFoot">
                 <span className="authFootText">想起密码了？</span>
-                <button className="authLink" type="button" onClick={() => onModeChange('login')}>
+                <Button
+                  type="text"
+                  rootClassName="uiAction"
+                  className="authLink"
+                  onClick={() => onModeChange('login')}
+                >
                   返回登录
-                </button>
+                </Button>
               </div>
-            </form>
+            </Form>
           </div>
         </div>
       </div>

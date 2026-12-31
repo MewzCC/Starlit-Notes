@@ -1,0 +1,87 @@
+button.ant-btn.pinnedArticle {
+  height: auto;
+  gap: 0;
+  white-space: normal;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 38%;
+  width: 100%;
+  margin: 0 0 24px;
+  padding: 0;
+  overflow: hidden;
+  text-align: left;
+  color: var(--text-primary);
+  background: linear-gradient(115deg, var(--accent-soft), transparent), var(--paper);
+  border: 1px solid color-mix(in srgb, var(--accent) 32%, var(--line));
+  border-radius: 18px;
+  cursor: pointer;
+  container-type: inline-size;
+}
+.pinnedArticle .pinCopy {
+  display: grid;
+  align-content: center;
+  gap: 10px;
+  padding: clamp(20px, 3.2cqw, 46px);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pinnedArticle .pinLabel,
+.pinnedArticle .pinLink {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--accent-strong);
+}
+.pinnedArticle .pinLabel {
+  font-size: 13px;
+  letter-spacing: 0.1em;
+}
+.pinnedArticle .pinLink {
+  margin-top: 6px;
+}
+.pinnedArticle strong,
+.pinnedArticle .pinSummary {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.pinnedArticle strong {
+  font-size: clamp(20px, 3.1cqw, 36px);
+  line-height: 1.32;
+}
+.pinnedArticle .pinSummary {
+  font-size: 15px;
+  line-height: 1.7;
+  color: var(--text-secondary);
+}
+.pinnedArticle img {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  contain: size;
+  object-fit: cover;
+}
+.pinnedArticle:hover {
+  border-color: var(--accent);
+}
+.pinnedArticle:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+.pinnedArticle:is(:hover, :focus-visible) strong {
+  color: var(--accent-strong);
+}
+@container (max-width: 580px) {
+  .pinnedArticle img {
+    grid-column: 1/-1;
+    grid-row: 1;
+    height: clamp(108px, 39cqw, 180px);
+  }
+  .pinnedArticle .pinCopy {
+    grid-column: 1/-1;
+    gap: 7px;
+    padding: 16px;
+  }
+}

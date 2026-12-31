@@ -1,3 +1,4 @@
+import { Button } from 'antd'
 import { lazy, Suspense, useState } from 'react'
 import {
   AimOutlined,
@@ -51,7 +52,13 @@ export default function FieldGuide({ residents, onVisit, onPhoto }: Props) {
               ' / ' +
               ordered.length.toString().padStart(2, '0')}
         </span>
-        <button className="fieldGuide__swap" aria-pressed={van} onClick={() => showVan(!van)}>
+        <Button
+          type="text"
+          rootClassName="uiAction"
+          className="fieldGuide__swap"
+          aria-pressed={van}
+          onClick={() => showVan(!van)}
+        >
           {van ? (
             <>
               <TeamOutlined /> 看岛民
@@ -61,17 +68,19 @@ export default function FieldGuide({ residents, onVisit, onPhoto }: Props) {
               <CarOutlined /> 看座驾
             </>
           )}
-        </button>
+        </Button>
         <Suspense fallback={<img src={`/assets/island/people/${current}.webp`} alt={name} />}>
           <Exhibit character id={current} label={name} />
         </Suspense>
-        <button
+        <Button
+          type="text"
+          rootClassName="uiAction"
           className="fieldGuide__photo"
           aria-label={'跟拍' + name}
           onClick={() => onPhoto(current)}
         >
           <CameraOutlined /> 跟拍
-        </button>
+        </Button>
         <span className="fieldGuide__tip">
           <SwapOutlined /> 拖动旋转
         </span>
@@ -88,16 +97,22 @@ export default function FieldGuide({ residents, onVisit, onPhoto }: Props) {
         )}
         <p>{notes[current]}</p>
         {!van && (
-          <button className="fieldGuide__start" onClick={() => onVisit(resident.id)}>
+          <Button
+            type="text"
+            rootClassName="uiAction"
+            className="fieldGuide__start"
+            onClick={() => onVisit(resident.id)}
+          >
             <CompassOutlined /> 去见{resident.name}
-          </button>
+          </Button>
         )}
       </section>
       <div className="fieldGuide__list">
         {ordered.map((r) => (
           <div className="fieldGuide__entry" data-active={r.id === resident.id && !van} key={r.id}>
-            <button
-              type="button"
+            <Button
+              type="text"
+              rootClassName="uiAction"
               className="fieldGuide__pick"
               aria-label={'查看' + r.name + '模型'}
               aria-pressed={r.id === resident.id && !van}
@@ -111,15 +126,17 @@ export default function FieldGuide({ residents, onVisit, onPhoto }: Props) {
                 <strong>{r.name}</strong>
                 <small>{r.recovering ? '休息中' : r.hp + ' HP'}</small>
               </span>
-            </button>
-            <button
+            </Button>
+            <Button
+              type="text"
+              rootClassName="uiAction"
               className="fieldGuide__visit"
               aria-label={'寻找' + r.name}
               title={'开车去见' + r.name}
               onClick={() => onVisit(r.id)}
             >
               <AimOutlined />
-            </button>
+            </Button>
           </div>
         ))}
       </div>

@@ -244,7 +244,15 @@
   border-bottom: 1px solid var(--line);
   gap: 16px;
 }
-.noteBrand {
+.noteTop .ant-btn:where(.noteWrite, .inboxBell, .noteAvatar) {
+  padding: 0;
+  height: auto;
+  color: inherit;
+  font-size: inherit;
+}
+.noteTop .ant-btn.noteBrand {
+  height: auto;
+  padding: 0;
   display: flex;
   gap: 11px;
   align-items: center;
@@ -258,7 +266,7 @@
     serif;
   letter-spacing: 0.13em;
 }
-[data-theme='dark'] .noteBrand {
+[data-theme='dark'] .noteTop .noteBrand {
   color: #f4f1ff;
 }
 .noteTop .noteBrand img {
@@ -279,7 +287,9 @@
   color: var(--accent);
   margin-top: 2px;
 }
-.noteLogin {
+.noteTop .ant-btn.noteLogin {
+  height: auto;
+  box-shadow: none;
   background: var(--accent);
   color: var(--paper);
   border-radius: 22px;
@@ -294,7 +304,7 @@
 .noteSearch,
 .noteTop > div,
 .noteTop > div button,
-.noteSearch button {
+.noteSearch .ant-btn {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -303,7 +313,7 @@
   gap: clamp(14px, 2vw, 36px);
   font-size: 23px;
 }
-.noteTop .noteWrite {
+.noteTop .ant-btn.noteWrite {
   gap: 6px;
   font-size: 16px;
   font-weight: 600;
@@ -315,7 +325,7 @@
   .noteWrite > span:last-child {
     display: none;
   }
-  .noteTop .noteWrite {
+  .noteTop .ant-btn.noteWrite {
     font-size: 20px;
   }
 }
@@ -336,12 +346,30 @@
   flex-direction: row;
   gap: 10px;
 }
-.noteSearch:focus-within {
-  box-shadow: 0 0 0 1px var(--border-color);
+.noteSearch input.ant-input::placeholder {
+  color: var(--text-secondary);
 }
-.noteSearch input {
+.noteTop .noteBrand.ant-btn:not(:disabled):hover,
+.noteTop .noteSearch .ant-btn:not(:disabled):hover {
+  background: transparent;
+  color: var(--text-primary);
+}
+.noteDock .ant-btn.notePlay:not(:disabled):hover {
+  background: var(--accent-strong);
+  color: var(--paper);
+}
+.noteModal .ant-modal-body > .ant-btn {
+  padding: 0;
+  color: var(--text-primary);
+}
+.noteModal .ant-modal-body > .ant-btn:not(:disabled):hover {
+  background: var(--input-bg);
+  color: var(--accent-strong);
+}
+.noteSearch input.ant-input {
   background: transparent;
   font: inherit;
+  padding: 0;
   flex: 1;
   min-width: 0;
   border: none;
@@ -349,7 +377,9 @@
   color: inherit;
   outline: none !important;
 }
-.noteSearch button {
+.noteSearch .ant-btn {
+  padding: 0;
+  color: inherit;
   font-size: 22px;
   width: 32px;
   height: 40px;
@@ -369,7 +399,7 @@
   background: var(--paper);
   z-index: 14;
 }
-.noteRail button {
+.noteRail .ant-btn {
   display: flex;
   align-items: center;
   justify-content: flex-start;
@@ -386,7 +416,7 @@
   border: 0;
   background: none;
 }
-.noteRail button:is(:hover, [aria-current]) {
+.classic .noteRail .ant-btn:is(:not(:disabled):hover, [aria-current]) {
   background: var(--accent-soft);
   color: var(--accent);
   font-weight: 600;
@@ -406,7 +436,7 @@
     gap: 10px;
     padding: 0 12px;
   }
-  .noteBrand {
+  .noteTop .ant-btn.noteBrand {
     font-size: 17px;
     gap: 6px;
     letter-spacing: 0.035em;
@@ -422,7 +452,7 @@
   .noteTop .noteLogin {
     border-radius: 9px;
   }
-  .noteLogin {
+  .noteTop .ant-btn.noteLogin {
     font-size: 13px;
     padding: 6px 11px;
   }
@@ -434,11 +464,11 @@
     padding: 0 10px;
     gap: 5px;
   }
-  .noteSearch input {
+  .noteSearch input.ant-input {
     height: 34px;
     font-size: 14px;
   }
-  .noteSearch button {
+  .noteSearch .ant-btn {
     height: 34px;
     width: 24px;
     font-size: 18px;
@@ -458,7 +488,7 @@
     border-top: 1px solid var(--line);
     padding: 0 0 env(safe-area-inset-bottom);
   }
-  .noteRail button {
+  .noteRail .ant-btn {
     font-size: 12px;
     flex-direction: column;
     gap: 3px;
@@ -537,6 +567,8 @@ html:active-view-transition .classic {
   background: var(--glass-bg);
 }
 .classic .noteTheme {
+  color: inherit;
+  padding: 0;
   width: 38px;
   height: 38px;
   border: 1px solid var(--line);
@@ -552,7 +584,10 @@ html:active-view-transition .classic {
   display: none;
 }
 @media (min-width: 761px) and (min-height: 645px) {
-  .noteRail .modeSwitch {
+  .classic .noteRail .modeSwitch:not(:disabled):hover {
+    color: white;
+  }
+  .classic .noteRail .modeSwitch {
     position: relative;
     isolation: isolate;
     overflow: hidden;

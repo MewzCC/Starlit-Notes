@@ -15,7 +15,7 @@
   font: inherit;
   color: inherit;
 }
-.writer :where(button:not(.ant-btn)) {
+.writer :where(button.uiAction) {
   border: 0;
   padding: 0;
   display: inline-flex;
@@ -127,7 +127,7 @@
 .writeModes .anticon {
   font-size: 16px;
 }
-.writer .writePrimary:not(.ant-btn) {
+.writer .writePrimary.uiAction {
   background: var(--accent);
   color: var(--paper);
   font-weight: 600;
@@ -444,10 +444,10 @@
   box-shadow: 0 16px 72px #0003;
   overflow-wrap: anywhere;
 }
-.writeDialog[open] {
+.writeDialog[data-site-dialog] {
   animation: writeReveal 0.22s ease-out;
 }
-.writeDialog::backdrop,
+.siteDialog:has(.writeDialog) .ant-modal-mask,
 .writer .writeScrim {
   background: #10101566;
   backdrop-filter: blur(4px);
@@ -593,7 +593,7 @@
   .writeHeader .writeSave {
     display: none;
   }
-  .writer .writePrimary:not(.ant-btn) {
+  .writer .writePrimary.uiAction {
     height: 33px;
     padding: 0 15px;
     font-size: 14px;

@@ -19,7 +19,7 @@
   padding: 0 3px;
   border-radius: 12px;
 }
-body:has(.inboxDialog[open]) {
+body:has(.inboxDialog) {
   overflow: hidden;
 }
 .inboxDialog {
@@ -37,7 +37,7 @@ body:has(.inboxDialog[open]) {
   box-shadow: 0 14px 54px color-mix(in srgb, var(--text-primary) 16%, transparent);
   overscroll-behavior: contain;
 }
-.inboxDialog::backdrop {
+.siteDialog:has(.inboxDialog) .ant-modal-mask {
   background: #15141b33;
 }
 .inboxPage {

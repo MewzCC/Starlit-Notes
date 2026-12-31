@@ -22,12 +22,6 @@ const user: ManagedUser = {
 }
 beforeEach(() => {
   vi.resetAllMocks()
-  HTMLDialogElement.prototype.showModal = vi.fn(function (this: HTMLDialogElement) {
-    this.setAttribute('open', '')
-  })
-  HTMLDialogElement.prototype.close = vi.fn(function (this: HTMLDialogElement) {
-    this.removeAttribute('open')
-  })
   vi.mocked(getUsers).mockResolvedValue({ list: [user], total: 1 })
   vi.mocked(saveUser).mockResolvedValue(user)
 })
@@ -52,7 +46,7 @@ describe('用户管理', () => {
     expect(save).toBeDisabled()
     fireEvent.click(screen.getByRole('checkbox'))
     fireEvent.click(save)
-    expect(await screen.findByRole('alert')).toHaveTextContent('修改失败')
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('修改失败'))
     fireEvent.click(save)
     await screen.findByText('密码已修改')
     expect(changeUserPassword).toHaveBeenLastCalledWith('customer', 'new-password', 'new-password')
@@ -63,15 +57,16 @@ describe('用户管理', () => {
     vi.mocked(saveUser).mockRejectedValueOnce(new Error('保存失败'))
     render(<UserManager />)
     fireEvent.click(await screen.findByRole('button', { name: '管理用户 测试客户' }))
-    fireEvent.change(screen.getByRole('combobox', { name: '账号状态' }), {
-      target: { value: 'disabled' },
-    })
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: '账号状态' }))
+    fireEvent.click(await screen.findByTitle('已禁用'))
     const save = screen.getByRole('button', { name: '保存修改' })
     expect(save).toBeDisabled()
     fireEvent.click(screen.getByRole('checkbox'))
     fireEvent.click(save)
     expect(await screen.findByRole('alert')).toHaveTextContent('保存失败')
-    expect(screen.getByRole('combobox', { name: '账号状态' })).toHaveValue('disabled')
+    expect(
+      screen.getByRole('combobox', { name: '账号状态' }).closest('.ant-select'),
+    ).toHaveTextContent('已禁用')
     fireEvent.click(save)
     await screen.findByText('用户已更新')
     expect(saveUser).toHaveBeenLastCalledWith(
@@ -89,7 +84,7 @@ describe('用户管理', () => {
     expect(screen.getByRole('textbox', { name: '登录邮箱' })).toBeDisabled()
     expect(screen.getByRole('combobox', { name: '角色' })).toBeDisabled()
     expect(screen.getByRole('combobox', { name: '账号状态' })).toBeDisabled()
-    fireEvent(screen.getByRole('dialog'), new Event('cancel', { bubbles: true, cancelable: true }))
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape', keyCode: 27 })
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(saveUser).not.toHaveBeenCalled()
   })
@@ -106,9 +101,8 @@ describe('用户管理', () => {
         expect.objectContaining({ keyword: 'customer@example.test', page: 1 }),
       ),
     )
-    fireEvent.change(screen.getByRole('combobox', { name: '筛选状态' }), {
-      target: { value: 'disabled' },
-    })
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: '筛选状态' }))
+    fireEvent.click(await screen.findByTitle('已禁用'))
     await waitFor(() =>
       expect(getUsers).toHaveBeenLastCalledWith(
         expect.objectContaining({ status: 'disabled', page: 1 }),

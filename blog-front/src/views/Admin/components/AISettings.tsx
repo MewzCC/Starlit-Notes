@@ -1,5 +1,5 @@
+import { AutoComplete, Button, Checkbox, Form, Input, Switch } from 'antd'
 import { useEffect, useState } from 'react'
-import { AutoComplete, Switch } from 'antd'
 import PersonaEditor from './PersonaEditor'
 import {
   ApiOutlined,
@@ -29,6 +29,7 @@ function formOf(config: Settings): AIForm {
   return {
     url: config.url,
     model: config.model,
+    contextTokens: config.contextTokens ?? 0,
     enabled: config.enabled,
     apiKey: '',
     clearKey: false,
@@ -40,6 +41,7 @@ export default function AISettings({ onSaved }: { onSaved: (enabled: boolean) =>
   const [form, setForm] = useState<AIForm>({
     url: '',
     model: '',
+    contextTokens: 0,
     enabled: false,
     apiKey: '',
     clearKey: false,
@@ -87,6 +89,13 @@ export default function AISettings({ onSaved }: { onSaved: (enabled: boolean) =>
     }
     if (!input.url) return setError('请填写 API 地址')
     if (action !== 'models' && !input.model) return setError('请填写模型名称，或先获取模型')
+    if (
+      input.contextTokens &&
+      (!Number.isInteger(input.contextTokens) ||
+        input.contextTokens < 4096 ||
+        input.contextTokens > 16777216)
+    )
+      return setError('上下文容量请输入 4096 到 16777216 之间的整数，或留空使用自动模式。')
     setBusy(action)
     try {
       if (action === 'models') {
@@ -130,14 +139,16 @@ export default function AISettings({ onSaved }: { onSaved: (enabled: boolean) =>
         {error ? (
           <div role="alert">
             {error}{' '}
-            <button
+            <Button
+              type="text"
+              rootClassName="uiAction"
               onClick={() => {
                 setError('')
                 setRetry(retry + 1)
               }}
             >
               重试
-            </button>
+            </Button>
           </div>
         ) : (
           <LoadingOutlined aria-label="正在读取配置" />
@@ -151,21 +162,30 @@ export default function AISettings({ onSaved }: { onSaved: (enabled: boolean) =>
       <p>纸仔和灯塔船长共用一个模型服务，可以分别设置角色和提示词。</p>
       {demo && <p className="ai-demo">演示模式仅模拟对话，刷新后配置会还原。请勿填写真实密钥。</p>}
       <div className="ai-sections" role="group" aria-label="配置内容">
-        <button type="button" aria-pressed={!editing} onClick={() => setEditing(false)}>
+        <Button
+          type="text"
+          rootClassName="uiAction"
+          aria-pressed={!editing}
+          onClick={() => setEditing(false)}
+        >
           <ApiOutlined aria-hidden />
           模型服务
-        </button>
-        <button type="button" aria-pressed={editing} onClick={() => setEditing(true)}>
+        </Button>
+        <Button
+          type="text"
+          rootClassName="uiAction"
+          aria-pressed={editing}
+          onClick={() => setEditing(true)}
+        >
           <EditOutlined aria-hidden />
           角色与提示词
-        </button>
+        </Button>
       </div>
       <div hidden={editing} className="ai-layout">
-        <form
+        <Form
           className="ai-form"
           autoComplete="off"
-          onSubmit={(e) => {
-            e.preventDefault()
+          onFinish={() => {
             void run('save')
           }}
         >
@@ -184,7 +204,8 @@ export default function AISettings({ onSaved }: { onSaved: (enabled: boolean) =>
             />
           </header>
           <label htmlFor="ai-url">API 地址</label>
-          <input
+          <Input
+            variant="borderless"
             id="ai-url"
             disabled={!!busy}
             type="url"
@@ -200,7 +221,8 @@ export default function AISettings({ onSaved }: { onSaved: (enabled: boolean) =>
             )}
           </label>
           <div className="ai-key">
-            <input
+            <Input
+              variant="borderless"
               id="ai-key"
               disabled={!!busy || form.clearKey}
               type={visible ? 'text' : 'password'}
@@ -209,25 +231,26 @@ export default function AISettings({ onSaved }: { onSaved: (enabled: boolean) =>
               value={form.apiKey}
               onChange={(e) => change({ apiKey: e.target.value })}
             />
-            <button
+            <Button
+              type="text"
+              rootClassName="uiAction"
               disabled={!!busy || form.clearKey}
-              type="button"
               aria-label={visible ? '隐藏密钥' : '显示新密钥'}
               onClick={() => setVisible(!visible)}
             >
               {visible ? <EyeInvisibleOutlined /> : <EyeOutlined />}
-            </button>
+            </Button>
           </div>
           {current.hasKey ? (
-            <label className="ai-clear">
-              <input
-                type="checkbox"
-                checked={form.clearKey}
-                disabled={!!busy}
-                onChange={(e) => change({ clearKey: e.target.checked, apiKey: '' })}
-              />{' '}
+            <Checkbox
+              className="ai-clear"
+              checked={form.clearKey}
+              disabled={!!busy}
+              onChange={(e) => change({ clearKey: e.target.checked, apiKey: '' })}
+            >
+              {' '}
               清除已保存的密钥
-            </label>
+            </Checkbox>
           ) : (
             <small>密钥由服务端加密保存，管理页面不回显。</small>
           )}
@@ -245,16 +268,40 @@ export default function AISettings({ onSaved }: { onSaved: (enabled: boolean) =>
               onSelect={() => setShowModels(false)}
               allowClear
             />
-            <button type="button" disabled={!!busy} onClick={() => run('models')}>
+            <Button
+              type="text"
+              rootClassName="uiAction"
+              disabled={!!busy}
+              onClick={() => run('models')}
+            >
               {busy === 'models' ? (
                 <LoadingOutlined aria-hidden />
               ) : (
                 <CloudDownloadOutlined aria-hidden />
               )}
               获取模型
-            </button>
+            </Button>
           </div>
           <small>获取列表和测试连接使用当前输入，保存后才会生效。</small>
+          <label htmlFor="ai-context">上下文容量（tokens）</label>
+          <Input
+            variant="borderless"
+            id="ai-context"
+            aria-describedby="ai-context-help"
+            type="number"
+            min={4096}
+            max={16777216}
+            step={1}
+            inputMode="numeric"
+            placeholder="自动跟随模型"
+            disabled={!!busy}
+            value={form.contextTokens || ''}
+            onChange={(e) => change({ contextTokens: Number(e.target.value) })}
+          />
+          <small id="ai-context-help">
+            留空自动跟随模型。手动填写总容量，例如 1M 填 1000000。系统预留 2000 个 token
+            用于回复，按估算剩余空间保留最近的完整问答。
+          </small>
           <div className="ai-result" role={error ? 'alert' : 'status'}>
             {error ||
               (notice && (
@@ -264,19 +311,30 @@ export default function AISettings({ onSaved }: { onSaved: (enabled: boolean) =>
               ))}
           </div>
           <footer>
-            <button type="button" disabled={!!busy} onClick={() => run('test')}>
+            <Button
+              type="text"
+              rootClassName="uiAction"
+              disabled={!!busy}
+              onClick={() => run('test')}
+            >
               {busy === 'test' ? (
                 <LoadingOutlined aria-hidden />
               ) : (
                 <ThunderboltOutlined aria-hidden />
               )}
               测试连接
-            </button>
-            <button type="submit" className="ai-save" disabled={!!busy || !dirty}>
+            </Button>
+            <Button
+              type="text"
+              rootClassName="uiAction"
+              htmlType="submit"
+              className="ai-save"
+              disabled={!!busy || !dirty}
+            >
               {busy === 'save' ? <LoadingOutlined aria-hidden /> : null}保存配置
-            </button>
+            </Button>
           </footer>
-        </form>
+        </Form>
         <aside>
           <h3>当前生效</h3>
           {[false, true].map((island) => (
@@ -293,6 +351,12 @@ export default function AISettings({ onSaved }: { onSaved: (enabled: boolean) =>
             <dd>{current.enabled ? 'AI 问答' : '站内检索'}</dd>
             <dt>模型</dt>
             <dd>{current.model || '未配置'}</dd>
+            <dt>上下文容量</dt>
+            <dd>
+              {current.contextTokens
+                ? current.contextTokens.toLocaleString('zh-CN') + ' tokens'
+                : '自动跟随模型'}
+            </dd>
             <dt>配置来源</dt>
             <dd>{current.fromEnv ? '环境变量' : current.url ? '管理后台' : '默认设置'}</dd>
           </dl>

@@ -1,7 +1,8 @@
+import { Button, Dropdown, Form, Input, Tooltip, type InputRef, type MenuProps } from 'antd'
 import NotificationCenter from './NotificationCenter'
 import type { InboxState } from './useInbox'
 import NoteTheme from './NoteTheme'
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Route } from '../../types/route'
 import './navbar.css'
 import ModeSwitch from './ModeSwitch'
@@ -21,7 +22,6 @@ import {
   CheckOutlined,
   SearchOutlined,
 } from '@ant-design/icons'
-import { Button, Tooltip, Dropdown, type MenuProps } from 'antd'
 
 export type NavBarProps = {
   inbox: InboxState
@@ -67,14 +67,16 @@ export default function NavBar({
     links
       .filter(({ route }) => enableGuestbook || route.name !== 'guestbook')
       .map(({ route, label }) => (
-        <button
+        <Button
+          type="text"
+          rootClassName="uiAction"
           key={route.name}
           className={mobile ? 'navMobileMenuItem' : 'navMenuItem'}
           aria-current={current === route.name || route.name === 'plaza' ? 'page' : undefined}
           onClick={() => handleNav(route)}
         >
           {label}
-        </button>
+        </Button>
       ))
   useEffect(() => {
     if (!mobileOpen) return
@@ -97,15 +99,14 @@ export default function NavBar({
     }
   }, [mobileOpen])
 
-  const onSearchSubmit = (e: FormEvent) => {
-    e.preventDefault()
+  const onSearchSubmit = () => {
     if (query.trim() || !classic) {
       onNavigate({ name: 'search', params: { query: query.trim() } })
       setMobileOpen(false)
     }
   }
 
-  const searchInput = useRef<HTMLInputElement>(null)
+  const searchInput = useRef<InputRef>(null)
   useEffect(() => {
     if (!classic) return
     const focusSearch = (e: KeyboardEvent) => {
@@ -126,15 +127,17 @@ export default function NavBar({
     return () => document.removeEventListener('keydown', focusSearch)
   }, [classic])
   const searchForm = (
-    <form className={classic ? 'noteSearch' : 'navSearch'} onSubmit={onSearchSubmit} role="search">
-      <button
-        type="submit"
+    <Form className={classic ? 'noteSearch' : 'navSearch'} onFinish={onSearchSubmit} role="search">
+      <Button
+        type="text"
+        htmlType="submit"
         className={classic ? '' : 'navSearchSubmit'}
         aria-label={classic ? '提交搜索' : '打开瞭望台搜索'}
       >
         <SearchOutlined aria-hidden="true" />
-      </button>
-      <input
+      </Button>
+      <Input
+        variant="borderless"
         className={classic ? '' : 'navSearchInput'}
         ref={classic ? searchInput : undefined}
         placeholder="搜索文章"
@@ -145,7 +148,7 @@ export default function NavBar({
         required={classic}
       />
       {classic && !query && <kbd aria-hidden="true">/</kbd>}
-    </form>
+    </Form>
   )
 
   const handleNav = (route: Route) => {
@@ -244,7 +247,8 @@ export default function NavBar({
     return (
       <>
         <header className="noteTop">
-          <button
+          <Button
+            type="text"
             className="noteBrand"
             aria-label="星夜随笔 Starlit Notes 首页"
             onClick={() => handleNav({ name: 'home' })}
@@ -253,21 +257,23 @@ export default function NavBar({
             <span>
               星夜随笔<small>Starlit Notes</small>
             </span>
-          </button>
+          </Button>
           {searchForm}
           <div>
             {canWrite && (
-              <button
+              <Button
+                type="text"
                 className="noteWrite"
                 aria-label="写文章"
                 onClick={() => handleNav({ name: 'editor' })}
               >
                 <EditOutlined />
                 <span>写文章</span>
-              </button>
+              </Button>
             )}
             {userInfo && (
-              <button
+              <Button
+                type="text"
                 className="inboxBell"
                 aria-label={`消息通知，${inbox.count} 条未读`}
                 aria-haspopup={current === 'notifications' ? undefined : 'dialog'}
@@ -280,19 +286,24 @@ export default function NavBar({
               >
                 <BellOutlined />
                 {inbox.count > 0 && <b>{inbox.count > 99 ? '99+' : inbox.count}</b>}
-              </button>
+              </Button>
             )}
             <NoteTheme />
             {userInfo ? (
               <Dropdown menu={{ items: userItems }} trigger={['click']}>
-                <button aria-label="账户菜单">
+                <Button type="text" className="noteAvatar" aria-label="账户菜单">
                   <img src={userInfo.avatar || '/starlit-96.png'} alt="" />
-                </button>
+                </Button>
               </Dropdown>
             ) : (
-              <button className="noteLogin" onClick={onOpenAuth}>
+              <Button
+                type="primary"
+                autoInsertSpace={false}
+                className="noteLogin"
+                onClick={onOpenAuth}
+              >
                 登录
-              </button>
+              </Button>
             )}
           </div>
         </header>
@@ -308,49 +319,54 @@ export default function NavBar({
           />
         )}
         <nav className="noteRail" aria-label="主导航">
-          <button
+          <Button
+            type="text"
             aria-current={current === 'home' ? 'page' : undefined}
             onClick={() => handleNav({ name: 'home' })}
           >
             <HomeOutlined aria-hidden="true" />
             首页
-          </button>
-          <button
+          </Button>
+          <Button
+            type="text"
             aria-current={current === 'archive' ? 'page' : undefined}
             onClick={() => handleNav(chapters.archive)}
           >
             <HistoryOutlined aria-hidden="true" />
             归档
-          </button>
-          <button
+          </Button>
+          <Button
+            type="text"
             aria-current={favorites ? 'page' : undefined}
             onClick={() => handleNav({ name: 'user', params: { tab: 'favorites' } })}
           >
             <StarOutlined aria-hidden="true" />
             收藏
-          </button>
+          </Button>
           {enableGuestbook && (
-            <button
+            <Button
+              type="text"
               aria-current={current === 'guestbook' ? 'page' : undefined}
               onClick={() => handleNav(chapters.guestbook)}
             >
               <MessageOutlined aria-hidden="true" />
               留言
-            </button>
+            </Button>
           )}
-          <button
+          <Button
+            type="text"
             aria-current={current === 'about' ? 'page' : undefined}
             onClick={() => handleNav(chapters.about)}
           >
             <UserOutlined aria-hidden="true" />
             关于
-          </button>
+          </Button>
           <ModeSwitch onSwitch={onSwitch} />
           <Dropdown menu={{ items: more }} trigger={['click']}>
-            <button>
+            <Button type="text">
               <EllipsisOutlined aria-hidden="true" />
               更多
-            </button>
+            </Button>
           </Dropdown>
         </nav>
       </>
@@ -358,15 +374,16 @@ export default function NavBar({
   }
   return (
     <header ref={nav} className="navRoot" role="navigation" aria-label="主导航">
-      <button
-        type="button"
+      <Button
+        type="text"
+        rootClassName="uiAction"
         className="navBrand"
         aria-label="Starlit Notes 首页"
         onClick={() => handleNav({ name: !classic && current === 'home' ? 'plaza' : 'home' })}
       >
         <img className="navLogo" src="/starlit-96.png" alt="" width="40" height="40" />
         <span className="navName">Starlit Notes</span>
-      </button>
+      </Button>
       <nav className="navMenu" aria-label="主菜单">
         {menu(false)}
       </nav>
@@ -402,36 +419,43 @@ export default function NavBar({
         />
         {userInfo ? (
           <Dropdown menu={{ items: userItems }} trigger={['click']} placement="bottomRight" arrow>
-            <button type="button" className="navUser" aria-label="账户菜单">
+            <Button type="text" rootClassName="uiAction" className="navUser" aria-label="账户菜单">
               <img src={userInfo.avatar} alt={userInfo.name} className="navUserAvatar" />
               <span className="navUserName">{userInfo.name}</span>
-            </button>
+            </Button>
           </Dropdown>
         ) : (
           <div className="navAuthActions">
-            <button className="navAuthBtn navAuthBtnLogin" type="button" onClick={onOpenAuth}>
+            <Button
+              type="text"
+              rootClassName="uiAction"
+              className="navAuthBtn navAuthBtnLogin"
+              onClick={onOpenAuth}
+            >
               登录
-            </button>
-            <button
+            </Button>
+            <Button
+              type="text"
+              rootClassName="uiAction"
               className="navAuthBtn navAuthBtnRegister"
-              type="button"
               onClick={onOpenRegister}
             >
               注册
-            </button>
+            </Button>
           </div>
         )}
-        <button
+        <Button
+          type="text"
+          rootClassName="uiAction"
           ref={burger}
           className="navBurger"
           aria-controls={mobileOpen ? 'nav-mobile-menu' : undefined}
-          type="button"
           aria-label={mobileOpen ? '关闭菜单' : '打开菜单'}
           aria-expanded={mobileOpen ? 'true' : 'false'}
           onClick={() => setMobileOpen((v) => !v)}
         >
           <span className="navBurgerBar" />
-        </button>
+        </Button>
       </div>
 
       {mobileOpen ? (
@@ -439,15 +463,19 @@ export default function NavBar({
           {searchForm}
           {menu(true)}
           {userInfo && (
-            <button
+            <Button
+              type="text"
+              rootClassName="uiAction"
               className="navMobileMenuItem"
               onClick={() => handleNav({ name: 'notifications' })}
             >
               <BellOutlined /> 消息中心
-            </button>
+            </Button>
           )}
           {!userInfo && (
-            <button
+            <Button
+              type="text"
+              rootClassName="uiAction"
               className="navMobileMenuItem navMobileRegister"
               onClick={() => {
                 setMobileOpen(false)
@@ -455,7 +483,7 @@ export default function NavBar({
               }}
             >
               注册
-            </button>
+            </Button>
           )}
         </nav>
       ) : null}

@@ -1,3 +1,5 @@
+import SiteDialog from '../../components/SiteDialog'
+import { Button, Input } from 'antd'
 import { useState, useRef, useEffect, useLayoutEffect, type ReactNode } from 'react'
 import { CloseOutlined, BookOutlined, HighlightOutlined, EditOutlined } from '@ant-design/icons'
 import { colors, kinds, marksAPI, type Mark, type MarkDraft, type Color } from '../../api/marks'
@@ -15,10 +17,9 @@ export function MarkDialog({
   children: ReactNode
   busy?: boolean
 }) {
-  const dialog = useRef<HTMLDialogElement>(null)
+  const dialog = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     const el = dialog.current!
-    el.showModal()
     const viewport = window.visualViewport
     const resize = () => {
       if (!viewport || viewport.scale !== 1) return
@@ -35,44 +36,25 @@ export function MarkDialog({
     return () => {
       viewport?.removeEventListener('resize', resize)
       viewport?.removeEventListener('scroll', resize)
-      el.close()
     }
   }, [])
-  useEffect(() => {
-    // A disabled save button can leave focus on the body. Only the top editor
-    // handles Escape, before the article modal's document listener.
-    function escape(event: KeyboardEvent) {
-      if (event.key !== 'Escape' || event.isComposing) return
-      const stack = document.querySelectorAll('.markDialog[open]')
-      if (stack[stack.length - 1] !== dialog.current) return
-      event.preventDefault()
-      event.stopImmediatePropagation()
-      if (!busy) close()
-    }
-    window.addEventListener('keydown', escape, true)
-    return () => window.removeEventListener('keydown', escape, true)
-  }, [busy, close])
   return (
-    <dialog
-      ref={dialog}
-      className="markDialog"
-      aria-label={title}
-      aria-busy={busy}
-      onKeyDown={(e) => e.stopPropagation()}
-      onCancel={(e) => {
-        e.preventDefault()
-        if (!busy) close()
-      }}
-    >
+    <SiteDialog label={title} className="markDialog" ref={dialog} busy={busy} onCancel={close}>
       <div className="markHead">
         <strong>{title}</strong>
-        <button type="button" aria-label="关闭标注窗口" disabled={busy} onClick={close}>
+        <Button
+          type="text"
+          rootClassName="uiAction"
+          aria-label="关闭标注窗口"
+          disabled={busy}
+          onClick={close}
+        >
           <CloseOutlined />
-        </button>
+        </Button>
       </div>
       {demoReading && <small>演示数据仅在本页生效</small>}
       {children}
-    </dialog>
+    </SiteDialog>
   )
 }
 export type EditMark = { draft: MarkDraft; remove?: Mark; relink?: boolean }
@@ -146,10 +128,17 @@ export function MarkEditor({
         <>
           <p>笔记尚未保存，确定放弃修改？</p>
           <div className="markActions">
-            <button onClick={close}>放弃修改</button>
-            <button className="markPrimary" onClick={() => setDiscard(false)}>
+            <Button type="text" rootClassName="uiAction" onClick={close}>
+              放弃修改
+            </Button>
+            <Button
+              type="text"
+              rootClassName="uiAction"
+              className="markPrimary"
+              onClick={() => setDiscard(false)}
+            >
               继续编辑
-            </button>
+            </Button>
           </div>
         </>
       ) : (
@@ -162,7 +151,8 @@ export function MarkEditor({
               {relink && <p>保存后将使用这里的新位置。</p>}
               {note && (
                 <>
-                  <textarea
+                  <Input.TextArea
+                    variant="borderless"
                     aria-label="私人笔记"
                     value={value.noteText}
                     placeholder="写下只有自己能看到的想法…"
@@ -178,7 +168,9 @@ export function MarkEditor({
               {value.kind === 'highlight' && (
                 <div className="markActions">
                   {(Object.keys(colors) as Color[]).map((color) => (
-                    <button
+                    <Button
+                      type="text"
+                      rootClassName="uiAction"
                       key={color}
                       disabled={busy}
                       onClick={() => setValue({ ...value, color })}
@@ -186,7 +178,7 @@ export function MarkEditor({
                     >
                       <i className="markSwatch" data-color={color} />
                       {colors[color]}
-                    </button>
+                    </Button>
                   ))}
                 </div>
               )}
@@ -197,7 +189,9 @@ export function MarkEditor({
             <>
               <strong>云端版本</strong>
               <p className="markNote">{remote.noteText}</p>
-              <button
+              <Button
+                type="text"
+                rootClassName="uiAction"
                 onClick={() => {
                   setValue({ ...remote, noteText: value.noteText })
                   setRemote(undefined)
@@ -205,14 +199,16 @@ export function MarkEditor({
                 }}
               >
                 以云端版本为基础继续编辑
-              </button>
+              </Button>
             </>
           )}
           <div className="markActions markEnd">
-            <button disabled={busy} onClick={cancel}>
+            <Button type="text" rootClassName="uiAction" disabled={busy} onClick={cancel}>
               取消
-            </button>
-            <button
+            </Button>
+            <Button
+              type="text"
+              rootClassName="uiAction"
               className="markPrimary"
               disabled={
                 busy || !!remote || (!remove && note && (!value.noteText.trim() || length > 5000))
@@ -220,7 +216,7 @@ export function MarkEditor({
               onClick={save}
             >
               {busy ? '正在保存…' : remove ? '确认删除' : '保存'}
-            </button>
+            </Button>
           </div>
         </>
       )}
@@ -269,20 +265,34 @@ export function MarkCards({ items, open, edit, filter, stale, relink }: Props) {
               {missing ? (
                 <>
                   <span>原文已变更</span>
-                  <button onClick={() => relink?.(m)}>重新关联</button>
+                  <Button type="text" rootClassName="uiAction" onClick={() => relink?.(m)}>
+                    重新关联
+                  </Button>
                 </>
               ) : (
                 available && (
-                  <button onClick={() => open(m)}>{m.anchor ? '定位原文' : '打开文章'}</button>
+                  <Button type="text" rootClassName="uiAction" onClick={() => open(m)}>
+                    {m.anchor ? '定位原文' : '打开文章'}
+                  </Button>
                 )
               )}
-              {available && filter && <button onClick={() => filter(m.articleId)}>仅看本篇</button>}
-              {m.kind !== 'bookmark' && (
-                <button onClick={() => edit({ draft: m })}>
-                  {m.kind === 'note' ? '编辑' : '改色'}
-                </button>
+              {available && filter && (
+                <Button type="text" rootClassName="uiAction" onClick={() => filter(m.articleId)}>
+                  仅看本篇
+                </Button>
               )}
-              <button onClick={() => edit({ draft: m, remove: m })}>删除</button>
+              {m.kind !== 'bookmark' && (
+                <Button type="text" rootClassName="uiAction" onClick={() => edit({ draft: m })}>
+                  {m.kind === 'note' ? '编辑' : '改色'}
+                </Button>
+              )}
+              <Button
+                type="text"
+                rootClassName="uiAction"
+                onClick={() => edit({ draft: m, remove: m })}
+              >
+                删除
+              </Button>
             </div>
           </article>
         )

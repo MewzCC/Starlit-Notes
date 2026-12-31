@@ -92,9 +92,8 @@
   font-size: 13px;
   color: var(--text-secondary);
 }
-.desk button,
-.desk select,
-.desk input {
+.desk button:where(.uiAction),
+.desk :where(input.ant-input) {
   background: none;
   color: inherit;
   border: none;
@@ -102,28 +101,28 @@
   padding: 0;
   min-width: 0;
 }
-.desk button,
-.desk select {
+.desk button:where(.uiAction),
+.desk .uiSelect {
   cursor: pointer;
   transition:
     background 0.18s,
     color 0.18s,
     transform 0.18s;
 }
-.desk button {
+.desk button:where(.uiAction) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
 }
-.desk button:not(:disabled):hover {
+.desk button:where(.uiAction):not(:disabled):hover {
   color: var(--primary-color);
   background: var(--accent-soft);
 }
-.desk button:active:not(:disabled) {
+.desk button:where(.uiAction):active:not(:disabled) {
   transform: scale(0.98);
 }
-.desk button:disabled {
+.desk button:where(.uiAction):disabled {
   opacity: 0.45;
   cursor: default;
 }
@@ -166,7 +165,7 @@
   font-weight: 600;
   border: none;
 }
-.desk button.deskPrimary:hover:not(:disabled) {
+.desk button:where(.uiAction).deskPrimary:hover:not(:disabled) {
   background: var(--primary-color);
   color: var(--paper);
   transform: translateY(-2px);
@@ -509,7 +508,7 @@
   margin-bottom: 18px;
 }
 .deskTools label,
-.deskTools select {
+.deskTools .uiSelect {
   background: var(--admin-card-bg);
   border: 1px solid var(--line);
   padding: 0 14px;
@@ -525,18 +524,24 @@
   color: var(--text-secondary);
   min-width: 0;
 }
-.deskTools input {
+.deskTools input.ant-input {
   flex: 1;
   color: var(--text-primary);
 }
 .deskTools label:focus-within {
   border-color: var(--primary-color);
 }
-.deskTools input:focus {
+.deskTools input.ant-input:focus {
   outline: 0;
 }
 .deskPosts {
   padding-block: 4px;
+}
+.postPin {
+  color: var(--accent-strong);
+}
+.postButtons {
+  flex-wrap: wrap;
 }
 .deskPosts article {
   display: flex;
@@ -611,7 +616,7 @@
   line-height: 1.8;
   overflow-wrap: anywhere;
 }
-.deskDialog::backdrop {
+.siteDialog:has(.deskDialog) .ant-modal-mask {
   background: #0e101768;
   backdrop-filter: blur(5px);
 }
@@ -757,7 +762,7 @@
     height: 52px;
   }
   .postButtons {
-    grid-column: 2/-1;
+    grid-column: 1/-1;
     justify-content: flex-end;
   }
   .desk .postInfo button {
@@ -780,7 +785,7 @@
   .assetPreview strong {
     padding: 10px 8px 1px;
   }
-  .deskTools select {
+  .deskTools .uiSelect {
     padding-inline: 6px;
   }
   .desk h3 {
@@ -791,7 +796,7 @@
   .deskGrid > section,
   .deskImages article,
   .deskPosts article,
-  .deskDialog[open] {
+  .deskDialog[data-site-dialog] {
     animation: deskIn 0.35s ease both;
   }
   .deskGrid > section:nth-child(n + 3) {
@@ -857,7 +862,7 @@
 .logTools label {
   max-width: none;
 }
-.logTools select {
+.logTools .uiSelect {
   padding-inline: 10px;
 }
 .logDates {
@@ -989,4 +994,34 @@
   .logPager .ant-pagination-item {
     margin-inline-end: 3px;
   }
+}
+
+.desk .uiSelect {
+  min-width: 0;
+}
+.desk .deskDropPicker,
+.deskDropPicker .ant-upload {
+  display: block;
+  width: 100%;
+}
+.logDates .ant-picker {
+  min-width: 0;
+  padding-inline: 2px;
+  flex: 1;
+  background: transparent;
+  border: none;
+}
+.logDates .ant-picker input {
+  width: 100%;
+  min-width: 0;
+}
+.logScroll .ant-table-wrapper {
+  min-width: 740px;
+}
+.logScroll .ant-table-placeholder {
+  display: none;
+}
+.desk .ant-table {
+  color: inherit;
+  background: transparent;
 }

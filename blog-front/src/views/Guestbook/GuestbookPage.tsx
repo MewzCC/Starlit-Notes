@@ -1,6 +1,6 @@
-import { useState, useEffect, type FormEvent } from 'react'
+import { Avatar, Button, Form, Input } from 'antd'
+import { useState, useEffect } from 'react'
 import { useJournalState } from '../Drive/journalState'
-import { Avatar } from 'antd'
 import { LockOutlined, SendOutlined, MailOutlined, ReadOutlined } from '@ant-design/icons'
 import IslandHeader from '../../components/Layout/IslandHeader'
 import { message } from '../../components/Message/MessageProvider'
@@ -43,8 +43,7 @@ export default function GuestbookPage() {
     }
   }, [attempt])
 
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault()
+  const handleSubmit = async () => {
     if (!inputValue.trim() || submitting || loading) return
     try {
       setSubmitting(true)
@@ -82,7 +81,7 @@ export default function GuestbookPage() {
       </IslandHeader>
 
       {enableGuestbook ? (
-        <form className="letterForm" onSubmit={handleSubmit} data-posted={posted}>
+        <Form className="letterForm" onFinish={handleSubmit} data-posted={posted}>
           {!island && (
             <div className="postcardView" aria-hidden="true">
               <span>Starlit Notes</span>
@@ -100,7 +99,8 @@ export default function GuestbookPage() {
               {posted ? '已投递' : 'AIR MAIL'}
             </span>
           )}
-          <textarea
+          <Input.TextArea
+            variant="borderless"
             id="letterContent"
             rows={3}
             readOnly={submitting}
@@ -117,15 +117,18 @@ export default function GuestbookPage() {
                 ? '本地演示，刷新后留言重置'
                 : '留言将在审核后公开'}
             </span>
-            <button
+            <Button
+              type="text"
+              rootClassName="uiAction"
+              htmlType="submit"
               className="journalAction"
               disabled={!inputValue.trim() || submitting || loading}
             >
               <SendOutlined aria-hidden="true" />
               {submitting ? '投递中…' : '发表留言'}
-            </button>
+            </Button>
           </div>
-        </form>
+        </Form>
       ) : (
         <p className="journalStatus">
           <LockOutlined /> 留言板已关闭
@@ -143,9 +146,14 @@ export default function GuestbookPage() {
         ) : failed ? (
           <div role="alert" className="journalStatus">
             <p>暂时无法读取来信。</p>
-            <button className="journalChip" onClick={() => setAttempt((n) => n + 1)}>
+            <Button
+              type="text"
+              rootClassName="uiAction"
+              className="journalChip"
+              onClick={() => setAttempt((n) => n + 1)}
+            >
               重新加载
-            </button>
+            </Button>
           </div>
         ) : (
           !comments.length && <div className="journalStatus">还没有来信。</div>
@@ -153,7 +161,9 @@ export default function GuestbookPage() {
         {comments.map(({ id, user, content, createdAt }) =>
           island ? (
             <article key={id} className="mailEnvelope">
-              <button
+              <Button
+                type="text"
+                rootClassName="uiAction"
                 aria-expanded={id === opened}
                 aria-label={(id === opened ? '合起' : '拆开') + user.name + '的来信'}
                 onClick={() => setOpened(id === opened ? '' : id)}
@@ -162,7 +172,7 @@ export default function GuestbookPage() {
                 <strong>{user.name}</strong>
                 <time>{createdAt}</time>
                 <span>{id === opened ? '收起' : '拆信'}</span>
-              </button>
+              </Button>
               {id === opened && <p>{content}</p>}
             </article>
           ) : (

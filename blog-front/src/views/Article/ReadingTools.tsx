@@ -1,3 +1,4 @@
+import { Button } from 'antd'
 import ReaderMarks from './ReaderMarks'
 import FolderDialog from '../User/FolderDialog'
 import { useContext, useEffect, useRef, useState, type RefObject } from 'react'
@@ -80,15 +81,21 @@ export default function ReadingTools({
         <FolderDialog article={article} close={() => setOrganize(false)} />
       )}
       <div className="readingTools" role="group" aria-label="阅读工具">
-        <button
+        <Button
+          type="text"
+          rootClassName="uiAction"
           disabled={busy || (!!owner && !state)}
           aria-pressed={!!state?.later}
           onClick={() => change('later')}
         >
           {state?.later ? <CheckOutlined /> : <ClockCircleOutlined />}
           {state?.later ? '已加入稍后再读' : '稍后再读'}
-        </button>
-        {!owner && <button onClick={login}>登录使用书签与笔记</button>}
+        </Button>
+        {!owner && (
+          <Button type="text" rootClassName="uiAction" onClick={login}>
+            登录使用书签与笔记
+          </Button>
+        )}
         {owner && (
           <ReaderMarks
             key={owner + '-' + id}
@@ -98,14 +105,21 @@ export default function ReadingTools({
           />
         )}
         {owner && article.isFavorited && (
-          <button onClick={() => setOrganize(true)}>整理收藏</button>
+          <Button type="text" rootClassName="uiAction" onClick={() => setOrganize(true)}>
+            整理收藏
+          </Button>
         )}
         {state?.mode === 'unset' && (
           <>
             <span>进度仅本页有效，刷新后清空</span>
-            <button disabled={busy} onClick={() => change('enable')}>
+            <Button
+              type="text"
+              rootClassName="uiAction"
+              disabled={busy}
+              onClick={() => change('enable')}
+            >
               {demoReading ? '演示开启同步' : '开启跨设备阅读记录'}
-            </button>
+            </Button>
           </>
         )}
         {state?.mode === 'paused' && <span>记录已暂停</span>}
@@ -113,15 +127,27 @@ export default function ReadingTools({
         {problem === 'conflict' ? (
           <>
             <span>其他设备已更新进度</span>
-            <button onClick={() => tracker.current?.resolve(false)}>跳到同步位置</button>
-            <button onClick={() => tracker.current?.resolve(true)}>使用本机位置</button>
+            <Button
+              type="text"
+              rootClassName="uiAction"
+              onClick={() => tracker.current?.resolve(false)}
+            >
+              跳到同步位置
+            </Button>
+            <Button
+              type="text"
+              rootClassName="uiAction"
+              onClick={() => tracker.current?.resolve(true)}
+            >
+              使用本机位置
+            </Button>
           </>
         ) : problem === 'retrying' ? (
           <span role="status">尚未同步 · 正在重试…</span>
         ) : problem ? (
-          <button onClick={() => tracker.current?.refresh()}>
+          <Button type="text" rootClassName="uiAction" onClick={() => tracker.current?.refresh()}>
             {problem === 'load' ? '读取失败' : '尚未同步'} · 重试
-          </button>
+          </Button>
         ) : (
           hint && (
             <>
@@ -132,9 +158,9 @@ export default function ReadingTools({
                     ? '已回到上次位置'
                     : ''}
               </span>
-              <button onClick={() => tracker.current?.jump()}>
+              <Button type="text" rootClassName="uiAction" onClick={() => tracker.current?.jump()}>
                 {hint === 'offer' ? '回到上次位置' : '从头读'}
-              </button>
+              </Button>
             </>
           )
         )}
@@ -142,9 +168,14 @@ export default function ReadingTools({
           state?.mode === 'enabled' &&
           state.later &&
           state.progress?.percent === 100 && (
-            <button disabled={busy} onClick={() => change('later')}>
+            <Button
+              type="text"
+              rootClassName="uiAction"
+              disabled={busy}
+              onClick={() => change('later')}
+            >
               读完了，移出待读
-            </button>
+            </Button>
           )}
       </div>
     </>

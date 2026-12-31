@@ -1,3 +1,5 @@
+import SiteDialog from '../../components/SiteDialog'
+import { Button, Checkbox, Form, Input, type InputRef } from 'antd'
 import { useEffect, useRef, useState } from 'react'
 import { CloseOutlined, FolderOutlined, PlusOutlined } from '@ant-design/icons'
 import { readingAPI, type Folder, type FolderList } from '../../api/reading'
@@ -9,7 +11,7 @@ type Props = {
   onUnfavorite?: () => void
 }
 export default function FolderDialog({ article, close, onUnfavorite }: Props) {
-  const dialog = useRef<HTMLDialogElement>(null)
+  const dialog = useRef<HTMLDivElement>(null)
   const [groups, setGroups] = useState<FolderList>()
   const [selected, setSelected] = useState<string[]>([])
   const [editing, setEditing] = useState<Folder>()
@@ -20,13 +22,8 @@ export default function FolderDialog({ article, close, onUnfavorite }: Props) {
   const [attempt, retry] = useState(0)
   const changed = useRef(false)
   const removed = useRef<string[]>([])
-  const field = useRef<HTMLInputElement>(null)
+  const field = useRef<InputRef>(null)
   const id = article?.id
-  useEffect(() => {
-    const el = dialog.current!
-    el.showModal()
-    return () => el.close()
-  }, [])
   useEffect(() => {
     let live = true
     setError('')
@@ -73,7 +70,7 @@ export default function FolderDialog({ article, close, onUnfavorite }: Props) {
     } finally {
       setBusy(false)
       requestAnimationFrame(() => {
-        if (dialog.current?.open && !dialog.current.contains(document.activeElement)) {
+        if (dialog.current?.isConnected && !dialog.current.contains(document.activeElement)) {
           if (focus instanceof HTMLElement && dialog.current.contains(focus)) focus.focus()
           else field.current?.focus()
         }
@@ -140,30 +137,28 @@ export default function FolderDialog({ article, close, onUnfavorite }: Props) {
     })
   }
   return (
-    <dialog
-      className="folderDialog"
-      aria-busy={busy}
+    <SiteDialog
       ref={dialog}
-      aria-labelledby="folder-heading"
-      onCancel={(e) => {
-        e.preventDefault()
-        exit()
-      }}
-      onKeyDown={(e) => {
-        e.stopPropagation()
-        if (e.key === 'Escape') {
-          e.preventDefault()
-          if (deleting) setDeleting(undefined)
-          else if (editing) edit()
-          else exit()
-        }
+      label={deleting ? '删除分组' : article ? '整理收藏' : '管理分组'}
+      className="folderDialog"
+      busy={busy}
+      onCancel={() => {
+        if (deleting) setDeleting(undefined)
+        else if (editing) edit()
+        else exit()
       }}
     >
       <div className="folderHead">
         <h2 id="folder-heading">{deleting ? '删除分组' : article ? '整理收藏' : '管理分组'}</h2>
-        <button aria-label="关闭分组窗口" disabled={busy} onClick={exit}>
+        <Button
+          type="text"
+          rootClassName="uiAction"
+          aria-label="关闭分组窗口"
+          disabled={busy}
+          onClick={exit}
+        >
           <CloseOutlined />
-        </button>
+        </Button>
       </div>
       {deleting ? (
         <>
@@ -171,12 +166,23 @@ export default function FolderDialog({ article, close, onUnfavorite }: Props) {
             确定删除「{deleting.name}」？组内 {deleting.count} 篇文章仍会保留在收藏中。
           </p>
           <div className="folderFoot">
-            <button disabled={busy} onClick={() => setDeleting(undefined)}>
+            <Button
+              type="text"
+              rootClassName="uiAction"
+              disabled={busy}
+              onClick={() => setDeleting(undefined)}
+            >
               取消
-            </button>
-            <button className="folderPrimary" disabled={busy} onClick={remove}>
+            </Button>
+            <Button
+              type="text"
+              rootClassName="uiAction"
+              className="folderPrimary"
+              disabled={busy}
+              onClick={remove}
+            >
               确认删除
-            </button>
+            </Button>
           </div>
         </>
       ) : groups ? (
@@ -187,14 +193,14 @@ export default function FolderDialog({ article, close, onUnfavorite }: Props) {
               <p>可选择多个分组，勾选后自动保存。</p>
             </>
           )}
-          <form
+          <Form
             className="folderForm"
-            onSubmit={(e) => {
-              e.preventDefault()
+            onFinish={() => {
               submit()
             }}
           >
-            <input
+            <Input
+              variant="borderless"
               ref={field}
               aria-label="分组名称"
               value={name}
@@ -203,40 +209,51 @@ export default function FolderDialog({ article, close, onUnfavorite }: Props) {
               placeholder={editing ? '新的分组名称' : '新分组名称'}
             />
             {editing && (
-              <button type="button" disabled={busy} onClick={() => edit()}>
+              <Button type="text" rootClassName="uiAction" disabled={busy} onClick={() => edit()}>
                 取消
-              </button>
+              </Button>
             )}
-            <button className="folderPrimary" disabled={busy}>
+            <Button
+              type="text"
+              rootClassName="uiAction"
+              htmlType="submit"
+              className="folderPrimary"
+              disabled={busy}
+            >
               {!editing && <PlusOutlined />}
               {editing ? '保存' : article ? '新建并加入' : '新建'}
-            </button>
-          </form>
+            </Button>
+          </Form>
           <div className="folderList">
             {!groups.items.length && <p>还没有自定义分组</p>}
             {groups.items.map((g) => (
               <div key={g.id} className="folderRow">
                 {article ? (
-                  <label>
-                    <input
-                      type="checkbox"
-                      disabled={busy}
-                      checked={selected.includes(g.id)}
-                      onChange={() => toggle(g)}
-                    />
+                  <Checkbox
+                    disabled={busy}
+                    checked={selected.includes(g.id)}
+                    onChange={() => toggle(g)}
+                  >
                     <span>{g.name}</span>
                     <small>{g.count} 篇</small>
-                  </label>
+                  </Checkbox>
                 ) : (
                   <>
                     <FolderOutlined />
                     <span>
                       {g.name} <small>{g.count} 篇</small>
                     </span>
-                    <button disabled={busy} onClick={() => edit(g)}>
+                    <Button
+                      type="text"
+                      rootClassName="uiAction"
+                      disabled={busy}
+                      onClick={() => edit(g)}
+                    >
                       改名
-                    </button>
-                    <button
+                    </Button>
+                    <Button
+                      type="text"
+                      rootClassName="uiAction"
                       disabled={busy || !!editing}
                       onClick={() => {
                         setError('')
@@ -244,7 +261,7 @@ export default function FolderDialog({ article, close, onUnfavorite }: Props) {
                       }}
                     >
                       删除
-                    </button>
+                    </Button>
                   </>
                 )}
               </div>
@@ -252,13 +269,19 @@ export default function FolderDialog({ article, close, onUnfavorite }: Props) {
           </div>
           <div className="folderFoot">
             {onUnfavorite && (
-              <button className="folderUnfavorite" disabled={busy} onClick={onUnfavorite}>
+              <Button
+                type="text"
+                rootClassName="uiAction"
+                className="folderUnfavorite"
+                disabled={busy}
+                onClick={onUnfavorite}
+              >
                 取消收藏
-              </button>
+              </Button>
             )}
-            <button disabled={busy} onClick={exit}>
+            <Button type="text" rootClassName="uiAction" disabled={busy} onClick={exit}>
               完成
-            </button>
+            </Button>
           </div>
         </>
       ) : (
@@ -267,16 +290,18 @@ export default function FolderDialog({ article, close, onUnfavorite }: Props) {
       {error && (
         <div role="alert">
           {error}{' '}
-          <button
+          <Button
+            type="text"
+            rootClassName="uiAction"
             onClick={() => {
               setDeleting(undefined)
               retry((n) => n + 1)
             }}
           >
             刷新
-          </button>
+          </Button>
         </div>
       )}
-    </dialog>
+    </SiteDialog>
   )
 }

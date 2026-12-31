@@ -1,4 +1,5 @@
-import { useState, useRef } from 'react'
+import { Button, Input, Select, Upload } from 'antd'
+import { useState } from 'react'
 import { CopyOutlined, DeleteOutlined, SearchOutlined, UploadOutlined } from '@ant-design/icons'
 import { deleteImage, getImages, uploadImage, type Asset } from '../../../api/workspace'
 import { DeskDialog, LoadingState } from './WorkspaceUI'
@@ -41,7 +42,16 @@ export default function ImageManager() {
   const [notice, setNotice] = useState('')
   const [selected, setSelected] = useState<Asset>()
   const [confirm, setConfirm] = useState(false)
-  const file = useRef<HTMLInputElement>(null)
+  const picker = {
+    multiple: true,
+    disabled: busy,
+    showUploadList: false,
+    accept: 'image/jpeg,image/png,image/webp',
+    beforeUpload: (file: File, files: File[]) => {
+      if (file === files[0]) void upload(files)
+      return Upload.LIST_IGNORE
+    },
+  }
   const items = [...(data ?? []), ...presets].filter(
     (a) =>
       a.name.toLowerCase().includes(query.trim().toLowerCase()) &&
@@ -117,58 +127,60 @@ export default function ImageManager() {
             已上传 {data?.length ?? '—'} 张 · {presets.length} 张内置封面
           </p>
         </div>
-        <button className="deskPrimary" disabled={busy} onClick={() => file.current?.click()}>
-          <UploadOutlined />
-          {busy ? '处理中…' : '上传图片'}
-        </button>
+        <Upload {...picker}>
+          <Button type="text" rootClassName="uiAction" className="deskPrimary" disabled={busy}>
+            <UploadOutlined />
+            {busy ? '处理中…' : '上传图片'}
+          </Button>
+        </Upload>
       </header>
-      <input
-        type="file"
-        hidden
-        multiple
-        ref={file}
-        accept="image/jpeg,image/png,image/webp"
-        onChange={(e) => {
-          void upload(Array.from(e.target.files || []))
-          e.target.value = ''
-        }}
-      />
+
       <div className="deskTools">
         <label>
           <SearchOutlined />
-          <input
+          <Input
+            variant="borderless"
             type="search"
             placeholder="搜索图片名称"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
         </label>
-        <select aria-label="图片筛选" value={filter} onChange={(e) => setFilter(e.target.value)}>
-          <option value="all">全部图片</option>
-          <option value="uploads">我的上传</option>
-          <option value="used">正在使用</option>
-          <option value="idle">未引用</option>
-          <option value="preset">内置封面</option>
-        </select>
+        <Select
+          className="uiSelect"
+          aria-label="图片筛选"
+          value={filter}
+          onChange={(value: string) => setFilter(value)}
+          options={[
+            { value: 'all', label: '全部图片' },
+            { value: 'uploads', label: '我的上传' },
+            { value: 'used', label: '正在使用' },
+            { value: 'idle', label: '未引用' },
+            { value: 'preset', label: '内置封面' },
+          ]}
+        />
       </div>
-      <button
-        className="deskDrop"
-        data-drag={drag}
-        disabled={busy}
-        onDragOver={(e) => {
-          e.preventDefault()
-          setDrag(true)
-        }}
-        onDragLeave={() => setDrag(false)}
-        onDrop={(e) => {
-          e.preventDefault()
-          setDrag(false)
-          void upload(Array.from(e.dataTransfer.files))
-        }}
-        onClick={() => file.current?.click()}
-      >
-        拖入或选择图片，支持批量上传 · JPG、PNG、WebP，每张不超过 8 MB
-      </button>
+      <Upload {...picker} className="deskDropPicker">
+        <Button
+          type="text"
+          rootClassName="uiAction"
+          className="deskDrop"
+          data-drag={drag}
+          disabled={busy}
+          onDragOver={(e) => {
+            e.preventDefault()
+            setDrag(true)
+          }}
+          onDragLeave={() => setDrag(false)}
+          onDrop={(e) => {
+            e.preventDefault()
+            setDrag(false)
+            void upload(Array.from(e.dataTransfer.files))
+          }}
+        >
+          拖入或选择图片，支持批量上传 · JPG、PNG、WebP，每张不超过 8 MB
+        </Button>
+      </Upload>
       {!selected && notice && <p role="status">{notice}</p>}
       {error || !data ? (
         <LoadingState error={error} retry={refresh} />
@@ -176,7 +188,9 @@ export default function ImageManager() {
         <div className="deskImages">
           {items.map((a) => (
             <article className="deskPanel" key={a.id}>
-              <button
+              <Button
+                type="text"
+                rootClassName="uiAction"
                 className="assetPreview"
                 onClick={() => {
                   setNotice('')
@@ -190,14 +204,21 @@ export default function ImageManager() {
                   onError={(e) => recoverImage(e.currentTarget, a.url)}
                 />
                 <strong>{a.name}</strong>
-              </button>
+              </Button>
               <footer>
                 <small>{info(a)}</small>
-                <button aria-label={'复制链接 ' + a.name} onClick={() => copy(a)}>
+                <Button
+                  type="text"
+                  rootClassName="uiAction"
+                  aria-label={'复制链接 ' + a.name}
+                  onClick={() => copy(a)}
+                >
                   <CopyOutlined />
-                </button>
+                </Button>
                 {a.createdAt && (
-                  <button
+                  <Button
+                    type="text"
+                    rootClassName="uiAction"
                     title={a.uses ? '文章使用中' : '删除图片'}
                     aria-label={'删除 ' + a.name}
                     disabled={!!a.uses || busy}
@@ -208,7 +229,7 @@ export default function ImageManager() {
                     }}
                   >
                     <DeleteOutlined />
-                  </button>
+                  </Button>
                 )}
               </footer>
             </article>
@@ -230,16 +251,18 @@ export default function ImageManager() {
           </p>
           {notice && <p role="status">{notice}</p>}
           <footer>
-            <button disabled={busy} onClick={close}>
+            <Button type="text" rootClassName="uiAction" disabled={busy} onClick={close}>
               {confirm ? '取消' : '关闭'}
-            </button>
-            <button
+            </Button>
+            <Button
+              type="text"
+              rootClassName="uiAction"
               className="deskPrimary"
               disabled={busy}
               onClick={() => (confirm ? remove(selected) : copy(selected))}
             >
               {confirm ? '确认删除' : '复制链接'}
-            </button>
+            </Button>
           </footer>
         </DeskDialog>
       )}

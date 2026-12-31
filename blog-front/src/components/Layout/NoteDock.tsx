@@ -1,3 +1,4 @@
+import { Button, Progress, Slider } from 'antd'
 import { flushSync } from 'react-dom'
 import { useEffect, useRef, useState } from 'react'
 import {
@@ -131,6 +132,41 @@ export default function NoteDock({
       window.removeEventListener('keydown', escape)
     }
   }, [])
+  const triggers = (
+    <>
+      <Button
+        type="text"
+        className="notePlay"
+        aria-label="随身听"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
+        {playing ? (
+          <span className="noteWave">
+            <i />
+            <i />
+            <i />
+            <i />
+            <i />
+          </span>
+        ) : (
+          <CustomerServiceOutlined />
+        )}
+      </Button>
+      <Button
+        type="text"
+        aria-label="返回顶部"
+        onClick={() =>
+          window.scrollTo({
+            top: 0,
+            behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+          })
+        }
+      >
+        <ArrowUpOutlined />
+      </Button>
+    </>
+  )
   return (
     <div className="noteDock" hidden={hidden}>
       <audio
@@ -179,10 +215,11 @@ export default function NoteDock({
             >
               <HolderOutlined /> 随身听
             </strong>
-            <button aria-label="最小化" onClick={() => setOpen(false)}>
+            <Button type="text" aria-label="最小化" onClick={() => setOpen(false)}>
               <MinusOutlined />
-            </button>
-            <button
+            </Button>
+            <Button
+              type="text"
               aria-label="关闭并暂停"
               onClick={() => {
                 audio.current?.pause()
@@ -190,7 +227,7 @@ export default function NoteDock({
               }}
             >
               <CloseOutlined />
-            </button>
+            </Button>
           </header>
           <div className="noteTrack" data-track={track}>
             <div key={track} className="noteRecord" data-playing={playing}>
@@ -199,15 +236,14 @@ export default function NoteDock({
             <div>
               <b>{track ? '沿海慢车' : '海边来信'}</b>
               <small>Starlit Notes</small>
-              <input
-                aria-label="播放进度"
-                style={{ backgroundSize: (duration ? (100 * seconds) / duration : 0) + '% 100%' }}
-                type="range"
-                min="0"
-                max={duration}
-                step=".1"
+              <Slider
+                ariaLabelForHandle="播放进度"
+                tooltip={{ open: false }}
+                max={duration || 1}
+                disabled={!duration}
+                step={0.1}
                 value={seconds}
-                onChange={(e) => (audio.current!.currentTime = Number(e.target.value))}
+                onChange={(value) => (audio.current!.currentTime = value)}
               />
               <small>
                 {time(seconds)}
@@ -216,42 +252,48 @@ export default function NoteDock({
             </div>
           </div>
           <div className="noteControls">
-            <button aria-label="上一首" onClick={change}>
+            <Button type="text" aria-label="上一首" onClick={change}>
               <StepBackwardFilled />
-            </button>
-            <button
+            </Button>
+            <Button
+              type="text"
               className="notePlay"
               aria-label={playing ? '暂停' : '播放'}
               onClick={() => (playing ? audio.current?.pause() : play())}
             >
               {playing ? <PauseOutlined /> : <CaretRightFilled />}
-            </button>
-            <button aria-label="下一首" onClick={change}>
+            </Button>
+            <Button type="text" aria-label="下一首" onClick={change}>
               <StepForwardFilled />
-            </button>
-            <button aria-label="音量" aria-expanded={volume} onClick={() => setVolume(!volume)}>
+            </Button>
+            <Button
+              type="text"
+              aria-label="音量"
+              aria-expanded={volume}
+              onClick={() => setVolume(!volume)}
+            >
               <SoundOutlined />
-            </button>
+            </Button>
           </div>
           {volume && (
-            <input
-              type="range"
-              aria-label="调整音量"
-              min="0"
-              max="1"
-              step=".01"
+            <Slider
+              ariaLabelForHandle="调整音量"
+              tooltip={{ open: false }}
+              max={1}
+              step={0.01}
               defaultValue={audio.current?.volume}
-              onChange={(e) => (audio.current!.volume = Number(e.target.value))}
+              onChange={(value) => (audio.current!.volume = value)}
             />
           )}
           <div className="noteResume">
             <b>继续阅读</b>
-            <button onClick={() => go({ name: 'user', params: { tab: 'history' } })}>
+            <Button type="text" onClick={() => go({ name: 'user', params: { tab: 'history' } })}>
               全部记录 <RightOutlined />
-            </button>
+            </Button>
           </div>
           {last ? (
-            <button
+            <Button
+              type="text"
               className="noteLast"
               onClick={() => {
                 useReadingStore.setState({ resume: last.id })
@@ -262,9 +304,14 @@ export default function NoteDock({
               <span>
                 <b>{last.title}</b>
                 <small>已读 {last.progress ?? 0}%</small>
-                <progress value={last.progress ?? 0} max="100" />
+                <Progress
+                  percent={last.progress ?? 0}
+                  showInfo={false}
+                  size="small"
+                  strokeColor="var(--accent)"
+                />
               </span>
-            </button>
+            </Button>
           ) : (
             <small>
               {owner || import.meta.env.MODE === 'demo'
@@ -274,59 +321,32 @@ export default function NoteDock({
                 : '登录后可继续阅读'}
             </small>
           )}
-          <button
+          <Button
+            type="text"
             className="noteShelfLink"
             onClick={() => go({ name: 'user', params: { tab: 'history' } })}
           >
             阅读书架 · 历史与稍后再读
-          </button>
+          </Button>
           <footer>
-            <button onClick={random}>
+            <Button type="text" onClick={random}>
               <SwapOutlined />
               随机一篇
-            </button>
-            <button onClick={() => go({ name: 'user', params: { tab: 'favorites' } })}>
+            </Button>
+            <Button type="text" onClick={() => go({ name: 'user', params: { tab: 'favorites' } })}>
               <StarOutlined />
               我的收藏
-            </button>
+            </Button>
             {guestbook && (
-              <button onClick={() => go({ name: 'guestbook' })}>
+              <Button type="text" onClick={() => go({ name: 'guestbook' })}>
                 <MessageOutlined />
                 写留言
-              </button>
+              </Button>
             )}
           </footer>
         </aside>
       )}
-      <button
-        className="notePlay"
-        aria-label="随身听"
-        aria-expanded={open}
-        onClick={() => setOpen(!open)}
-      >
-        {playing ? (
-          <span className="noteWave">
-            <i />
-            <i />
-            <i />
-            <i />
-            <i />
-          </span>
-        ) : (
-          <CustomerServiceOutlined />
-        )}
-      </button>
-      <button
-        aria-label="返回顶部"
-        onClick={() =>
-          window.scrollTo({
-            top: 0,
-            behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
-          })
-        }
-      >
-        <ArrowUpOutlined />
-      </button>
+      {triggers}
     </div>
   )
 }

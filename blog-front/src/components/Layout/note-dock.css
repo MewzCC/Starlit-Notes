@@ -4,7 +4,14 @@
   bottom: 25px;
   z-index: 30;
 }
-.noteDock > button,
+.noteDock .ant-btn {
+  padding: 0;
+  border: none;
+  color: inherit;
+  font: inherit;
+  height: auto;
+}
+.noteDock > .ant-btn,
 .notePanel {
   background: var(--glass-bg);
   border: 1px solid var(--line);
@@ -12,8 +19,8 @@
     0 6px 26px #201a151c,
     0 1px 6px #201a1512;
 }
-.noteDock > button,
-.noteDock .notePlay {
+.noteDock > .ant-btn,
+.noteDock .ant-btn.notePlay {
   display: grid;
   place-items: center;
   width: 41px;
@@ -21,10 +28,10 @@
   border-radius: 50%;
   font-size: 19px;
 }
-.noteDock > button + button {
+.noteDock > .ant-btn + button {
   margin-top: 10px;
 }
-.noteDock .notePlay {
+.noteDock .ant-btn.notePlay {
   background: var(--accent);
   color: var(--paper);
 }
@@ -114,7 +121,7 @@
   }
 }
 .noteTrack div + div,
-.noteLast span {
+.noteLast > span {
   flex: 1;
   min-width: 0;
   overflow: hidden;
@@ -126,14 +133,16 @@
   color: var(--text-secondary);
   margin-top: 3px;
 }
-.notePanel input,
-.notePanel progress {
-  display: block;
-  width: 100%;
-  height: 5px;
-  accent-color: var(--accent);
-  margin: 10px 0 5px;
-  cursor: pointer;
+.notePanel .ant-slider {
+  margin: 10px 6px 5px;
+}
+.notePanel .ant-progress {
+  display: flex;
+  margin-top: 5px;
+}
+.notePanel footer .ant-btn {
+  flex-direction: column;
+  gap: 0;
 }
 .notePanel .noteControls,
 .notePanel footer {
@@ -146,8 +155,8 @@
   padding-top: 14px;
   border-top: 1px solid var(--line);
 }
-.noteResume button,
-.notePanel footer button {
+.noteResume .ant-btn,
+.notePanel footer .ant-btn {
   font-size: 14px;
 }
 .notePanel footer .anticon {
@@ -155,7 +164,7 @@
   font-size: 22px;
   margin-bottom: 6px;
 }
-.noteLast {
+.notePanel .noteLast {
   width: 100%;
   text-align: left;
   font-size: 14px;
@@ -199,7 +208,7 @@
     bottom: 74px;
     max-height: calc(100dvh - 95px);
   }
-  .noteDock > button {
+  .noteDock > .ant-btn {
     width: 36px;
     height: 36px;
   }
@@ -225,49 +234,31 @@
 .noteTrack b {
   font-size: 18px;
 }
-.noteTrack input {
-  appearance: none;
-  background:
-    linear-gradient(white, white) left center no-repeat,
-    #ffffff42;
-  border-radius: 4px;
-  height: 4px;
-  margin: 15px 0 8px;
+.noteTrack .ant-slider .ant-slider-rail {
+  background: #ffffff42;
 }
-.noteTrack input::-webkit-slider-thumb {
-  appearance: none;
-  width: 11px;
-  height: 11px;
-  border-radius: 50%;
+.noteTrack .ant-slider .ant-slider-track {
   background: white;
-  box-shadow: 0 1px 5px #0003;
-}
-.noteTrack input::-moz-range-thumb {
-  width: 11px;
-  height: 11px;
-  background: white;
-  border: 0;
-  border-radius: 50%;
 }
 .noteLast b {
   display: block;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.notePanel footer button {
+.notePanel footer .ant-btn {
   font-size: 13px;
   flex: 1;
 }
 .notePanel footer .anticon,
 .noteControls button,
-.noteDock > button {
+.noteDock > .ant-btn {
   transition: transform 0.28s cubic-bezier(0.2, 1.6, 0.4, 1);
 }
-.notePanel footer button:hover .anticon {
+.notePanel footer .ant-btn:hover .anticon {
   transform: translateY(-4px) scale(1.2);
 }
 .noteControls button:hover,
-.noteDock > button:hover {
+.noteDock > .ant-btn:hover {
   transform: scale(1.12);
 }
 .notePanel .noteControls {
@@ -285,7 +276,7 @@
   }
 }
 
-.notePanel .noteShelfLink {
+.notePanel .noteShelfLink.ant-btn {
   color: var(--accent-strong);
   font-size: 14px;
   padding: 10px 0;

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import PersonalIntro from './PersonalIntro'
 import { useSettingsStore } from '../../stores/settingsStore'
@@ -24,13 +24,14 @@ describe('personal signal station', () => {
     fireEvent.click(screen.getByRole('button', { name: /代码/ }))
     expect(screen.getByRole('button', { name: /代码/ }).getAttribute('aria-pressed')).toBe('true')
     expect(screen.getByText('101.2')).toBeTruthy()
-    fireEvent.change(screen.getByRole('slider', { name: '调整视觉频率' }), {
-      target: { value: '95.5' },
+    fireEvent.keyDown(screen.getByRole('slider', { name: '调整视觉频率' }), {
+      key: 'ArrowRight',
+      keyCode: 39,
     })
-    expect(screen.getByText('95.5')).toBeTruthy()
+    expect(screen.getByText('101.3')).toBeTruthy()
   })
 
-  it('launches a local signal and runs navigation commands', () => {
+  it('launches a local signal and runs navigation commands', async () => {
     const navigate = vi.fn()
     render(<PersonalIntro onNavigate={navigate} />)
     fireEvent.click(screen.getByRole('button', { name: '发射灵感信号' }))
@@ -41,11 +42,13 @@ describe('personal signal station', () => {
       target: { value: 'about' },
     })
     fireEvent.click(screen.getByRole('button', { name: '执行指令' }))
-    expect(navigate).toHaveBeenCalledWith({ name: 'about' })
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith({ name: 'about' }))
     fireEvent.change(screen.getByRole('textbox', { name: '观测舱指令' }), {
       target: { value: 'unknown' },
     })
     fireEvent.click(screen.getByRole('button', { name: '执行指令' }))
-    expect(screen.getByRole('status', { name: '观测舱消息' }).textContent).toContain('可用指令')
+    await waitFor(() =>
+      expect(screen.getByRole('status', { name: '观测舱消息' }).textContent).toContain('可用指令'),
+    )
   })
 })

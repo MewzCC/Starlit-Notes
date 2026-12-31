@@ -100,7 +100,7 @@ function changeName(kind: Kind, old: string, name: string) {
     else article.tags = [...new Set(article.tags.map((tag) => (tag === old ? name : tag)))]
   }
 }
-let ai = { url: '', model: '', enabled: false, hasKey: false, fromEnv: false }
+let ai = { contextTokens: 0, url: '', model: '', enabled: false, hasKey: false, fromEnv: false }
 const defaultPersonas = {
   classic: {
     role: '喜欢翻阅手帐的博客阅读助手',
@@ -137,6 +137,7 @@ const ipdb = {
   message: '',
   failed: false,
 }
+const pinnedFirst = (a: ArticleDetail, b: ArticleDetail) => Number(!!b.pinned) - Number(!!a.pinned)
 const published = () => articles.filter((a) => !a.status || a.status === 'approved')
 const groupList = (kind: Kind, all: boolean) => {
   const entries = all ? articles : published()
@@ -354,7 +355,7 @@ export const demoAdapter: AxiosAdapter = async (config) => {
     return respond(personas[mode])
   }
   if (url.startsWith('/admin/ai')) {
-    const { url: endpoint, model, apiKey, enabled, clearKey } = submit()
+    const { url: endpoint, model, apiKey, enabled, clearKey, contextTokens = 0 } = submit()
     if (!/^https?:\/\/[^\s/?#@]+(?:\/[^?#]*)?$/.test(endpoint))
       return respond(null, 400, '请填写有效的 API 地址')
     if (ai.hasKey && !apiKey && !clearKey && endpoint !== ai.url)
@@ -366,6 +367,7 @@ export const demoAdapter: AxiosAdapter = async (config) => {
     if (method === 'put') {
       ai = {
         url: endpoint,
+        contextTokens,
         model,
         enabled,
         hasKey: !!apiKey || (ai.hasKey && !clearKey),
@@ -429,24 +431,15 @@ export const demoAdapter: AxiosAdapter = async (config) => {
   }
   if (url === '/assistant/chat') {
     const { island, sources, question, skip } = submit()
-    const references = demoSearch(question, sources, skip)
-    const article = published().find((a) => sources.includes(a.id))
-    const text =
-      '【演示】你好，我叫' +
-      (island ? '灯塔船长' : '纸仔') +
-      '，' +
-      personas[island ? 'island' : 'classic'].role +
-      '。当前模型为 ' +
-      ai.model +
-      '。' +
-      (article ? article.summary : '可以问问我博客里有哪些旅行随笔。')
-    const tokens = Array.from(
-      references.length
-        ? '【演示】[1] ' + references[0].title
-        : ai.enabled
-          ? text
-          : '没有找到匹配的公开资料。',
-    )
+    const today = /^(请问)?今天是?(星期几|周几|几号|几月几日)[？?。]*$/.test(question)
+    const references = today ? [] : demoSearch(question, sources, skip)
+    const name = island ? '灯塔船长' : '纸仔'
+    const text = today
+      ? '今天是' + new Date().toLocaleDateString('zh-CN', { dateStyle: 'full' }) + '。'
+      : references.length
+        ? '[1] ' + references[0].title
+        : '我是' + name + '。演示环境没有连接真实模型，启用模型后就能一起聊这个话题了。'
+    const tokens = Array.from('【演示】' + text)
     let sendRefs = references.length > 0
     const encoder = new TextEncoder()
     const data = new ReadableStream({
@@ -546,6 +539,7 @@ export const demoAdapter: AxiosAdapter = async (config) => {
           v.toLowerCase().includes(keyword.trim().toLowerCase()),
         ),
     )
+    list.sort(pinnedFirst)
     return respond({ list: list.slice((page - 1) * pageSize, page * pageSize), total: list.length })
   }
   if (url === '/admin/images' && method === 'get')
@@ -597,6 +591,17 @@ export const demoAdapter: AxiosAdapter = async (config) => {
   if (url.startsWith('/admin/articles/') && method === 'post') {
     const article = articles.find((a) => a.id === url.split('/')[3])
     if (!article) return respond(null, 404, '文章不存在')
+    if (url.endsWith('/pin')) {
+      if (article.status && article.status !== 'approved')
+        return respond(null, 400, '只能置顶已发布的文章')
+      for (const post of articles) post.pinned = post.id === article.id
+      return respond(null)
+    }
+    if (url.endsWith('/unpin')) {
+      article.pinned = false
+      return respond(null)
+    }
+    article.pinned = false
     article.status = url.endsWith('/unpublish')
       ? 'draft'
       : url.endsWith('/approve')
@@ -688,6 +693,8 @@ export const demoAdapter: AxiosAdapter = async (config) => {
     const { keyword = '', category, tag, page = 1, pageSize = 10 } = params
     const list = published()
       .map(demoArticle)
+      .map((a) => ({ ...a, pinned: !!params.feed && a.pinned }))
+      .sort(pinnedFirst)
       .filter(
         (a) =>
           (!params.favorited || a.isFavorited) &&

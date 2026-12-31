@@ -1,3 +1,4 @@
+import { Modal, Button, Collapse, Form, Input, Progress, Typography } from 'antd'
 import { useEffect, useState, useRef } from 'react'
 import { ReloadOutlined, ExportOutlined } from '@ant-design/icons'
 import {
@@ -62,22 +63,30 @@ export default function SeoCenter({ onWrite }: { onWrite: (id: string) => void }
       </header>
       <nav aria-label="SEO 管理">
         {tabs.map((t) => (
-          <button key={t} aria-pressed={t === tab} onClick={() => setTab(t)}>
+          <Button
+            type="text"
+            rootClassName="uiAction"
+            key={t}
+            aria-pressed={t === tab}
+            onClick={() => setTab(t)}
+          >
             {t}
-          </button>
+          </Button>
         ))}
       </nav>
       {error ? (
         <div className="deskEmpty">
           加载失败{' '}
-          <button
+          <Button
+            type="text"
+            rootClassName="uiAction"
             onClick={() => {
               setError(false)
               setRetry(retry + 1)
             }}
           >
             重试
-          </button>
+          </Button>
         </div>
       ) : !data ? (
         <p role="status">读取站点信息中…</p>
@@ -88,15 +97,20 @@ export default function SeoCenter({ onWrite }: { onWrite: (id: string) => void }
               <section className="deskPanel">
                 <header>
                   <h3>公开文件</h3>
-                  <button disabled={demo || !checks.length} onClick={recheck}>
+                  <Button
+                    type="text"
+                    rootClassName="uiAction"
+                    disabled={demo || !checks.length}
+                    onClick={recheck}
+                  >
                     <ReloadOutlined spin={!demo && !checks.length} />
                     重新检测
-                  </button>
+                  </Button>
                 </header>
                 <small>通过当前访问地址检查文件类型、内容和域名。检测通过不代表已经收录。</small>
                 <div className="seoFiles">
                   {documents.map((path, i) => (
-                    <a href={path} target="_blank" rel="noopener" key={path}>
+                    <Typography.Link href={path} target="_blank" rel="noopener" key={path}>
                       <strong>
                         {['站点地图', 'RSS 订阅', '爬虫规则'][i]} <ExportOutlined />
                       </strong>
@@ -104,7 +118,7 @@ export default function SeoCenter({ onWrite }: { onWrite: (id: string) => void }
                       <span aria-live="polite">
                         {demo ? '演示站未检测' : checks[i] || '检测中…'}
                       </span>
-                    </a>
+                    </Typography.Link>
                   ))}
                 </div>
               </section>
@@ -113,7 +127,9 @@ export default function SeoCenter({ onWrite }: { onWrite: (id: string) => void }
                   <h3>搜索流量</h3>
                   <div>
                     {[7, 30].map((n) => (
-                      <button
+                      <Button
+                        type="text"
+                        rootClassName="uiAction"
                         key={n}
                         aria-pressed={days === n}
                         onClick={() => {
@@ -124,7 +140,7 @@ export default function SeoCenter({ onWrite }: { onWrite: (id: string) => void }
                         }}
                       >
                         近 {n} 天
-                      </button>
+                      </Button>
                     ))}
                   </div>
                 </header>
@@ -141,13 +157,18 @@ export default function SeoCenter({ onWrite }: { onWrite: (id: string) => void }
                           {kind === 'search'
                             ? '搜索来访 · 按来源网址'
                             : '爬虫访问 · 按 User-Agent 估算'}
-                           · {total} 次
+                          · {total} 次
                         </h4>
                         {!rows.length && <small>这段时间暂无记录</small>}
                         {rows.map((r) => (
                           <div className="seoBar" key={r.engine}>
                             <span>{r.engine}</span>
-                            <progress value={r.hits} max={total} />
+                            <Progress
+                              showInfo={false}
+                              size="small"
+                              strokeColor="var(--accent)"
+                              percent={total ? (100 * r.hits) / total : 0}
+                            />
                             <b>{r.hits}</b>
                           </div>
                         ))}
@@ -159,7 +180,9 @@ export default function SeoCenter({ onWrite }: { onWrite: (id: string) => void }
               <section className="deskPanel">
                 <header>
                   <h3>公开文章</h3>
-                  <button onClick={() => setTab(tabs[2])}>检查文章 →</button>
+                  <Button type="text" rootClassName="uiAction" onClick={() => setTab(tabs[2])}>
+                    检查文章 →
+                  </Button>
                 </header>
                 <p>
                   共 {data.posts.length} 篇，{data.posts.filter((p) => p.issues.length > 0).length}{' '}
@@ -199,6 +222,7 @@ function Settings({
   original: SeoSettings
 }) {
   const [busy, setBusy] = useState(false)
+  const [modal, context] = Modal.useModal()
   function field(key: keyof SeoSettings, title: string, maxLength = 256) {
     const props = {
       maxLength,
@@ -211,22 +235,27 @@ function Settings({
       <label>
         {title}
         {key === 'description' ? (
-          <textarea rows={3} {...props} />
+          <Input.TextArea variant="borderless" rows={3} {...props} />
         ) : (
-          <input {...props} type={key === 'origin' || key === 'previous' ? 'url' : 'text'} />
+          <Input
+            variant="borderless"
+            {...props}
+            type={key === 'origin' || key === 'previous' ? 'url' : 'text'}
+          />
         )}
       </label>
     )
   }
   return (
-    <form
-      onSubmit={async (e) => {
-        e.preventDefault()
+    <Form
+      onFinish={async () => {
         if (
           (value.origin !== original.origin || value.previous !== original.previous) &&
-          !window.confirm(
-            '将更新公开链接与旧域名跳转。请确认新域名已经可以访问，且旧域名已转发至此服务。',
-          )
+          !(await modal.confirm({
+            title: '确认更新域名',
+            content:
+              '将更新公开链接与旧域名跳转。请确认新域名已经可以访问，且旧域名已转发至此服务。',
+          }))
         )
           return
         setBusy(true)
@@ -240,6 +269,7 @@ function Settings({
         }
       }}
     >
+      {context}
       <fieldset disabled={busy} className="deskPanel">
         <h3>搜索展示</h3>
         {field('title', '网站标题', 100)}
@@ -277,14 +307,25 @@ function Settings({
         )}
       </fieldset>
       <footer>
-        <button disabled={busy} type="button" onClick={() => change(original)}>
+        <Button
+          type="text"
+          rootClassName="uiAction"
+          disabled={busy}
+          onClick={() => change(original)}
+        >
           撤销修改
-        </button>
-        <button className="deskPrimary" disabled={busy}>
+        </Button>
+        <Button
+          type="text"
+          rootClassName="uiAction"
+          htmlType="submit"
+          className="deskPrimary"
+          disabled={busy}
+        >
           {busy ? '保存中…' : '保存设置'}
-        </button>
+        </Button>
       </footer>
-    </form>
+    </Form>
   )
 }
 
@@ -326,11 +367,18 @@ function Audit({ posts, onWrite }: { posts: SeoPost[]; onWrite: (id: string) => 
       <header>
         <h3>文章检查 · {list.length} 篇</h3>
         {busy ? (
-          <button onClick={() => ctrl.current?.abort()}>停止检测</button>
+          <Button type="text" rootClassName="uiAction" onClick={() => ctrl.current?.abort()}>
+            停止检测
+          </Button>
         ) : (
-          <button disabled={!list.length || demo} onClick={() => start(list)}>
+          <Button
+            type="text"
+            rootClassName="uiAction"
+            disabled={!list.length || demo}
+            onClick={() => start(list)}
+          >
             检测所列文章的链接
-          </button>
+          </Button>
         )}
       </header>
       <small>
@@ -338,15 +386,21 @@ function Audit({ posts, onWrite }: { posts: SeoPost[]; onWrite: (id: string) => 
         请求。404、410 视为失效，超时或拒绝访问需人工确认。
       </small>
       <div className="seoFilter">
-        <input
+        <Input
+          variant="borderless"
           aria-label="搜索标题"
           placeholder="搜索文章标题"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
-        <button aria-pressed={only} onClick={() => setOnly(!only)}>
+        <Button
+          type="text"
+          rootClassName="uiAction"
+          aria-pressed={only}
+          onClick={() => setOnly(!only)}
+        >
           仅看有建议
-        </button>
+        </Button>
       </div>
       {(busy || reports.length > 0) && (
         <div className="seoPreview" role="status">
@@ -355,25 +409,38 @@ function Audit({ posts, onWrite }: { posts: SeoPost[]; onWrite: (id: string) => 
             {reports.reduce((n, r) => n + r.results.length, 0)} 个链接
           </strong>
           {reports.map((r) => (
-            <details key={r.post.id}>
-              <summary>
-                {r.post.title} ·{' '}
-                {r.error
-                  ? '检测失败'
-                  : r.results.length +
-                    ' 个链接，' +
-                    r.results.filter((l) => l.status === 'broken').length +
-                    ' 个失效，' +
-                    r.results.filter((l) => l.status === 'unknown').length +
-                    ' 个待确认'}
-              </summary>
-              {r.results.map((l) => (
-                <p key={l.url}>
-                  {l.status === 'broken' ? '失效' : l.status === 'ok' ? '正常' : '待确认'} ·{' '}
-                  {l.detail} · {l.url}
-                </p>
-              ))}
-            </details>
+            <Collapse
+              ghost
+              key={r.post.id}
+              items={[
+                {
+                  key: 'content',
+                  label: (
+                    <>
+                      {r.post.title}·{' '}
+                      {r.error
+                        ? '检测失败'
+                        : r.results.length +
+                          ' 个链接，' +
+                          r.results.filter((l) => l.status === 'broken').length +
+                          ' 个失效，' +
+                          r.results.filter((l) => l.status === 'unknown').length +
+                          ' 个待确认'}
+                    </>
+                  ),
+                  children: (
+                    <>
+                      {r.results.map((l) => (
+                        <p key={l.url}>
+                          {l.status === 'broken' ? '失效' : l.status === 'ok' ? '正常' : '待确认'} ·{' '}
+                          {l.detail} · {l.url}
+                        </p>
+                      ))}
+                    </>
+                  ),
+                },
+              ]}
+            />
           ))}
         </div>
       )}
@@ -384,10 +451,17 @@ function Audit({ posts, onWrite }: { posts: SeoPost[]; onWrite: (id: string) => 
             <b>{p.title}</b>
             <small>{p.issues.join(' · ') || '信息完整'}</small>
           </div>
-          <button disabled={busy || demo} onClick={() => start([p])}>
+          <Button
+            type="text"
+            rootClassName="uiAction"
+            disabled={busy || demo}
+            onClick={() => start([p])}
+          >
             查链接
-          </button>
-          <button onClick={() => onWrite(p.id)}>编辑</button>
+          </Button>
+          <Button type="text" rootClassName="uiAction" onClick={() => onWrite(p.id)}>
+            编辑
+          </Button>
         </div>
       ))}
     </section>

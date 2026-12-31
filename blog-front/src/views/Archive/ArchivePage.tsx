@@ -1,3 +1,4 @@
+import { Button, Typography } from 'antd'
 import { useRef, useState } from 'react'
 import { useJournalState } from '../Drive/journalState'
 import { useSettingsStore } from '../../stores/settingsStore'
@@ -41,7 +42,9 @@ export default function ArchivePage({ onArticleClick }: ArchivePageProps) {
       aria-label={year + ' 年'}
     >
       <h2>
-        <button
+        <Button
+          type="text"
+          rootClassName="uiAction"
           className="campYear"
           aria-expanded={!folded.includes(year)}
           onClick={() =>
@@ -52,11 +55,13 @@ export default function ArchivePage({ onArticleClick }: ArchivePageProps) {
         >
           {year} <small>{articles.length} 篇</small>
           <DownOutlined aria-hidden="true" />
-        </button>
+        </Button>
       </h2>
       <div hidden={folded.includes(year)}>
         {articles.map((article) => (
-          <button
+          <Button
+            type="text"
+            rootClassName="uiAction"
             key={article.id}
             className="archiveItem"
             data-preview={!island && selected?.id === article.id}
@@ -76,7 +81,7 @@ export default function ArchivePage({ onArticleClick }: ArchivePageProps) {
               {article.views}
             </span>
             <ArrowRightOutlined aria-hidden="true" />
-          </button>
+          </Button>
         ))}
       </div>
     </section>
@@ -92,9 +97,14 @@ export default function ArchivePage({ onArticleClick }: ArchivePageProps) {
           <p>
             {island ? '从最近的一篇读起，' : ''}共 {results.total} 篇文章
             {document.querySelector('link[type="application/rss+xml"]') && (
-              <a className="archiveFeed" href="/rss.xml" target="_blank" rel="noopener">
+              <Typography.Link
+                className="archiveFeed"
+                href="/rss.xml"
+                target="_blank"
+                rel="noopener"
+              >
                 RSS 订阅
-              </a>
+              </Typography.Link>
             )}
           </p>
         )}
@@ -103,7 +113,9 @@ export default function ArchivePage({ onArticleClick }: ArchivePageProps) {
         <nav className="campTrail" aria-label="跳到年份">
           <FireOutlined />
           {Array.from(years.keys(), (year) => (
-            <button
+            <Button
+              type="text"
+              rootClassName="uiAction"
               key={year}
               onClick={() => {
                 setFolded((list) => list.filter((y) => y !== year))
@@ -118,7 +130,7 @@ export default function ArchivePage({ onArticleClick }: ArchivePageProps) {
               }}
             >
               {year}
-            </button>
+            </Button>
           ))}
         </nav>
       )}
@@ -129,7 +141,12 @@ export default function ArchivePage({ onArticleClick }: ArchivePageProps) {
           <div>{timeline}</div>
           {selected && (
             <aside className="archivePreview">
-              <button key={selected.id} onClick={() => onArticleClick(selected.id)}>
+              <Button
+                type="text"
+                rootClassName="uiAction"
+                key={selected.id}
+                onClick={() => onArticleClick(selected.id)}
+              >
                 <img src={selected.cover || noteCover(selected.id)} alt="" />
                 <small>
                   {selected.category} · {selected.publishDate.slice(0, 10)}
@@ -139,7 +156,7 @@ export default function ArchivePage({ onArticleClick }: ArchivePageProps) {
                 <span>
                   阅读文章 <ArrowRightOutlined />
                 </span>
-              </button>
+              </Button>
             </aside>
           )}
         </div>

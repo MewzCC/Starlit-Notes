@@ -22,6 +22,7 @@ type assistantSettings struct {
 	Enabled         bool
 	Endpoint, Model string
 	EncryptedKey    []byte
+	ContextTokens   int
 }
 
 // Bind a stored key to the exact chat endpoint. Never forward an old key
@@ -77,7 +78,7 @@ func (r *request) activeAI() (assistantConfig, bool, error) {
 		return assistantConfig{}, false, err
 	}
 	key, err := r.savedKey(row, env)
-	return assistantConfig{URL: row.Endpoint, Model: row.Model, Key: key}, true, err
+	return assistantConfig{URL: row.Endpoint, Model: row.Model, Key: key, ContextTokens: row.ContextTokens}, true, err
 }
 
 func getAI(r *request) (any, error) {
@@ -85,7 +86,7 @@ func getAI(r *request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return gin.H{"url": row.Endpoint, "model": row.Model, "enabled": row.Enabled,
+	return gin.H{"contextTokens": row.ContextTokens, "url": row.Endpoint, "model": row.Model, "enabled": row.Enabled,
 		"hasKey":  len(row.EncryptedKey) > 0 || (env && r.cfg.Assistant.Key != ""),
 		"fromEnv": env && row.Endpoint != ""}, nil
 }
@@ -114,11 +115,16 @@ func formAI(r *request, modelsOnly bool) (assistantConfig, bool, error) {
 	var in struct {
 		URL, Model, APIKey string
 		Enabled, ClearKey  bool
+		ContextTokens      int
 	}
 	var cfg assistantConfig
 	r.Request.Body = http.MaxBytesReader(r.Writer, r.Request.Body, 16<<10)
 	if err := r.bind(&in); err != nil {
 		return cfg, false, err
+	}
+	cfg.ContextTokens = in.ContextTokens
+	if cfg.ContextTokens != 0 && (cfg.ContextTokens < 4096 || cfg.ContextTokens > 16777216) {
+		return cfg, false, bad("上下文容量请输入 4096 到 16777216 之间的整数，或留空使用自动模式")
 	}
 	cfg.Key = strings.TrimSpace(in.APIKey)
 	cfg.Model = strings.TrimSpace(in.Model)
@@ -157,7 +163,7 @@ func saveAI(r *request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	row := assistantSettings{ID: 1, Enabled: enabled, Endpoint: cfg.URL, Model: cfg.Model, EncryptedKey: []byte{}}
+	row := assistantSettings{ID: 1, Enabled: enabled, ContextTokens: cfg.ContextTokens, Endpoint: cfg.URL, Model: cfg.Model, EncryptedKey: []byte{}}
 	if cfg.Key != "" {
 		aead, err := keyCipher(r.cfg.Secret)
 		if err != nil {

@@ -1,3 +1,4 @@
+import { Button, Input, type InputRef } from 'antd'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { CloseOutlined, EnterOutlined } from '@ant-design/icons'
 import { isAxiosError } from 'axios'
@@ -15,7 +16,7 @@ export default function TagPicker({ canPublish, tags, onChange }: Props) {
   const [options, setOptions] = useState<string[]>([])
   const [text, setText] = useState('')
   const [expanded, setExpanded] = useState(false)
-  const input = useRef<HTMLInputElement>(null)
+  const input = useRef<InputRef>(null)
   const composing = useRef(false)
   const registering = useRef(new Set<string>())
   const version = useRef(0)
@@ -89,26 +90,33 @@ export default function TagPicker({ canPublish, tags, onChange }: Props) {
       <div className="writeTagTitle">
         <label htmlFor="writeTags">标签</label>
         {matches.length > 5 && !query && (
-          <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+          <Button
+            type="text"
+            rootClassName="uiAction"
+            aria-expanded={expanded}
+            onClick={() => setExpanded(!expanded)}
+          >
             {expanded ? '收起' : '全部 ' + matches.length + ' 个'}
-          </button>
+          </Button>
         )}
       </div>
       <div className="writeTagBox">
         {selected.map((name) => (
-          <button
+          <Button
+            type="text"
+            rootClassName="uiAction"
             className="writeTagChip"
-            type="button"
             key={name}
             aria-label={'移除标签 ' + name}
             onClick={() => onChange(selected.filter((t) => t !== name))}
           >
             <span># {name}</span>
             <CloseOutlined aria-hidden />
-          </button>
+          </Button>
         ))}
         <div className="writeTagEntry">
-          <input
+          <Input
+            variant="borderless"
             ref={input}
             id="writeTags"
             value={text}
@@ -134,28 +142,30 @@ export default function TagPicker({ canPublish, tags, onChange }: Props) {
             }}
           />
           {query && (
-            <button
-              type="button"
+            <Button
+              type="text"
+              rootClassName="uiAction"
               aria-label="添加标签"
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => commit(text, true)}
             >
               <EnterOutlined />
-            </button>
+            </Button>
           )}
         </div>
       </div>
       {!!matches.length && (
         <div className="writeSuggestions">
           {(expanded || query ? matches : matches.slice(0, 5)).map((name) => (
-            <button
-              type="button"
+            <Button
+              type="text"
+              rootClassName="uiAction"
               key={name}
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => commit(name, true)}
             >
               # {name}
-            </button>
+            </Button>
           ))}
         </div>
       )}

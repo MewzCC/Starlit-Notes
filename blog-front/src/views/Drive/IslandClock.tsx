@@ -1,3 +1,4 @@
+import { Button, Slider, Typography } from 'antd'
 import { useEffect, useRef, useState } from 'react'
 import {
   CameraOutlined,
@@ -52,7 +53,9 @@ export default function IslandClock({ climate, hour, dark, onCamera }: Props) {
   }, [open])
   return (
     <aside className="drift__clock" aria-label="岛屿时间" ref={panel}>
-      <button
+      <Button
+        type="text"
+        rootClassName="uiAction"
         aria-label="跟随现实时间"
         aria-pressed={auto}
         onClick={() => (auto ? setHour(hour) : setAuto(true))}
@@ -72,8 +75,10 @@ export default function IslandClock({ climate, hour, dark, onCamera }: Props) {
               : '天气未同步'}
           {!auto && ' · 取景'}
         </span>
-      </button>
-      <button
+      </Button>
+      <Button
+        type="text"
+        rootClassName="uiAction"
         ref={toggle}
         className="islandClock__toggle"
         aria-label="调节时间和海风"
@@ -82,7 +87,7 @@ export default function IslandClock({ climate, hour, dark, onCamera }: Props) {
         onClick={() => setOpen(!open)}
       >
         {open ? <CloseOutlined /> : <ControlOutlined />}
-      </button>
+      </Button>
       {open && (
         <section className="islandClock__sheet" aria-label="海岛光影">
           <div className="islandClock__climate" role="status">
@@ -119,14 +124,19 @@ export default function IslandClock({ climate, hour, dark, onCamera }: Props) {
               </small>
             )}
             <small>
-              <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">
+              <Typography.Link href="https://open-meteo.com/" target="_blank" rel="noreferrer">
                 天气：Open-Meteo
-              </a>{' '}
+              </Typography.Link>{' '}
               · 定位：IPWho.is
             </small>
-            <button onClick={climate.retry} disabled={climate.loading}>
+            <Button
+              type="text"
+              rootClassName="uiAction"
+              onClick={climate.retry}
+              disabled={climate.loading}
+            >
               刷新天气与节日
-            </button>
+            </Button>
             {climate.holiday && <span>🎉 {climate.holiday.name}</span>}
             {climate.holidayError && <small>{climate.holidayError}</small>}
           </div>
@@ -134,25 +144,27 @@ export default function IslandClock({ climate, hour, dark, onCamera }: Props) {
             <strong>取景光影</strong>
             <time>{formatIslandTime(hour)}</time>
           </div>
-          <input
-            type="range"
+          <Slider
+            tooltip={{ open: false }}
             className="islandClock__day"
-            aria-label="选择岛屿时间"
+            ariaLabelForHandle="选择岛屿时间"
             min={0}
             max={1439}
             value={islandMinutes(hour)}
-            aria-valuetext={formatIslandTime(hour)}
-            onChange={(e) => setHour(e.target.valueAsNumber / 60)}
+            ariaValueTextFormatterForHandle={() => formatIslandTime(hour)}
+            onChange={(value) => setHour(value / 60)}
           />
           <div className="islandClock__presets">
             {presets.map(([name, h]) => (
-              <button
+              <Button
+                type="text"
+                rootClassName="uiAction"
                 aria-pressed={!auto && Math.abs(h - hour) < 1 / 61}
                 key={name}
                 onClick={() => setHour(h)}
               >
                 {name}
-              </button>
+              </Button>
             ))}
           </div>
           <div className="islandClock__row">
@@ -161,16 +173,18 @@ export default function IslandClock({ climate, hour, dark, onCamera }: Props) {
               {breeze === 0 ? '无风' : breeze < 0.8 ? '微风' : breeze < 1.4 ? '和风' : '强风'}
             </span>
           </div>
-          <input
-            type="range"
-            aria-label="海风强度"
+          <Slider
+            tooltip={{ open: false }}
+            ariaLabelForHandle="海风强度"
             min={0}
             max={2}
             step={0.1}
             value={breeze}
-            onChange={(e) => setWind(e.target.valueAsNumber)}
+            onChange={(value) => setWind(value)}
           />
-          <button
+          <Button
+            type="text"
+            rootClassName="uiAction"
             className="islandClock__camera"
             aria-label="海岛取景"
             onClick={() => {
@@ -179,7 +193,7 @@ export default function IslandClock({ climate, hour, dark, onCamera }: Props) {
             }}
           >
             <CameraOutlined /> 海岛取景
-          </button>
+          </Button>
         </section>
       )}
     </aside>

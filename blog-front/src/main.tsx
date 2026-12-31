@@ -1,8 +1,9 @@
+import { StyleProvider } from '@ant-design/cssinjs'
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App'
 import { useSettingsStore } from './stores/settingsStore'
-import MessageProvider, { message } from './components/Message/MessageProvider'
+import { message } from './components/Message/MessageProvider'
 import './styles/index.css'
 ;(globalThis as any).$message = message
 
@@ -16,8 +17,8 @@ if (url.searchParams.get('presentation') === 'classic') {
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    <MessageProvider>
+    <StyleProvider layer>
       <App />
-    </MessageProvider>
+    </StyleProvider>
   </React.StrictMode>,
 )

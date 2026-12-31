@@ -57,12 +57,11 @@
   color: #10394b;
   background: #ffce74;
 }
-.islandClock__sheet input {
+.islandClock__sheet .ant-slider {
   width: 100%;
   cursor: ew-resize;
   margin: 4px 0;
-  height: 27px;
-  accent-color: #13847d;
+  height: 12px;
   display: block;
 }
 .islandClock__sheet .islandClock__day {
@@ -79,16 +78,8 @@
     )
     no-repeat center/100% 8px;
 }
-.islandClock__day::-webkit-slider-thumb {
-  appearance: none;
-  width: 18px;
-  height: 18px;
-  border: 3px solid white;
-  box-shadow:
-    0 0 0 1px #15344399,
-    0 2px 4px #15344355;
-  background: #13847d;
-  border-radius: 50%;
+.islandClock__day :is(.ant-slider-rail, .ant-slider-track) {
+  background: transparent;
 }
 .drift .islandClock__sheet .islandClock__camera {
   width: 100%;
@@ -134,9 +125,9 @@
   .drift .islandClock__presets {
     margin: 1px 0 9px;
   }
-  .drift .islandClock__sheet input {
-    height: 24px;
-    margin: 5px auto;
+  .drift .islandClock__sheet .ant-slider {
+    height: 12px;
+    margin: 10px auto;
   }
   .drift .islandClock__sheet .islandClock__camera {
     margin-top: 3px;

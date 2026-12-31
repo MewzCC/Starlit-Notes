@@ -1,3 +1,4 @@
+import { Button } from 'antd'
 import { AimOutlined, CheckOutlined } from '@ant-design/icons'
 import { useSettingsStore } from '../../stores/settingsStore'
 import type { Route } from '../../types/route'
@@ -24,14 +25,16 @@ export default function PlazaPage({ visits, onNavigate, onOverview }: Props) {
             {collected} / {stops.length}
           </strong>
         </span>
-        <button className="journalChip" onClick={onOverview}>
+        <Button type="text" rootClassName="uiAction" className="journalChip" onClick={onOverview}>
           <AimOutlined />
           回到全岛鸟瞰
-        </button>
+        </Button>
       </div>
       <div className="stampCollection">
         {stops.map((stop) => (
-          <button
+          <Button
+            type="text"
+            rootClassName="uiAction"
             key={stop.id}
             aria-label={stop.name + (visits.includes(stop.id) ? '，已盖章' : '，未到站')}
             onClick={() => (stop.id === 'home' ? onOverview() : onNavigate(chapters[stop.id]))}
@@ -46,7 +49,7 @@ export default function PlazaPage({ visits, onNavigate, onOverview }: Props) {
                 到站
               </i>
             )}
-          </button>
+          </Button>
         ))}
       </div>
     </main>

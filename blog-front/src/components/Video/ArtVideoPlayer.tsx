@@ -1,3 +1,4 @@
+import { Input, Modal } from 'antd'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import 'artplayer/dist/artplayer.css'
 import { message } from '../Message/MessageProvider'
@@ -66,6 +67,7 @@ export default function ArtVideoPlayer({
   const [danmakuSpeed, setDanmakuSpeed] = useState<DanmakuSpeed>('normal')
   const [danmakuMode, setDanmakuMode] = useState<0 | 1 | 2>(0)
   const [danmakuVisible, setDanmakuVisible] = useState(true)
+  const [keywordDraft, setKeywordDraft] = useState<string>()
   const [blockedKeywords, setBlockedKeywordsState] = useState<string[]>(() => getBlockedKeywords())
 
   const blockedKeywordRegex = useMemo(() => {
@@ -75,7 +77,10 @@ export default function ArtVideoPlayer({
       .slice(0, 30)
     if (!normalized.length) return null
     try {
-      return new RegExp(normalized.map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'i')
+      return new RegExp(
+        normalized.map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'),
+        'i',
+      )
     } catch {
       return null
     }
@@ -95,7 +100,34 @@ export default function ArtVideoPlayer({
     setBlockedKeywords(blockedKeywords)
   }, [blockedKeywords])
 
+  // Settings change without tearing down the video or resetting playback.
+  const preferences = useRef({
+    danmakuOpacity,
+    danmakuFontSize,
+    danmakuSpeed,
+    danmakuMode,
+    danmakuVisible,
+    blockedKeywords,
+  })
   useEffect(() => {
+    preferences.current = {
+      danmakuOpacity,
+      danmakuFontSize,
+      danmakuSpeed,
+      danmakuMode,
+      danmakuVisible,
+      blockedKeywords,
+    }
+  }, [danmakuOpacity, danmakuFontSize, danmakuSpeed, danmakuMode, danmakuVisible, blockedKeywords])
+  useEffect(() => {
+    const {
+      danmakuOpacity,
+      danmakuFontSize,
+      danmakuSpeed,
+      danmakuMode,
+      danmakuVisible,
+      blockedKeywords,
+    } = preferences.current
     let destroyed = false
     let cleanupResize: (() => void) | null = null
 
@@ -285,16 +317,9 @@ export default function ArtVideoPlayer({
                 setBlockedKeywordsState([])
                 return '未设置'
               }
-              const current = blockedKeywords.join(',')
-              const next = prompt('请输入屏蔽词（逗号分隔，最多 30 个）', current)
-              if (next == null) return blockedKeywords.length ? `${blockedKeywords.length} 个` : '未设置'
-              const keywords = next
-                .split(',')
-                .map((s) => s.trim())
-                .filter(Boolean)
-                .slice(0, 30)
-              setBlockedKeywordsState(keywords)
-              return keywords.length ? `${keywords.length} 个` : '未设置'
+              setKeywordDraft(preferences.current.blockedKeywords.join(','))
+              const count = preferences.current.blockedKeywords.length
+              return count ? count + ' 个' : '未设置'
             },
           },
         ],
@@ -369,7 +394,9 @@ export default function ArtVideoPlayer({
 
         art.on('resize', () => {
           try {
-            const danmakuPlugin = art.plugins?.artplayerPluginDanmuku as { reset?: () => void } | undefined
+            const danmakuPlugin = art.plugins?.artplayerPluginDanmuku as
+              | { reset?: () => void }
+              | undefined
             danmakuPlugin?.reset?.()
           } catch {
             // ignore
@@ -428,6 +455,28 @@ export default function ArtVideoPlayer({
 
   return (
     <div className="artVideoRoot">
+      <Modal
+        open={keywordDraft !== undefined}
+        getContainer={false}
+        title="编辑屏蔽词"
+        onCancel={() => setKeywordDraft(undefined)}
+        onOk={() => {
+          const words = (keywordDraft ?? '')
+            .split(',')
+            .map((s) => s.trim())
+            .filter(Boolean)
+            .slice(0, 30)
+          setBlockedKeywordsState(words)
+          setKeywordDraft(undefined)
+        }}
+      >
+        <Input
+          aria-label="屏蔽词"
+          placeholder="逗号分隔，最多 30 个"
+          value={keywordDraft ?? ''}
+          onChange={(e) => setKeywordDraft(e.target.value)}
+        />
+      </Modal>
       <div
         className="artVideoShell"
         ref={shellRef}

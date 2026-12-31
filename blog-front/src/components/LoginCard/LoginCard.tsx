@@ -1,4 +1,4 @@
-import type { FormEvent } from 'react'
+import { Button, Checkbox, Form, Input } from 'antd'
 import StatusBanner, { type StatusBannerProps } from '../StatusBanner/StatusBanner'
 import './login-card.css'
 
@@ -12,7 +12,7 @@ export type LoginCardProps = {
   submitting: boolean
   banner: StatusBannerProps | null
   onChange: (next: LoginFormValue) => void
-  onSubmit: (event: FormEvent) => void
+  onSubmit: () => void
 }
 
 /**
@@ -45,10 +45,11 @@ export default function LoginCard({
 
         {banner ? <StatusBanner kind={banner.kind} text={banner.text} /> : null}
 
-        <form className="loginForm" onSubmit={onSubmit}>
+        <Form className="loginForm" onFinish={onSubmit}>
           <label className="loginField">
             <span className="loginLabel">账号</span>
-            <input
+            <Input
+              variant="borderless"
               className="loginInput"
               value={value.account}
               onChange={(e) => onChange({ ...value, account: e.target.value })}
@@ -60,7 +61,8 @@ export default function LoginCard({
 
           <label className="loginField">
             <span className="loginLabel">密码</span>
-            <input
+            <Input
+              variant="borderless"
               className="loginInput"
               value={value.password}
               onChange={(e) => onChange({ ...value, password: e.target.value })}
@@ -71,27 +73,32 @@ export default function LoginCard({
           </label>
 
           <div className="loginRow">
-            <label className="loginCheck">
-              <input className="loginCheckBox" type="checkbox" />
+            <Checkbox className="loginCheck">
               <span className="loginCheckText">记住我</span>
-            </label>
-            <button className="loginLink" type="button">
+            </Checkbox>
+            <Button type="text" rootClassName="uiAction" className="loginLink">
               忘记密码
-            </button>
+            </Button>
           </div>
 
-          <button className="loginSubmit" type="submit" disabled={submitting}>
+          <Button
+            type="text"
+            rootClassName="uiAction"
+            className="loginSubmit"
+            htmlType="submit"
+            disabled={submitting}
+          >
             <span className="loginSubmitText">{submitting ? '登录中…' : '登录'}</span>
             <span className="loginSubmitShine" aria-hidden="true" />
-          </button>
+          </Button>
 
           <div className="loginFoot">
             <span className="loginFootText">还没有账号？</span>
-            <button className="loginLink" type="button">
+            <Button type="text" rootClassName="uiAction" className="loginLink">
               注册
-            </button>
+            </Button>
           </div>
-        </form>
+        </Form>
       </div>
     </section>
   )

@@ -122,6 +122,21 @@ function guide(question: string, history: Turn[]): Reply | undefined {
   }
 }
 
+// Leave space for the current question and metadata under the API's 16 MiB body limit.
+function chatHistory(history: Turn[]) {
+  const encoder = new TextEncoder()
+  const pairs = []
+  let remaining = 15 * 1024 * 1024
+  for (let i = history.length - 1; i >= 0; i--) {
+    const { question, answer } = history[i]
+    const pair = { question, answer }
+    remaining -= encoder.encode(JSON.stringify(pair)).length + 1
+    if (remaining < 0) break
+    pairs.push(pair)
+  }
+  return pairs.reverse()
+}
+
 export async function answer({
   question,
   history,
@@ -133,7 +148,12 @@ export async function answer({
   onReferences,
 }: Query): Promise<Reply> {
   const direct =
-    island && !/怎么|如何|文章|资料|知识库|教程|总结|为什么|推荐|最新|最近/.test(question)
+    island &&
+    (!ai ||
+      /^(带我逛逛?|下一站|岛上有什么|怎么逛|游览路线|(?:去|打开|前往)(?:书店|书架|车库|风车|集市|灯塔|营地)|书店|车库|风车|集市|灯塔|营地)[！!。？?]*$/.test(
+        question,
+      )) &&
+    !/怎么|如何|文章|资料|知识库|教程|总结|为什么|推荐|最新|最近/.test(question)
       ? guide(question, history)
       : undefined
   if (direct) return direct
@@ -197,12 +217,12 @@ export async function answer({
         question,
         stream: true,
         knowledge: true,
+        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        utcOffsetMinutes: -new Date().getTimezoneOffset(),
         ...(skip.length ? { skip } : {}),
         island,
         sources,
-        history: history
-          .slice(-2)
-          .map(({ question, answer }) => ({ question, answer: answer.slice(0, 950) })),
+        history: chatHistory(history),
       },
       {
         silentError: true,
@@ -231,5 +251,5 @@ export async function answer({
   } catch {
     if (partial.trim()) return { references, answer: partial, interrupted: true }
   }
-  return { answer: '站内检索暂时不可用，请稍后重试。' }
+  return { answer: '对话服务暂时不可用，请稍后重试。' }
 }

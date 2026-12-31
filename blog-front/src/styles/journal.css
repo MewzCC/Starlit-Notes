@@ -69,7 +69,7 @@
   width: min(1040px, calc(100% - clamp(36px, 10vw, 124px)));
   margin-inline: auto;
 }
-.journalMain button:not(.ant-btn) {
+.journalMain button.uiAction {
   font-family: inherit;
   cursor: pointer;
 }

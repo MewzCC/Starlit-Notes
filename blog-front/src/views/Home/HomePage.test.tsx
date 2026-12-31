@@ -112,7 +112,8 @@ describe('3D island homepage', () => {
     expect(screen.getByRole('complementary', { name: '路过站点提示' })).toBeTruthy()
     expect(screen.queryByRole('dialog')).toBeNull()
     act(() => options.onStation('about'))
-    expect(screen.getByRole('dialog', { name: '灯塔 / 关于我' }).className).toContain('arrival')
+    const preview = screen.getByRole('dialog', { name: '灯塔 / 关于我' })
+    expect(preview.querySelector('.drift__panel--arrival')).toBeTruthy()
     expect(screen.getByLabelText('滚动内容预览，悬停或聚焦暂停')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: /认识完整的我/ }))
     expect(navigate).toHaveBeenCalledWith({ name: 'about' })
@@ -127,7 +128,7 @@ describe('3D island homepage', () => {
         false,
       ),
     )
-    expect(getArticles).toHaveBeenCalledWith({ page: 1, pageSize: 20 }, true)
+    expect(getArticles).toHaveBeenCalledWith({ page: 1, pageSize: 20, feed: true }, true)
     fireEvent.click(screen.getByRole('button', { name: '前往书店 / 文章' }))
     expect(await screen.findByRole('dialog', { name: '书店 / 文章' })).toBeTruthy()
     fireEvent.click(await screen.findByRole('button', { name: /从好奇心到一次技术探索/ }))

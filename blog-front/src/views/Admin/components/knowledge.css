@@ -40,7 +40,7 @@
 .kb .kbBar {
   margin-bottom: 10px;
 }
-.kb .kbBar input {
+.kb .kbBar input.ant-input {
   flex: 1;
 }
 .kbRow {
@@ -112,7 +112,7 @@
   grid-template-columns: repeat(auto-fit, minmax(min(115px, 100%), 1fr));
   gap: 12px;
 }
-.kb :is(input:not([type='checkbox']), textarea, select) {
+.kb :is(input.ant-input, textarea) {
   display: block;
   background: var(--admin-card-bg);
   color: inherit;
@@ -123,7 +123,14 @@
   min-height: 42px;
   resize: vertical;
 }
-.kbForm label :is(input:not([type='checkbox']), textarea, select) {
+.kb .uiSelect {
+  min-height: 42px;
+  min-width: 106px;
+  background: var(--admin-card-bg);
+  color: inherit;
+  border-color: var(--line);
+}
+.kbForm label :is(input.ant-input, textarea, .uiSelect) {
   width: 100%;
 }
 .kb .deskPrimary {
@@ -171,7 +178,7 @@
   .kb .kbBar input {
     min-width: 100px;
   }
-  .kb .kbBar select {
+  .kb .kbBar .uiSelect {
     max-width: 48%;
   }
   .kb nav {
@@ -227,27 +234,9 @@
 .kbUsage > div {
   justify-content: space-between;
 }
-.kbUsage progress {
-  display: block;
+.kbUsage .ant-progress {
   margin: 4px 0 8px;
-  width: 100%;
-  height: 7px;
-  border-radius: 8px;
-  overflow: hidden;
-  border: 0;
-  background: var(--line);
-  color: var(--accent);
-}
-.kbUsage progress::-webkit-progress-bar {
-  background: transparent;
-}
-.kbUsage progress::-webkit-progress-value {
-  background: var(--accent);
-  border-radius: 8px;
-}
-.kbUsage progress::-moz-progress-bar {
-  background: var(--accent);
-  border-radius: 8px;
+  display: flex;
 }
 .kb .kbNotice {
   margin-top: 12px;

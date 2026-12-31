@@ -1,4 +1,6 @@
-import { ConfigProvider, theme } from 'antd'
+import 'dayjs/locale/zh-cn'
+import zhCN from 'antd/locale/zh_CN'
+import { Button, ConfigProvider, theme } from 'antd'
 import {
   Suspense,
   lazy,
@@ -7,7 +9,6 @@ import {
   useLayoutEffect,
   useMemo,
   useState,
-  type FormEvent,
 } from 'react'
 import type {
   AuthMode,
@@ -28,7 +29,7 @@ import NoteDock from './components/Layout/NoteDock'
 import IslandBook from './views/Drive/IslandBook'
 import { chapterLoaders } from './views/Drive/chapterLoaders'
 import SakuraEffect from './components/Effects/SakuraEffect'
-import { message } from './components/Message/MessageProvider'
+import MessageProvider, { message } from './components/Message/MessageProvider'
 import type { Route } from './types/route'
 import { routeToUrl, urlToRoute } from './utils/routing'
 import type { StationId } from './views/Drive/island'
@@ -336,9 +337,7 @@ export default function App() {
     }))
   }
 
-  const onLoginSubmit = async (event: FormEvent) => {
-    event.preventDefault()
-
+  const onLoginSubmit = async () => {
     const nextErrors: LoginErrors = {}
     if (!loginValue.account.trim()) nextErrors.account = '请输入账号'
     if (!loginValue.password.trim()) nextErrors.password = '请输入密码'
@@ -460,9 +459,7 @@ export default function App() {
     })()
   }
 
-  const onRegisterSubmit = async (event: FormEvent) => {
-    event.preventDefault()
-
+  const onRegisterSubmit = async () => {
     const nextErrors: RegisterErrors = {}
     if (!isLikelyEmail(registerValue.email)) nextErrors.email = '请输入正确的邮箱地址'
     if (registerValue.code.trim().length < 4) nextErrors.code = '请输入验证码'
@@ -493,9 +490,7 @@ export default function App() {
     }
   }
 
-  const onForgotSubmit = async (event: FormEvent) => {
-    event.preventDefault()
-
+  const onForgotSubmit = async () => {
     const nextErrors: ForgotErrors = {}
     if (!isLikelyEmail(forgotValue.email)) nextErrors.email = '请输入正确的邮箱地址'
     if (forgotValue.code.trim().length < 4) nextErrors.code = '请输入验证码'
@@ -666,7 +661,9 @@ export default function App() {
           <NotificationCenter key={assistantOwner} inbox={inbox} onNavigate={handleNavigate} />
         ) : (
           <div className="inboxLogin">
-            <button onClick={onOpenAuth}>登录后查看消息</button>
+            <Button type="text" rootClassName="uiAction" onClick={onOpenAuth}>
+              登录后查看消息
+            </Button>
           </div>
         ))}
       {route.name === 'guestbook' && <GuestbookPage />}
@@ -677,6 +674,7 @@ export default function App() {
 
   return (
     <ConfigProvider
+      locale={zhCN}
       theme={{
         algorithm: dark ? theme.darkAlgorithm : theme.defaultAlgorithm,
         token: {
@@ -701,93 +699,95 @@ export default function App() {
         },
       }}
     >
-      <div className={island ? 'appViewport appViewport--home' : 'appViewport classic'}>
-        {!island && <SakuraEffect />}
-        {!['admin', 'editor', 'auth', '404'].includes(route.name) && (
-          <Suspense fallback={null}>
-            <Assistant
-              key={assistantOwner ?? 'guest'}
-              ai={aiEnabled}
-              onMap={() => setMapRequest((n) => n + 1)}
-              route={route}
-              host={assistantHost}
-              onNavigate={handleNavigate}
-              island={island}
-              dark={island ? islandDark : isDark}
-            />
-          </Suspense>
-        )}
-        {!island && !['admin', 'editor', 'auth'].includes(route.name) && (
-          <NoteDock hidden={route.name === 'article'} onNavigate={handleNavigate} />
-        )}
-        {(island ||
-          (route.name !== 'editor' && route.name !== 'auth' && route.name !== 'admin')) && (
-          <NavBar
-            inbox={inbox}
-            favorites={route.name === 'user' && route.params?.tab === 'favorites'}
-            current={island ? 'home' : route.name}
-            onNavigate={handleNavigate}
-            onOpenAuth={onOpenAuth}
-            onOpenRegister={onOpenRegister}
-            onLogout={onLogout}
-            onSwitch={switchPresentation}
-          />
-        )}
-        {island ? (
-          <>
-            <div className="appView">
-              <Suspense
-                fallback={
-                  reading ? (
-                    loading
-                  ) : (
-                    <div className="islandBoot" role="status" aria-label="正在登岛" />
-                  )
-                }
-              >
-                <HomePage
-                  unread={inbox.count}
-                  onNavigate={handleNavigate}
-                  onOpenAuth={onOpenAuth}
-                  reading={reading}
-                  landOnLoad={skipFlight}
-                  onDarkChange={setIslandDark}
-                  onVisits={setVisits}
-                  mapRequest={mapRequest}
-                  overviewRequest={overviewRequest}
-                />
-              </Suspense>
-            </div>
-            <Suspense fallback={loading}>
-              {reading && (
-                <IslandBook
-                  assistantHost={setAssistantHost}
-                  route={route}
-                  dark={islandDark}
-                  turn={turn}
-                  onNavigate={handleNavigate}
-                  onClose={returnHome}
-                  onBack={previousPage}
-                  onSwitch={switchPresentation}
-                >
-                  {content}
-                </IslandBook>
-              )}
+      <MessageProvider>
+        <div className={island ? 'appViewport appViewport--home' : 'appViewport classic'}>
+          {!island && <SakuraEffect />}
+          {!['admin', 'editor', 'auth', '404'].includes(route.name) && (
+            <Suspense fallback={null}>
+              <Assistant
+                key={assistantOwner ?? 'guest'}
+                ai={aiEnabled}
+                onMap={() => setMapRequest((n) => n + 1)}
+                route={route}
+                host={assistantHost}
+                onNavigate={handleNavigate}
+                island={island}
+                dark={island ? islandDark : isDark}
+              />
             </Suspense>
-          </>
-        ) : (
-          <div
-            className={
-              ['editor', 'admin', 'home', 'article'].includes(route.name)
-                ? 'appView'
-                : 'appView classicPages'
-            }
-            key={route.name === 'article' ? 'home' : route.name}
-          >
-            <Suspense fallback={loading}>{content}</Suspense>
-          </div>
-        )}
-      </div>
+          )}
+          {!island && !['admin', 'editor', 'auth'].includes(route.name) && (
+            <NoteDock hidden={route.name === 'article'} onNavigate={handleNavigate} />
+          )}
+          {(island ||
+            (route.name !== 'editor' && route.name !== 'auth' && route.name !== 'admin')) && (
+            <NavBar
+              inbox={inbox}
+              favorites={route.name === 'user' && route.params?.tab === 'favorites'}
+              current={island ? 'home' : route.name}
+              onNavigate={handleNavigate}
+              onOpenAuth={onOpenAuth}
+              onOpenRegister={onOpenRegister}
+              onLogout={onLogout}
+              onSwitch={switchPresentation}
+            />
+          )}
+          {island ? (
+            <>
+              <div className="appView">
+                <Suspense
+                  fallback={
+                    reading ? (
+                      loading
+                    ) : (
+                      <div className="islandBoot" role="status" aria-label="正在登岛" />
+                    )
+                  }
+                >
+                  <HomePage
+                    unread={inbox.count}
+                    onNavigate={handleNavigate}
+                    onOpenAuth={onOpenAuth}
+                    reading={reading}
+                    landOnLoad={skipFlight}
+                    onDarkChange={setIslandDark}
+                    onVisits={setVisits}
+                    mapRequest={mapRequest}
+                    overviewRequest={overviewRequest}
+                  />
+                </Suspense>
+              </div>
+              <Suspense fallback={loading}>
+                {reading && (
+                  <IslandBook
+                    assistantHost={setAssistantHost}
+                    route={route}
+                    dark={islandDark}
+                    turn={turn}
+                    onNavigate={handleNavigate}
+                    onClose={returnHome}
+                    onBack={previousPage}
+                    onSwitch={switchPresentation}
+                  >
+                    {content}
+                  </IslandBook>
+                )}
+              </Suspense>
+            </>
+          ) : (
+            <div
+              className={
+                ['editor', 'admin', 'home', 'article'].includes(route.name)
+                  ? 'appView'
+                  : 'appView classicPages'
+              }
+              key={route.name === 'article' ? 'home' : route.name}
+            >
+              <Suspense fallback={loading}>{content}</Suspense>
+            </div>
+          )}
+        </div>
+      </MessageProvider>
     </ConfigProvider>
   )
 }

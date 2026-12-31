@@ -1,9 +1,14 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import SiteDialog from '../../../components/SiteDialog'
+import { Button } from 'antd'
+import { type ReactNode } from 'react'
 import { CloseOutlined } from '@ant-design/icons'
 export function LoadingState({ error, retry }: { error: string; retry: () => void }) {
   return error ? (
     <div role="alert" className="deskEmpty">
-      {error} <button onClick={retry}>重新加载</button>
+      {error}{' '}
+      <Button type="text" rootClassName="uiAction" onClick={retry}>
+        重新加载
+      </Button>
     </div>
   ) : (
     <div className="deskLoading" role="status" aria-label="加载中" />
@@ -18,34 +23,17 @@ export function DeskDialog({
   close: () => void
   children: ReactNode
 }) {
-  const ref = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
-    const el = ref.current!
-    el.showModal()
-    return () => el.close()
-  }, [])
   return (
-    <dialog
-      className="deskDialog"
-      ref={ref}
-      aria-label={title}
-      onCancel={(e) => {
-        e.preventDefault()
-        close()
-      }}
-      onClick={(e) => {
-        if (e.target === ref.current) close()
-      }}
-    >
+    <SiteDialog label={title} className="deskDialog" onCancel={close} maskClosable>
       <section>
         <header>
           <h3>{title}</h3>
-          <button onClick={close} aria-label="关闭">
+          <Button type="text" rootClassName="uiAction" onClick={close} aria-label="关闭">
             <CloseOutlined />
-          </button>
+          </Button>
         </header>
         {children}
       </section>
-    </dialog>
+    </SiteDialog>
   )
 }

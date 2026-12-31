@@ -71,7 +71,7 @@
   align-items: center;
   margin: 8px 0;
 }
-.seoCenter progress {
+.seoCenter .ant-progress {
   width: 100%;
   accent-color: var(--accent);
   height: 9px;
@@ -100,11 +100,11 @@
   flex: 1;
   min-width: 120px;
 }
-.seoCenter summary {
+.seoCenter .ant-collapse-header {
   cursor: pointer;
   padding: 6px 0;
 }
-.seoCenter details p {
+.seoCenter .ant-collapse p {
   margin: 6px 0;
 }
 .seoCenter .seoPost {

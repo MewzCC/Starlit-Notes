@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from 'react'
-import { Avatar, Popconfirm } from 'antd'
+import { Avatar, Button, Form, Input, Popconfirm } from 'antd'
+import { useState } from 'react'
 import {
   LikeOutlined,
   LikeFilled,
@@ -31,8 +31,7 @@ type FormProps = {
 function Composer({ submit, close, replyName }: FormProps) {
   const [draft, setDraft] = useState('')
   const [sending, setSending] = useState(false)
-  const send = async (event: FormEvent) => {
-    event.preventDefault()
+  const send = async () => {
     if (!draft.trim() || sending) return
     setSending(true)
     try {
@@ -48,8 +47,9 @@ function Composer({ submit, close, replyName }: FormProps) {
   }
 
   return (
-    <form className="commentInput" onSubmit={send}>
-      <textarea
+    <Form className="commentInput" onFinish={send}>
+      <Input.TextArea
+        variant="borderless"
         rows={replyName ? 2 : 3}
         aria-label={replyName ? '回复给' + replyName : '评论内容'}
         value={draft}
@@ -59,15 +59,27 @@ function Composer({ submit, close, replyName }: FormProps) {
       />
       <div>
         {close && (
-          <button type="button" className="journalChip" onClick={close} disabled={sending}>
+          <Button
+            type="text"
+            rootClassName="uiAction"
+            className="journalChip"
+            onClick={close}
+            disabled={sending}
+          >
             取消
-          </button>
+          </Button>
         )}
-        <button className="journalAction" disabled={!draft.trim() || sending}>
+        <Button
+          type="text"
+          rootClassName="uiAction"
+          htmlType="submit"
+          className="journalAction"
+          disabled={!draft.trim() || sending}
+        >
           {sending ? '发送中…' : replyName ? '发送回复' : '发表评论'}
-        </button>
+        </Button>
       </div>
-    </form>
+    </Form>
   )
 }
 
@@ -115,7 +127,9 @@ export default function CommentSection({
             </ReactMarkdown>
           </div>
           <div className="commentActions">
-            <button
+            <Button
+              type="text"
+              rootClassName="uiAction"
               aria-label={'点赞评论，已有' + likes + '赞'}
               aria-pressed={!!item.isLiked}
               disabled={!!pending}
@@ -123,11 +137,16 @@ export default function CommentSection({
             >
               {item.isLiked ? <LikeFilled /> : <LikeOutlined />}
               {likes || 0}
-            </button>
-            <button aria-expanded={replying} onClick={() => setReplyTo(replying ? null : id)}>
+            </Button>
+            <Button
+              type="text"
+              rootClassName="uiAction"
+              aria-expanded={replying}
+              onClick={() => setReplyTo(replying ? null : id)}
+            >
               <MessageOutlined />
               回复
-            </button>
+            </Button>
             {canDelete ? (
               <Popconfirm
                 title="确定删除这条评论吗？"
@@ -135,10 +154,10 @@ export default function CommentSection({
                 cancelText="取消"
                 onConfirm={() => run(onDeleteComment, id)}
               >
-                <button disabled={!!pending}>
+                <Button type="text" rootClassName="uiAction" disabled={!!pending}>
                   <DeleteOutlined />
                   删除
-                </button>
+                </Button>
               </Popconfirm>
             ) : (
               <Popconfirm
@@ -147,10 +166,14 @@ export default function CommentSection({
                 cancelText="取消"
                 onConfirm={() => run(onReportComment, id)}
               >
-                <button disabled={!!pending || item.isReported}>
+                <Button
+                  type="text"
+                  rootClassName="uiAction"
+                  disabled={!!pending || item.isReported}
+                >
                   <WarningOutlined />
                   {item.isReported ? '已举报' : '举报'}
-                </button>
+                </Button>
               </Popconfirm>
             )}
           </div>

@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type ChangeEvent } from 'react'
+import { Button, Input, Upload } from 'antd'
+import { useEffect, useRef, useState } from 'react'
 import { UploadOutlined } from '@ant-design/icons'
 import { message } from '../../components/Message/MessageProvider'
 import { updateUserInfo } from '../../api/user'
@@ -47,7 +48,6 @@ export default function UserProfileEdit() {
   }))
   const [status, setStatus] = useState('')
   const [version, setVersion] = useState(0)
-  const file = useRef<HTMLInputElement>(null)
   const saving = useRef(Promise.resolve())
   const dirty = useRef(false)
   const error = validateName(profile.name)
@@ -87,10 +87,7 @@ export default function UserProfileEdit() {
     }
   }, [account, profile, error, version])
 
-  const selectFile = (e: ChangeEvent<HTMLInputElement>) => {
-    const image = e.target.files?.[0]
-    e.target.value = ''
-    if (!image) return
+  const selectFile = (image: File) => {
     if (!['image/jpeg', 'image/png'].includes(image.type))
       return message.error('仅支持 JPG 或 PNG 图片')
     if (image.size > 2 * 1024 * 1024) return message.error('图片大小不能超过 2 MB')
@@ -105,32 +102,37 @@ export default function UserProfileEdit() {
         <div className="profileLabel">头像</div>
         <div className="profileAvatars">
           {avatars.map(([name, url]) => (
-            <button
+            <Button
+              type="text"
+              rootClassName="uiAction"
               key={name}
               aria-label={name + '头像'}
               aria-pressed={profile.avatar === url}
               onClick={() => change({ avatar: url })}
             >
               <img alt="" src={url} />
-            </button>
+            </Button>
           ))}
-          <input
-            type="file"
+          <Upload
             accept="image/png,image/jpeg"
-            onChange={selectFile}
-            ref={file}
-            hidden
-          />
-          <button className="journalChip" onClick={() => file.current?.click()}>
-            <UploadOutlined />
-            上传头像
-          </button>
+            showUploadList={false}
+            beforeUpload={(image) => {
+              selectFile(image)
+              return Upload.LIST_IGNORE
+            }}
+          >
+            <Button type="text" rootClassName="uiAction" className="journalChip">
+              <UploadOutlined />
+              上传头像
+            </Button>
+          </Upload>
         </div>
         <p className="journalSub">支持 JPG 和 PNG，最大 2 MB。</p>
       </div>
       <label>
         <span className="profileLabel">昵称</span>
-        <input
+        <Input
+          variant="borderless"
           className="profileField"
           value={profile.name}
           onChange={(e) => change({ name: e.target.value })}
@@ -147,7 +149,8 @@ export default function UserProfileEdit() {
       </label>
       <label>
         <span className="profileLabel">个人简介</span>
-        <textarea
+        <Input.TextArea
+          variant="borderless"
           className="profileField"
           rows={3}
           value={profile.bio}
@@ -159,7 +162,8 @@ export default function UserProfileEdit() {
         (Object.keys(contacts) as (keyof typeof contacts)[]).map((key) => (
           <label key={key}>
             <span className="profileLabel">{contacts[key]}</span>
-            <input
+            <Input
+              variant="borderless"
               className="profileField"
               value={profile.socials?.[key] || ''}
               type={key === 'email' ? 'email' : 'url'}
@@ -171,9 +175,14 @@ export default function UserProfileEdit() {
       <div className="profileStatus" role="status">
         {!error && status}
         {!error && status === '保存失败' && (
-          <button className="journalChip" onClick={() => setVersion((n) => n + 1)}>
+          <Button
+            type="text"
+            rootClassName="uiAction"
+            className="journalChip"
+            onClick={() => setVersion((n) => n + 1)}
+          >
             重试
-          </button>
+          </Button>
         )}
       </div>
     </div>

@@ -80,20 +80,7 @@ it('refreshes a same-owner shelf on a new session and ignores late responses', a
   await act(async () => respond({ items: [item], nextCursor: '' }))
   expect(screen.queryByText(item.title)).toBeNull()
 })
-it('keeps a destructive confirmation on screen until the reader answers after reconnect', async ({
-  onTestFinished,
-}) => {
-  if (!HTMLDialogElement.prototype.showModal) {
-    Object.defineProperty(HTMLDialogElement.prototype, 'showModal', {
-      configurable: true,
-      value(this: HTMLDialogElement) {
-        this.open = true
-      },
-    })
-    onTestFinished(() => {
-      Reflect.deleteProperty(HTMLDialogElement.prototype, 'showModal')
-    })
-  }
+it('keeps a destructive confirmation on screen until the reader answers after reconnect', async () => {
   vi.spyOn(readingAPI, 'settings').mockResolvedValue({ mode: 'enabled', epoch: 1 })
   vi.spyOn(readingAPI, 'list').mockResolvedValue({ items: [item], nextCursor: '' })
   render(<UserPage tab="history" onNavigate={vi.fn()} />)

@@ -5,19 +5,20 @@ import { JournalContext } from '../../views/Drive/journalState'
 import { cachedHome, rememberHome } from '../../utils/homeFeed'
 import { useUserStore } from '../../stores/userStore'
 
-type Filters = Pick<Parameters<typeof getArticles>[0], 'category' | 'tag' | 'keyword'>
+type Filters = Pick<Parameters<typeof getArticles>[0], 'category' | 'tag' | 'keyword' | 'feed'>
 type Loaded = { articles: ArticleSummary[]; total: number; page: number; actor?: string }
 
 // The journal unmounts old pages on a turn. Keep completed multi-page lists for
 // Back, so a scroll offset beyond the first batch has real content to land on.
-export function useArticles({ category, tag, keyword }: Filters = {}, pageSize = 12) {
+export function useArticles({ category, tag, keyword, feed }: Filters = {}, pageSize = 12) {
   const journal = useContext(JournalContext)
   const actor = useUserStore((s) => s.userInfo?.id ?? 'guest')
   const memory = journal?.values
-  const home = !journal && !category && !tag && !keyword && pageSize === 20
+  const home = feed && !journal && !category && !tag && !keyword && pageSize === 20
   const key = JSON.stringify([
     'articlePages',
     journal?.page,
+    feed,
     category,
     tag,
     keyword,
@@ -46,7 +47,7 @@ export function useArticles({ category, tag, keyword }: Filters = {}, pageSize =
         const batch: ArticleSummary[] = []
         for (;;) {
           const { data } = await getArticles(
-            { category, tag, keyword, page: current, pageSize },
+            { category, tag, keyword, feed, page: current, pageSize },
             true,
           )
           if (cancelled) return
@@ -74,7 +75,7 @@ export function useArticles({ category, tag, keyword }: Filters = {}, pageSize =
     return () => {
       cancelled = true
     }
-  }, [category, tag, keyword, pageSize, page, attempt, key, loaded, memory, home, actor])
+  }, [category, tag, keyword, feed, pageSize, page, attempt, key, loaded, memory, home, actor])
 
   return {
     articles: actor === loaded.actor ? loaded.articles : [],

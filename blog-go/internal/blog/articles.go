@@ -17,10 +17,15 @@ import (
 
 type article struct {
 	ID, Title, Summary, Category, Status, AuthorID, Content string
+	Pinned                                                  bool
 	Cover                                                   *string
 	PublishDate                                             time.Time
 	Views, Likes, Favorites, Comments                       int64
 }
+
+const pinJoin = "LEFT JOIN article_pin p ON p.article_id=a.id AND p.slot=1"
+const pinOrder = "p.slot DESC,a.publish_date DESC,a.id ASC"
+const pinColumn = ",p.slot IS NOT NULL AS pinned"
 
 const summaryColumns = `a.id,a.title,a.summary,a.cover,a.category,a.status,a.author_id,a.publish_date,a.views,a.likes,
  (SELECT COUNT(*) FROM comments c WHERE c.article_id=a.id) AS comments`
@@ -100,7 +105,13 @@ func listArticles(r *request, managed bool) (any, error) {
 	}
 	var rows []article
 	if page-1 <= math.MaxInt32/size && int64((page-1)*size) < total {
-		if err := q.Select(summaryColumns).Order("a.publish_date DESC,a.id ASC").Limit(size).Offset((page - 1) * size).Find(&rows).Error; err != nil {
+		columns, order := summaryColumns, "a.publish_date DESC,a.id ASC"
+		if managed || (r.Query("feed") == "true" && r.Query("keyword") == "" && r.Query("category") == "" && r.Query("tag") == "" && r.Query("favorited") != "true") {
+			q = q.Joins(pinJoin)
+			columns += pinColumn
+			order = pinOrder
+		}
+		if err := q.Select(columns).Order(order).Limit(size).Offset((page - 1) * size).Find(&rows).Error; err != nil {
 			return nil, err
 		}
 	}
@@ -120,7 +131,10 @@ func listArticles(r *request, managed bool) (any, error) {
 		for _, s := range states {
 			byID[s.ArticleID] = struct{ liked, favorited bool }{s.IsLiked, s.IsFavorited}
 		}
-		for _, item := range list {
+		for i, item := range list {
+			if rows[i].Pinned {
+				item["pinned"] = true
+			}
 			s := byID[item["id"].(string)]
 			item["isLiked"] = s.liked
 			item["isFavorited"] = s.favorited

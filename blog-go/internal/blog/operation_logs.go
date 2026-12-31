@@ -215,6 +215,7 @@ var operationNames = map[string]string{
 	"POST /comments/:id/like": "点赞评论", "POST /comments/:id/report": "举报评论", "DELETE /comments/:id": "删除评论",
 	"GET /articles/:id": "阅读文章", "POST /articles/:id/like": "点赞文章", "POST /articles/:id/favorite": "收藏文章",
 	"POST /articles": "发布文章", "PUT /admin/articles/:id": "编辑文章", "DELETE /admin/articles/:id": "删除文章",
+	"POST /admin/articles/:id/pin": "置顶文章", "POST /admin/articles/:id/unpin": "取消置顶",
 	"POST /admin/articles/:id/approve": "审核通过", "POST /admin/articles/:id/reject": "驳回文章", "POST /admin/articles/:id/unpublish": "下架文章",
 	"POST /admin/images": "上传图片", "DELETE /admin/images/:id": "删除图片", "POST /upload/video": "上传视频",
 	"POST /videos/:videoKey/danmaku": "发送弹幕", "POST /videos/:videoKey/events": "视频事件",

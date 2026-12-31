@@ -32,6 +32,27 @@ func review(r *request) (any, error) {
 	return result, nil
 }
 
+func pinArticle(r *request) (any, error) {
+	return nil, r.db.Transaction(func(tx *gorm.DB) error {
+		var a article
+		err := tx.Table("articles").Select("id,status").Where("id=?", r.Param("id")).Clauses(clause.Locking{Strength: "UPDATE"}).Take(&a).Error
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return notFound("文章不存在")
+		}
+		if err != nil {
+			return err
+		}
+		if a.Status != "APPROVED" {
+			return bad("只能置顶已发布的文章")
+		}
+		return tx.Exec("INSERT INTO article_pin(slot,article_id) VALUES(1,?) ON DUPLICATE KEY UPDATE article_id=?", a.ID, a.ID).Error
+	})
+}
+
+func unpinArticle(r *request) (any, error) {
+	return nil, r.db.Exec("DELETE FROM article_pin WHERE article_id=?", r.Param("id")).Error
+}
+
 func moderate(status string) endpoint {
 	return func(r *request) (any, error) {
 		id := r.Param("id")
@@ -43,6 +64,11 @@ func moderate(status string) endpoint {
 			}
 			if err != nil || a.Status == status {
 				return err
+			}
+			if status != "APPROVED" {
+				if err = tx.Exec("DELETE FROM article_pin WHERE article_id=?", id).Error; err != nil {
+					return err
+				}
 			}
 			if err = tx.Exec("UPDATE articles SET status=?,updated_at=? WHERE id=?", status, now(), id).Error; err != nil {
 				return err

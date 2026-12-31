@@ -219,11 +219,11 @@ it('does not count time spent editing a note as active reading', async () => {
     false,
     vi.fn(),
   )
-  const dialog = document.createElement('dialog')
+  const dialog = document.createElement('div')
   try {
     await vi.advanceTimersByTimeAsync(2500)
     document.body.append(dialog)
-    dialog.setAttribute('open', '')
+    dialog.setAttribute('data-site-dialog', '')
     await vi.advanceTimersByTimeAsync(6500)
     dialog.remove()
     await vi.advanceTimersByTimeAsync(4200)

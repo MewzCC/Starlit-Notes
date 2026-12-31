@@ -1,3 +1,4 @@
+import { Button } from 'antd'
 import {
   BoldOutlined,
   ItalicOutlined,
@@ -36,8 +37,9 @@ export default function MarkdownToolbar({
   return (
     <div className="writeTools" role="group" aria-label="Markdown 格式">
       {tools.map(([type, tip, icon]) => (
-        <button
-          type="button"
+        <Button
+          type="text"
+          rootClassName="uiAction"
           key={type}
           aria-label={tip.split(' ·')[0]}
           title={tip}
@@ -45,7 +47,7 @@ export default function MarkdownToolbar({
           onClick={() => onFormat(type)}
         >
           {icon}
-        </button>
+        </Button>
       ))}
     </div>
   )

@@ -1,3 +1,4 @@
+import { Button } from 'antd'
 import { useState } from 'react'
 import {
   ArrowRightOutlined,
@@ -49,7 +50,9 @@ function Trend({ trend }: { trend: DashboardData['trend'] }) {
         <h3>阅读趋势</h3>
         <div className="deskSegment">
           {[7, 30].map((n) => (
-            <button
+            <Button
+              type="text"
+              rootClassName="uiAction"
               key={n}
               aria-pressed={days === n}
               onClick={() => {
@@ -58,7 +61,7 @@ function Trend({ trend }: { trend: DashboardData['trend'] }) {
               }}
             >
               近 {n} 天
-            </button>
+            </Button>
           ))}
         </div>
       </header>
@@ -255,13 +258,24 @@ export default function Dashboard({
           </p>
         </div>
         <div>
-          <button aria-label="刷新统计" disabled={loading} onClick={refresh}>
+          <Button
+            type="text"
+            rootClassName="uiAction"
+            aria-label="刷新统计"
+            disabled={loading}
+            onClick={refresh}
+          >
             <ReloadOutlined spin={loading} />
-          </button>
-          <button className="deskPrimary" onClick={() => onWrite()}>
+          </Button>
+          <Button
+            type="text"
+            rootClassName="uiAction"
+            className="deskPrimary"
+            onClick={() => onWrite()}
+          >
             <EditOutlined />
             写文章
-          </button>
+          </Button>
         </div>
       </header>
       {error || !data ? (
@@ -291,14 +305,20 @@ export default function Dashboard({
             <section className="deskPanel deskRank">
               <header>
                 <h3>热门文章</h3>
-                <button onClick={onManage}>
+                <Button type="text" rootClassName="uiAction" onClick={onManage}>
                   全部文章 <ArrowRightOutlined />
-                </button>
+                </Button>
               </header>
               {data.top.length ? (
                 <>
                   {data.top.map((a, i) => (
-                    <button className="rankRow" key={a.id} onClick={() => onRead(a.id)}>
+                    <Button
+                      type="text"
+                      rootClassName="uiAction"
+                      className="rankRow"
+                      key={a.id}
+                      onClick={() => onRead(a.id)}
+                    >
                       <b>0{i + 1}</b>
                       <img src={a.cover || noteCover(a.id)} alt="" />
                       <span>{a.title}</span>
@@ -310,7 +330,7 @@ export default function Dashboard({
                       <small>
                         <EyeOutlined /> {fmt(a.views)}
                       </small>
-                    </button>
+                    </Button>
                   ))}
                 </>
               ) : (
@@ -323,14 +343,14 @@ export default function Dashboard({
               </header>
               {data.recent.length ? (
                 data.recent.map((c, i) => (
-                  <button key={i} onClick={() => onRead(c.id)}>
+                  <Button type="text" rootClassName="uiAction" key={i} onClick={() => onRead(c.id)}>
                     <b>{c.author.slice(0, 1)}</b>
                     <div>
                       <span>{c.author}</span>
                       <small>{c.title}</small>
                       <p>{c.text}</p>
                     </div>
-                  </button>
+                  </Button>
                 ))
               ) : (
                 <p className="deskEmpty">暂时还没有评论</p>

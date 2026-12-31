@@ -20,21 +20,23 @@
   gap: clamp(20px, 2.25vw, 40px);
   overflow: auto;
 }
-.noteFilters button {
+.noteFilters .ant-btn {
   white-space: nowrap;
+  height: auto;
+  flex: none;
   position: relative;
   padding: 9px 2px 12px;
   font-size: 16px;
   color: var(--text-secondary);
   transition: color 0.18s;
 }
-.noteFilters button:is(:hover, [aria-pressed='true']) {
+.noteFilters .ant-btn:is(:hover, [aria-pressed='true']) {
   color: var(--text-primary);
 }
-.noteFilters button[aria-pressed='true'] {
+.noteFilters .ant-btn[aria-pressed='true'] {
   font-weight: 700;
 }
-.noteFilters button:after {
+.noteFilters .ant-btn:after {
   content: '';
   position: absolute;
   bottom: 3px;
@@ -46,7 +48,7 @@
   transform: translateX(-50%) scaleX(0);
   transition: transform 0.32s cubic-bezier(0.2, 1.7, 0.4, 1);
 }
-.noteFilters button[aria-pressed='true']:after {
+.noteFilters .ant-btn[aria-pressed='true']:after {
   transform: translateX(-50%) scaleX(1);
 }
 .noteLayouts {
@@ -56,14 +58,15 @@
   background: var(--input-bg);
   border-radius: 11px;
 }
-.noteLayouts button {
+.noteLayouts .ant-btn {
+  height: 30px;
   border-radius: 8px;
   padding: 6px 9px;
   display: grid;
   place-items: center;
   color: var(--text-secondary);
 }
-.noteLayouts button[aria-pressed='true'] {
+.noteLayouts .ant-btn[aria-pressed='true'] {
   background: var(--glass-bg);
   box-shadow: 0 1px 4px #1112;
   color: var(--text-primary);
@@ -86,12 +89,19 @@
     transform: translateY(13px);
   }
 }
-.noteCard {
+.noteGrid .noteCard.ant-btn {
+  white-space: normal;
+  height: auto;
+  padding: 0;
+  color: inherit;
+  border: none;
+  line-height: 1.6;
   display: block;
   text-align: left;
   width: 100%;
 }
-.noteCard span {
+.noteCard .notePhoto {
+  width: 100%;
   position: relative;
   display: block;
   border-radius: 18px;
@@ -102,13 +112,15 @@
     box-shadow 0.4s;
 }
 .noteCard img {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
   transition: transform 0.65s cubic-bezier(0.22, 0.61, 0.36, 1);
 }
-.noteCard span:after {
+.noteCard .notePhoto:after {
   content: '';
   position: absolute;
   inset: 0;
@@ -117,14 +129,14 @@
   transition: opacity 0.35s;
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .noteGrid:not(.noteList) .noteCard:hover span {
+  .noteGrid:not(.noteList) .noteCard:hover .notePhoto {
     transform: perspective(900px) translateY(-3px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
     transition:
       transform 0.18s ease-out,
       box-shadow 0.35s;
     box-shadow: 0 14px 24px -12px #15101a57;
   }
-  .noteCard:hover span:after {
+  .noteCard:hover .notePhoto:after {
     opacity: 1;
   }
   .noteCard:hover img {
@@ -147,7 +159,7 @@
   color: var(--accent-strong);
 }
 .noteGrid footer,
-.noteGrid footer button {
+.noteGrid footer .ant-btn {
   display: flex;
   align-items: center;
   gap: 9px;
@@ -168,25 +180,26 @@
   content: '·';
   margin-right: 9px;
 }
-.noteGrid footer button {
+.noteGrid footer .ant-btn {
   margin-left: auto;
   padding: 5px 0 5px 6px;
   gap: 5px;
 }
-.noteGrid footer button .anticon {
+.noteGrid footer .ant-btn .anticon {
   font-size: 17px;
 }
+
 .noteList article {
   position: relative;
   padding: 0 0 24px 0;
   border-bottom: 1px solid var(--line);
   --thumb: clamp(170px, 17vw, 280px);
 }
-.noteList .noteCard {
+.noteGrid.noteList .noteCard.ant-btn {
   min-height: calc(var(--thumb) * 0.66);
   padding: 0 0 40px calc(var(--thumb) + 26px);
 }
-.noteList .noteCard span {
+.noteList .noteCard .notePhoto {
   position: absolute;
   left: 0;
   top: 0;
@@ -197,11 +210,14 @@
   font-size: 22px;
   margin: 0 0 8px;
 }
-.noteList small {
+.noteCard small {
   display: -webkit-box;
   overflow: hidden;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
+  margin: 6px 2px;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
   font-size: 15px;
   color: var(--text-secondary);
 }
@@ -211,10 +227,10 @@
   left: calc(var(--thumb) + 26px);
   right: 0;
 }
-.noteGrid footer button:is(:hover, [aria-pressed='true']) {
+.noteGrid footer .ant-btn:is(:hover, [aria-pressed='true']) {
   color: var(--accent);
 }
-.noteGrid footer button[aria-pressed='true'] .anticon {
+.noteGrid footer .ant-btn[aria-pressed='true'] .anticon {
   animation: heartPop 0.4s;
 }
 @keyframes heartPop {
@@ -233,21 +249,21 @@
   .noteFilters {
     gap: 17px;
   }
-  .noteFilters button {
+  .noteFilters .ant-btn {
     font-size: 14px;
   }
-  .noteLayouts button {
+  .noteLayouts .ant-btn {
     padding: 5px;
   }
   .noteList article {
     --thumb: 96px;
     padding-bottom: 14px;
   }
-  .noteList .noteCard {
+  .noteGrid.noteList .noteCard.ant-btn {
     min-height: 90px;
     padding: 0 0 32px 108px;
   }
-  .noteList .noteCard span {
+  .noteList .noteCard .notePhoto {
     height: 90px;
   }
   .noteList .noteCard strong {
@@ -270,7 +286,7 @@
     margin: 8px 2px 0;
   }
   @media (max-width: 390px) {
-    .noteGrid time {
+    .noteGrid.noteList time {
       display: none;
     }
   }
@@ -278,7 +294,7 @@
     gap: 11px;
   }
   .noteGrid footer,
-  .noteGrid footer button {
+  .noteGrid footer .ant-btn {
     font-size: 12px;
     gap: 4px;
   }
@@ -286,7 +302,7 @@
   .noteGrid article {
     margin-bottom: 14px;
   }
-  .noteCard span {
+  .noteCard .notePhoto {
     border-radius: 10px;
   }
   .noteCard strong {
@@ -294,11 +310,11 @@
   }
 }
 
-.noteGrid footer button[aria-pressed='true'] .anticon,
+.noteGrid footer .ant-btn[aria-pressed='true'] .anticon,
 .noteReader footer button[aria-pressed='true'] .anticon {
   position: relative;
 }
-.noteGrid footer button[aria-pressed='true'] .anticon:after,
+.noteGrid footer .ant-btn[aria-pressed='true'] .anticon:after,
 .noteReader footer button[aria-pressed='true'] .anticon:after {
   content: '';
   position: absolute;
@@ -329,6 +345,11 @@
 
 .noteCard img[src$='/notes/1.webp'] {
   object-position: 50% 25%;
+}
+.noteHome .noteCard.ant-btn:not(:disabled):hover,
+.noteFilters .ant-btn:not(:disabled):hover {
+  background: transparent;
+  color: var(--text-primary);
 }
 .noteToolbar button:focus-visible {
   outline-offset: -2px;

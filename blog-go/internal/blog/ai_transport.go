@@ -46,6 +46,10 @@ func dialAI(ctx context.Context, network, address string) (net.Conn, error) {
 	return nil, fmt.Errorf("模型地址不可达")
 }
 
+const maxReplyTokens = 2000
+
+var contextExceeded = fail(502, "对话超过模型上下文容量，请缩短提问")
+
 var modelClient = &http.Client{
 	Timeout:       90 * time.Second,
 	Transport:     &http.Transport{DialContext: dialAI, TLSHandshakeTimeout: 10 * time.Second, ResponseHeaderTimeout: 45 * time.Second, IdleConnTimeout: 60 * time.Second, ForceAttemptHTTP2: true},
@@ -74,7 +78,16 @@ func (cfg assistantConfig) call(ctx context.Context, endpoint string, body []byt
 	if res.StatusCode == http.StatusOK {
 		return res, nil
 	}
-	res.Body.Close()
+	defer res.Body.Close()
+	if res.StatusCode == 400 || res.StatusCode == 422 || res.StatusCode == 413 {
+		detail, _ := io.ReadAll(io.LimitReader(res.Body, 8192))
+		msg := strings.ToLower(string(detail))
+		for _, marker := range []string{"context_length_exceeded", "maximum context length", "context window exceeded", "exceeds the context window", "prompt is too long", "input token limit", "上下文长度超限"} {
+			if strings.Contains(msg, marker) {
+				return nil, contextExceeded
+			}
+		}
+	}
 	switch res.StatusCode {
 	case 401, 403:
 		return nil, fail(502, "认证失败，请检查 API Key 和访问权限")
@@ -124,7 +137,32 @@ type completion struct {
 }
 
 func (cfg assistantConfig) generate(ctx context.Context, messages []chatMessage, stream bool, emit func(string) error) (bool, error) {
-	body, err := json.Marshal(map[string]any{"model": cfg.Model, "messages": messages, "max_tokens": 650, "stream": stream})
+	// The provider counts tokens with the selected model's tokenizer. Only
+	// retry an explicit overflow before streaming, never ordinary API errors.
+	for attempt := 0; ; attempt++ {
+		started, err := cfg.generateOnce(ctx, messages, stream, emit)
+		if err != contextExceeded || started || ctx.Err() != nil || len(messages) < 4 || messages[0].Role != "system" {
+			return started, err
+		}
+		end := 1
+		for end+2 < len(messages) && messages[end].Role == "user" && messages[end+1].Role == "assistant" {
+			end += 2
+		}
+		if end == 1 {
+			return false, err
+		}
+		// Preserve system, references and question. Halve history; on the
+		// final retry drop all remaining pairs to bound provider calls.
+		drop := (end/2 + 1) / 2
+		if attempt >= 3 {
+			drop = end / 2
+		}
+		messages = append([]chatMessage{messages[0]}, messages[1+2*drop:]...)
+	}
+}
+
+func (cfg assistantConfig) generateOnce(ctx context.Context, messages []chatMessage, stream bool, emit func(string) error) (bool, error) {
+	body, err := json.Marshal(map[string]any{"model": cfg.Model, "messages": messages, "max_tokens": maxReplyTokens, "stream": stream})
 	if err != nil {
 		return false, err
 	}

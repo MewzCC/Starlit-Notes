@@ -1,3 +1,5 @@
+import SiteDialog from '../SiteDialog'
+import { Button, Form, Input } from 'antd'
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import {
   ArrowRightOutlined,
@@ -71,7 +73,6 @@ function dateLabel(value: string) {
 
 export default function NotificationCenter(props: Props) {
   const { onClose, onNavigate, inbox } = props
-  const dialog = useRef<HTMLDialogElement>(null)
   const admin = useUserStore((s) => s.userInfo?.roles?.includes('admin'))
   const [filter, setFilter] = useState<NoticeFilter>('all')
   const [drafts, setDrafts] = useState<Record<string, string>>({})
@@ -79,9 +80,6 @@ export default function NotificationCenter(props: Props) {
   const { refresh } = inbox
   useEffect(() => {
     void refresh()
-    const node = dialog.current
-    node?.showModal()
-    return () => node?.close()
   }, [refresh])
   async function readAll() {
     setReading(true)
@@ -93,26 +91,37 @@ export default function NotificationCenter(props: Props) {
       <header>
         <h1>消息中心</h1>
         <span>{inbox.count ? inbox.count + ' 条未读' : '暂无未读'}</span>
-        <button disabled={reading || !inbox.count} onClick={readAll}>
+        <Button
+          type="text"
+          rootClassName="uiAction"
+          disabled={reading || !inbox.count}
+          onClick={readAll}
+        >
           <CheckOutlined /> 全部已读
-        </button>
+        </Button>
         {onClose ? (
-          <button aria-label="关闭消息" onClick={onClose}>
+          <Button type="text" rootClassName="uiAction" aria-label="关闭消息" onClick={onClose}>
             <CloseOutlined />
-          </button>
+          </Button>
         ) : (
-          <button aria-label="刷新消息" onClick={inbox.reload}>
+          <Button type="text" rootClassName="uiAction" aria-label="刷新消息" onClick={inbox.reload}>
             <ReloadOutlined />
-          </button>
+          </Button>
         )}
       </header>
       <nav aria-label="消息分类">
         {(Object.keys(tabs) as NoticeFilter[])
           .filter((f) => f !== 'admin' || admin)
           .map((f) => (
-            <button key={f} aria-pressed={filter === f} onClick={() => setFilter(f)}>
+            <Button
+              type="text"
+              rootClassName="uiAction"
+              key={f}
+              aria-pressed={filter === f}
+              onClick={() => setFilter(f)}
+            >
               {tabs[f]}
-            </button>
+            </Button>
           ))}
       </nav>
       <Feed
@@ -123,24 +132,21 @@ export default function NotificationCenter(props: Props) {
         setDrafts={setDrafts}
       />
       {onClose && (
-        <button className="inboxAll" onClick={() => onNavigate({ name: 'notifications' })}>
+        <Button
+          type="text"
+          rootClassName="uiAction"
+          className="inboxAll"
+          onClick={() => onNavigate({ name: 'notifications' })}
+        >
           查看全部消息 <ArrowRightOutlined />
-        </button>
+        </Button>
       )}
     </div>
   )
   return onClose ? (
-    <dialog
-      ref={dialog}
-      aria-label="消息中心"
-      className="inboxDialog"
-      onCancel={onClose}
-      onClick={(e) => {
-        if (e.target === dialog.current) onClose()
-      }}
-    >
+    <SiteDialog label="消息中心" className="inboxDialog" onCancel={onClose} maskClosable>
       {panel}
-    </dialog>
+    </SiteDialog>
   ) : (
     <main className="inboxPage">{panel}</main>
   )
@@ -203,7 +209,7 @@ function Feed({ filter, onNavigate, onClose, inbox, drafts, setDrafts }: FeedPro
         const section = body.current
         if (!section) return
         section.querySelector<HTMLButtonElement>('.inboxBack')?.focus({ preventScroll: true })
-        if (preview) section.closest('dialog')?.scrollTo({ top: 0 })
+        if (preview) section.closest('[data-site-dialog]')?.scrollTo({ top: 0 })
         else section.scrollIntoView({ block: 'start' })
       })
     }
@@ -242,7 +248,9 @@ function Feed({ filter, onNavigate, onClose, inbox, drafts, setDrafts }: FeedPro
     <div ref={body} className="inboxBody" data-selected={!!selected}>
       <div className="inboxList">
         {visible.map((n) => (
-          <button
+          <Button
+            type="text"
+            rootClassName="uiAction"
             className="inboxRow"
             key={n.id}
             aria-current={n.id === item?.id || undefined}
@@ -261,27 +269,42 @@ function Feed({ filter, onNavigate, onClose, inbox, drafts, setDrafts }: FeedPro
             {preview && n.articleId && (
               <img className="inboxThumb" src={n.cover || noteCover(n.articleId)} alt="" />
             )}
-          </button>
+          </Button>
         ))}
         {loading ? (
           <p role="status">正在加载消息…</p>
         ) : error ? (
-          <button className="inboxAll" onClick={() => load(request.before)}>
+          <Button
+            type="text"
+            rootClassName="uiAction"
+            className="inboxAll"
+            onClick={() => load(request.before)}
+          >
             加载失败，点击重试
-          </button>
+          </Button>
         ) : more && !preview ? (
-          <button className="inboxAll" onClick={() => load(items.at(-1)?.id)}>
+          <Button
+            type="text"
+            rootClassName="uiAction"
+            className="inboxAll"
+            onClick={() => load(items.at(-1)?.id)}
+          >
             加载更多
-          </button>
+          </Button>
         ) : !visible.length ? (
           <p role="status">{filter === 'unread' ? '没有未读消息' : '暂无消息'}</p>
         ) : null}
       </div>
       {item && (
         <section className="inboxDetail" aria-label="消息详情">
-          <button className="inboxBack" onClick={() => setSelected(undefined)}>
+          <Button
+            type="text"
+            rootClassName="uiAction"
+            className="inboxBack"
+            onClick={() => setSelected(undefined)}
+          >
             <LeftOutlined /> 返回列表
-          </button>
+          </Button>
           <div className="inboxBy">
             {face(item)}
             <div>
@@ -290,9 +313,14 @@ function Feed({ filter, onNavigate, onClose, inbox, drafts, setDrafts }: FeedPro
               {dateLabel(item.createdAt)}
             </div>
             {item.unread && (
-              <button disabled={busy} onClick={() => void choose(item)}>
+              <Button
+                type="text"
+                rootClassName="uiAction"
+                disabled={busy}
+                onClick={() => void choose(item)}
+              >
                 标为已读
-              </button>
+              </Button>
             )}
           </div>
           {item.content && <p>{item.content}</p>}
@@ -304,7 +332,9 @@ function Feed({ filter, onNavigate, onClose, inbox, drafts, setDrafts }: FeedPro
             </blockquote>
           )}
           {item.title && (
-            <button
+            <Button
+              type="text"
+              rootClassName="uiAction"
               className="inboxSource"
               disabled={!item.articleId}
               onClick={() => onNavigate({ name: 'article', params: { id: item.articleId } })}
@@ -315,21 +345,26 @@ function Feed({ filter, onNavigate, onClose, inbox, drafts, setDrafts }: FeedPro
                 <br />
                 {item.title}
               </span>
-            </button>
+            </Button>
           )}
           {item.kind === 'guest' && guestbook && (
-            <button className="inboxAll" onClick={() => onNavigate({ name: 'guestbook' })}>
+            <Button
+              type="text"
+              rootClassName="uiAction"
+              className="inboxAll"
+              onClick={() => onNavigate({ name: 'guestbook' })}
+            >
               查看留言板 <ArrowRightOutlined />
-            </button>
+            </Button>
           )}
           {item.articleId && (item.kind === 'comment' || item.kind === 'reply') && (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault()
+            <Form
+              onFinish={() => {
                 void reply(item)
               }}
             >
-              <textarea
+              <Input.TextArea
+                variant="borderless"
                 rows={3}
                 readOnly={sending}
                 aria-label={'回复给' + item.actor}
@@ -342,10 +377,15 @@ function Feed({ filter, onNavigate, onClose, inbox, drafts, setDrafts }: FeedPro
                   {feedback.text}
                 </div>
               )}
-              <button disabled={sending || !drafts[item.id]?.trim()}>
+              <Button
+                type="text"
+                rootClassName="uiAction"
+                htmlType="submit"
+                disabled={sending || !drafts[item.id]?.trim()}
+              >
                 {sending ? '发送中…' : '发送回复'}
-              </button>
-            </form>
+              </Button>
+            </Form>
           )}
         </section>
       )}

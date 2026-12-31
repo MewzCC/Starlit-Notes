@@ -1,3 +1,4 @@
+import { Button, Form, Input, Slider, Typography } from 'antd'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties, PointerEvent } from 'react'
 import {
@@ -217,8 +218,7 @@ export default function PersonalIntro({ onNavigate }: { onNavigate: (route: Rout
       `${(event.clientX - box.left - box.width / 2) / 45}deg`,
     )
   }
-  const runCommand = (event: React.FormEvent) => {
-    event.preventDefault()
+  const runCommand = () => {
     const value = command.trim().toLowerCase()
     if (value === 'about') onNavigate({ name: 'about' })
     else if (value === 'blog') onNavigate({ name: 'archive' })
@@ -243,7 +243,9 @@ export default function PersonalIntro({ onNavigate }: { onNavigate: (route: Rout
           <i /> STARLIT NOTES / PRIVATE SIGNAL STATION
         </span>
         <span className="signal__coordinates">CH. 001 / PERSONAL FREQUENCY</span>
-        <button
+        <Button
+          type="text"
+          rootClassName="uiAction"
           className="signal__theme"
           onClick={() => setTheme(dark ? 'light' : 'dark')}
           aria-label={dark ? '切换到昼间模式' : '切换到夜间模式'}
@@ -251,7 +253,7 @@ export default function PersonalIntro({ onNavigate }: { onNavigate: (route: Rout
           {dark ? <MoonOutlined /> : <SunOutlined />}
           <span>{dark ? 'NIGHT MODE' : 'DAY MODE'}</span>
           <b>{dark ? '☾' : '☀'}</b>
-        </button>
+        </Button>
       </div>
       <div className="signal__hero">
         <div className="signal__intro">
@@ -281,12 +283,22 @@ export default function PersonalIntro({ onNavigate }: { onNavigate: (route: Rout
               '在代码里创造，在生活里漫游。这里收藏我的想法、作品，以及那些还没被命名的好奇心。'}
           </p>
           <div className="signal__actions">
-            <button className="signal__primary" onClick={scrollToWriting}>
+            <Button
+              type="text"
+              rootClassName="uiAction"
+              className="signal__primary"
+              onClick={scrollToWriting}
+            >
               进入我的轨道 <ArrowDownOutlined />
-            </button>
-            <button className="signal__about" onClick={() => onNavigate({ name: 'about' })}>
+            </Button>
+            <Button
+              type="text"
+              rootClassName="uiAction"
+              className="signal__about"
+              onClick={() => onNavigate({ name: 'about' })}
+            >
               认识站长 <span>↗</span>
-            </button>
+            </Button>
           </div>
           <div className="signal__intro-note">
             <span>01 / TRANSMIT YOUR CURIOSITY</span>
@@ -319,12 +331,18 @@ export default function PersonalIntro({ onNavigate }: { onNavigate: (route: Rout
           <span className="signal__annotation signal__annotation--right">
             ∞<small>IDEAS IN ORBIT</small>
           </span>
-          <button className="signal__launch" onClick={transmit} aria-label="发射灵感信号">
+          <Button
+            type="text"
+            rootClassName="uiAction"
+            className="signal__launch"
+            onClick={transmit}
+            aria-label="发射灵感信号"
+          >
             <span>↗</span>
             <div>
               发射一束灵感<small>CLICK TO TRANSMIT</small>
             </div>
-          </button>
+          </Button>
           {pulse > 0 && <div key={pulse} className="signal__pulse" aria-hidden="true" />}
           <div className="signal__visual-footer">
             <span>拖动调频 · 移动鼠标 · 点击发射</span>
@@ -349,16 +367,15 @@ export default function PersonalIntro({ onNavigate }: { onNavigate: (route: Rout
           <label className="signal__range-label" htmlFor="signal-frequency">
             滑动，改变灵感体的光谱
           </label>
-          <input
-            id="signal-frequency"
+          <Slider
+            tooltip={{ open: false }}
             className="signal__range"
-            type="range"
-            min="88"
-            max="108"
-            step=".1"
+            min={88}
+            max={108}
+            step={0.1}
             value={frequency}
-            onChange={(event) => setFrequency(Number(event.target.value))}
-            aria-label="调整视觉频率"
+            onChange={setFrequency}
+            ariaLabelForHandle="调整视觉频率"
           />
           <div className="signal__ticks">
             <span>88.0</span>
@@ -373,7 +390,9 @@ export default function PersonalIntro({ onNavigate }: { onNavigate: (route: Rout
           </div>
           <div className="signal__channel-buttons">
             {channels.map((item, index) => (
-              <button
+              <Button
+                type="text"
+                rootClassName="uiAction"
                 key={item.en}
                 className={index === channel ? 'signal__channel-active' : ''}
                 aria-pressed={index === channel}
@@ -382,7 +401,7 @@ export default function PersonalIntro({ onNavigate }: { onNavigate: (route: Rout
                 <span>{item.name}</span>
                 <small>{item.en}</small>
                 <b>↗</b>
-              </button>
+              </Button>
             ))}
           </div>
           <p key={channel}>{channels[channel].message}</p>
@@ -403,9 +422,10 @@ export default function PersonalIntro({ onNavigate }: { onNavigate: (route: Rout
           <p className="signal__log" role="status" aria-label="观测舱消息">
             &gt; {log}
           </p>
-          <form onSubmit={runCommand}>
+          <Form onFinish={runCommand}>
             <label htmlFor="signal-command">starlit@notes:~$</label>
-            <input
+            <Input
+              variant="borderless"
               id="signal-command"
               value={command}
               onChange={(event) => setCommand(event.target.value)}
@@ -414,15 +434,20 @@ export default function PersonalIntro({ onNavigate }: { onNavigate: (route: Rout
               spellCheck={false}
               aria-label="观测舱指令"
             />
-            <button type="submit" aria-label="执行指令">
+            <Button type="text" rootClassName="uiAction" htmlType="submit" aria-label="执行指令">
               ↵
-            </button>
-          </form>
+            </Button>
+          </Form>
           <div className="signal__terminal-foot">
             <span>LOCAL TRANSMISSION ONLY</span>
-            <button onClick={() => setPaused((value) => !value)} aria-pressed={paused}>
+            <Button
+              type="text"
+              rootClassName="uiAction"
+              onClick={() => setPaused((value) => !value)}
+              aria-pressed={paused}
+            >
               {paused ? '▶ 恢复轨道' : 'Ⅱ 暂停轨道'}
-            </button>
+            </Button>
           </div>
         </div>
       </div>
@@ -442,26 +467,43 @@ export default function PersonalIntro({ onNavigate }: { onNavigate: (route: Rout
             来自我的宇宙，<em>一些回声。</em>
           </h2>
         </div>
-        <button onClick={() => onNavigate({ name: 'archive' })}>
+        <Button
+          type="text"
+          rootClassName="uiAction"
+          onClick={() => onNavigate({ name: 'archive' })}
+        >
           全部信号 <span>↗</span>
-        </button>
+        </Button>
       </div>
       <div className="signal__dock">
         <span>STARLIT NOTES · ONLINE</span>
         {enableSocials && profile?.socials?.github && (
-          <a href={profile.socials.github} target="_blank" rel="noreferrer" aria-label="GitHub">
+          <Typography.Link
+            href={profile.socials.github}
+            target="_blank"
+            rel="noreferrer"
+            aria-label="GitHub"
+          >
             <GithubOutlined />
-          </a>
+          </Typography.Link>
         )}
         {enableSocials && profile?.socials?.email && (
-          <a href={`mailto:${profile.socials.email}`} aria-label="邮箱">
+          <Typography.Link href={`mailto:${profile.socials.email}`} aria-label="邮箱">
             <MailOutlined />
-          </a>
+          </Typography.Link>
         )}
         {enableGuestbook && (
-          <button onClick={() => onNavigate({ name: 'guestbook' })}>留下你的回声 ↗</button>
+          <Button
+            type="text"
+            rootClassName="uiAction"
+            onClick={() => onNavigate({ name: 'guestbook' })}
+          >
+            留下你的回声 ↗
+          </Button>
         )}
-        <button
+        <Button
+          type="text"
+          rootClassName="uiAction"
           onClick={() =>
             window.scrollTo({
               top: 0,
@@ -473,7 +515,7 @@ export default function PersonalIntro({ onNavigate }: { onNavigate: (route: Rout
           aria-label="回到顶部"
         >
           <ArrowUpOutlined />
-        </button>
+        </Button>
       </div>
     </section>
   )

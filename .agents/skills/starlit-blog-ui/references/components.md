@@ -2,6 +2,12 @@
 
 以下路径相对于 `blog-front/src/`。数值来自现有组件，用于延续同类页面。具体容器与交互决定最终尺寸。
 
+## 通用交互控件
+
+- 交互控件使用 Ant Design。按钮使用 `Button`，表单使用 `Form` 和 `onFinish`，提交按钮指定 `htmlType="submit"`。沿用页面专属按钮样式时使用 `type="text"` 和 `rootClassName="uiAction"`，按页面作用域设置样式。保留语义化布局与正文结构。
+- `main.tsx` 的 `StyleProvider` 与 `styles/index.css` 控制样式层顺序。主题和中文语言包由 `App.tsx` 的 `ConfigProvider` 提供。样式选择器应避开选择器、日期面板等组件的内部输入框和按钮。
+- 继承页面配色和全屏阅读上下文的对话框复用 `components/SiteDialog.tsx`。验证子弹窗、下拉菜单、Esc 关闭顺序和退出后的焦点。全局提示复用 `components/Message/MessageProvider.tsx` 的 `message`。
+
 ## 经典前台与阅读
 
 - `styles/classic.css` 和 `views/Home/ClassicHome.tsx` 控制导航和内容流。正文基准 16px、行高 1.55，沿用系统字体、苹方、微软雅黑回退。保留左侧导航、文章封面、清晰标题和红色交互重点。760px 及以下注意顶部栏、底部导航和安全区，检查 360px 小屏。

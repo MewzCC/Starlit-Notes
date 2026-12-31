@@ -94,8 +94,8 @@
   overflow-wrap: anywhere;
   text-align: left;
 }
-.markDialog::backdrop {
-  background: color-mix(in srgb, var(--text-primary) 32%, transparent);
+.siteDialog:has(.markDialog) .ant-modal-mask {
+  background: rgba(8, 15, 25, 0.38);
 }
 .markHead,
 .markActions,

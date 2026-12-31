@@ -1,3 +1,4 @@
+import { Button } from 'antd'
 import type { CSSProperties } from 'react'
 import {
   ArrowRightOutlined,
@@ -68,14 +69,16 @@ export default function Flight({
           <Icon />
           <span>{ready ? phase.label : orbitVisible ? '正在准备岛屿' : '正在加载场景'}</span>
         </div>
-        <button
+        <Button
+          type="text"
+          rootClassName="uiAction"
           className="flight__skip"
           aria-label={skipPending ? '正在登岛' : '跳过开场，直接登岛'}
           onClick={onSkip}
           disabled={skipPending}
         >
           {skipPending ? '正在登岛' : '直接登岛'} <ArrowRightOutlined />
-        </button>
+        </Button>
       </div>
     </section>
   )

@@ -1,3 +1,4 @@
+import { Button, Form, Input } from 'antd'
 import { useEffect, useMemo, useState } from 'react'
 import { RadarChartOutlined, SearchOutlined } from '@ant-design/icons'
 import { useJournalState } from '../Drive/journalState'
@@ -64,30 +65,31 @@ function SearchResults({ query, onArticleClick, onSearch }: SearchPageProps) {
         )}
       </IslandHeader>
       {onSearch && (
-        <form
+        <Form
           className="bookSearch"
-          onSubmit={(e) => {
-            e.preventDefault()
+          onFinish={() => {
             onSearch(term.trim())
           }}
         >
           <RadarChartOutlined aria-hidden="true" className="searchRadar" />
-          <input
+          <Input
+            variant="borderless"
             aria-label="手记关键词"
             type="search"
             value={term}
             placeholder="输入标题、标签或关键词"
             onChange={(e) => setTerm(e.target.value)}
           />
-          <button className="journalAction" type="submit">
+          <Button type="text" rootClassName="uiAction" className="journalAction" htmlType="submit">
             <SearchOutlined aria-hidden="true" />
             搜索
-          </button>
+          </Button>
           {topics.length > 0 && (
             <div className="searchTopics">
               {topics.map((t) => (
-                <button
-                  type="button"
+                <Button
+                  type="text"
+                  rootClassName="uiAction"
                   key={t}
                   onClick={() => {
                     setTerm(t)
@@ -95,22 +97,24 @@ function SearchResults({ query, onArticleClick, onSearch }: SearchPageProps) {
                   }}
                 >
                   #{t}
-                </button>
+                </Button>
               ))}
             </div>
           )}
-        </form>
+        </Form>
       )}
       <div role="group" aria-label="排序方式" className="journalTools">
         {(Object.keys(sorts) as (keyof typeof sorts)[]).map((key) => (
-          <button
+          <Button
+            type="text"
+            rootClassName="uiAction"
             key={key}
             className="journalChip"
             aria-pressed={key === sort}
             onClick={() => setSort(key)}
           >
             {sorts[key]}
-          </button>
+          </Button>
         ))}
       </div>
       <ArticleList

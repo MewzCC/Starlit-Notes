@@ -1,3 +1,4 @@
+import { Button } from 'antd'
 import { ArrowRightOutlined, EyeOutlined, LikeOutlined, MessageOutlined } from '@ant-design/icons'
 import type { ArticleSummary } from '../../types/api'
 import { previewSources, recoverImage } from '../../utils/media'
@@ -33,7 +34,9 @@ export default function ArticleCard({ article, onClick }: ArticleCardProps) {
       )}
       <div className="journalCopy">
         <h2>
-          <button onClick={onClick}>{title}</button>
+          <Button type="text" rootClassName="uiAction" onClick={onClick}>
+            {title}
+          </Button>
         </h2>
         {summary && <p>{summary}</p>}
         <div className="journalStats">

@@ -1,3 +1,4 @@
+import { Button } from 'antd'
 import { useJournalState } from './journalState'
 import { LeftOutlined, RightOutlined } from '@ant-design/icons'
 import { useArticles } from '../../components/Article/useArticles'
@@ -17,9 +18,9 @@ function Models() {
   const move = (d: number) => setIndex((i) => (i + d + travelStops.length) % travelStops.length)
   return (
     <section className="modelPlates" aria-label="地标模型图鉴">
-      <button aria-label="上一个模型" onClick={() => move(-1)}>
+      <Button type="text" rootClassName="uiAction" aria-label="上一个模型" onClick={() => move(-1)}>
         <LeftOutlined />
-      </button>
+      </Button>
       <figure>
         <Suspense fallback={<StationArt id={stop.id} />}>
           <Exhibit id={stop.id} label={stop.name.split(' / ')[0]} />
@@ -33,9 +34,9 @@ function Models() {
           <span className="dragTip">左右拖动旋转</span>
         </figcaption>
       </figure>
-      <button aria-label="下一个模型" onClick={() => move(1)}>
+      <Button type="text" rootClassName="uiAction" aria-label="下一个模型" onClick={() => move(1)}>
         <RightOutlined />
-      </button>
+      </Button>
     </section>
   )
 }
@@ -47,7 +48,7 @@ export default function ShelfPage({
   work: boolean
   onNavigate: (route: Route) => void
 }) {
-  const results = useArticles({}, 20)
+  const results = useArticles({ feed: !work || undefined }, 20)
   const open = (id: string) => onNavigate({ name: 'article', params: { id } })
   const experiments = results.articles.filter(isExperiment)
   return (

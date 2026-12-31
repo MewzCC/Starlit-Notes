@@ -13,7 +13,7 @@ describe('AuthCard', () => {
         loginErrors={{}}
         loginSubmitting={false}
         onLoginChange={() => undefined}
-        onLoginSubmit={(e) => e.preventDefault()}
+        onLoginSubmit={() => undefined}
         registerValue={{ email: '', code: '', password: '', confirmPassword: '' }}
         registerErrors={{}}
         registerSubmitting={false}
@@ -21,7 +21,7 @@ describe('AuthCard', () => {
         registerCodeSecondsLeft={0}
         registerCodeSending={false}
         onRegisterChange={() => undefined}
-        onRegisterSubmit={(e) => e.preventDefault()}
+        onRegisterSubmit={() => undefined}
         onRegisterRequestCode={() => undefined}
         forgotValue={{ email: '', code: '', password: '', confirmPassword: '' }}
         forgotErrors={{}}
@@ -30,7 +30,7 @@ describe('AuthCard', () => {
         forgotCodeSecondsLeft={0}
         forgotCodeSending={false}
         onForgotChange={() => undefined}
-        onForgotSubmit={(e) => e.preventDefault()}
+        onForgotSubmit={() => undefined}
         onForgotRequestCode={() => undefined}
         onModeChange={(m) => {
           nextMode = m
@@ -50,7 +50,7 @@ describe('AuthCard', () => {
         loginErrors={{ account: '请输入账号' }}
         loginSubmitting={false}
         onLoginChange={() => undefined}
-        onLoginSubmit={(e) => e.preventDefault()}
+        onLoginSubmit={() => undefined}
         registerValue={{ email: '', code: '', password: '', confirmPassword: '' }}
         registerErrors={{}}
         registerSubmitting={false}
@@ -58,7 +58,7 @@ describe('AuthCard', () => {
         registerCodeSecondsLeft={0}
         registerCodeSending={false}
         onRegisterChange={() => undefined}
-        onRegisterSubmit={(e) => e.preventDefault()}
+        onRegisterSubmit={() => undefined}
         onRegisterRequestCode={() => undefined}
         forgotValue={{ email: '', code: '', password: '', confirmPassword: '' }}
         forgotErrors={{}}
@@ -67,7 +67,7 @@ describe('AuthCard', () => {
         forgotCodeSecondsLeft={0}
         forgotCodeSending={false}
         onForgotChange={() => undefined}
-        onForgotSubmit={(e) => e.preventDefault()}
+        onForgotSubmit={() => undefined}
         onForgotRequestCode={() => undefined}
         onModeChange={() => undefined}
       />,

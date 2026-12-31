@@ -11,7 +11,7 @@ describe('LoginPage', () => {
         loginErrors={{}}
         loginSubmitting={false}
         onLoginChange={() => undefined}
-        onLoginSubmit={(e) => e.preventDefault()}
+        onLoginSubmit={() => undefined}
         registerValue={{ email: '', code: '', password: '', confirmPassword: '' }}
         registerErrors={{}}
         registerSubmitting={false}
@@ -19,7 +19,7 @@ describe('LoginPage', () => {
         registerCodeSecondsLeft={0}
         registerCodeSending={false}
         onRegisterChange={() => undefined}
-        onRegisterSubmit={(e) => e.preventDefault()}
+        onRegisterSubmit={() => undefined}
         onRegisterRequestCode={() => undefined}
         forgotValue={{ email: '', code: '', password: '', confirmPassword: '' }}
         forgotErrors={{}}
@@ -28,10 +28,10 @@ describe('LoginPage', () => {
         forgotCodeSecondsLeft={0}
         forgotCodeSending={false}
         onForgotChange={() => undefined}
-        onForgotSubmit={(e) => e.preventDefault()}
+        onForgotSubmit={() => undefined}
         onForgotRequestCode={() => undefined}
         onModeChange={() => undefined}
-      />
+      />,
     )
 
     expect(screen.getByText('欢迎回来')).toBeTruthy()

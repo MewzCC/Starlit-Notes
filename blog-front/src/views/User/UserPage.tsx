@@ -1,4 +1,4 @@
-import { Avatar, Switch } from 'antd'
+import { Avatar, Button, Switch } from 'antd'
 import ReadingShelf from './ReadingShelf'
 import { useReadingStore } from '../../stores/readingStore'
 import { demoReading } from '../../api/reading'
@@ -62,10 +62,15 @@ export default function UserPage({ onNavigate, tab = 'profile' }: UserPageProps)
     return (
       <main className="journalMain journalStatus">
         <h2>登录后查看你的个人资料</h2>
-        <button className="journalAction" onClick={() => onNavigate({ name: 'auth' })}>
+        <Button
+          type="text"
+          rootClassName="uiAction"
+          className="journalAction"
+          onClick={() => onNavigate({ name: 'auth' })}
+        >
           去登录
           <ArrowRightOutlined />
-        </button>
+        </Button>
       </main>
     )
   return (
@@ -83,7 +88,9 @@ export default function UserPage({ onNavigate, tab = 'profile' }: UserPageProps)
           {(Object.keys(sections) as Tab[]).map((key) => {
             const { label, icon: Icon } = sections[key]
             return (
-              <button
+              <Button
+                type="text"
+                rootClassName="uiAction"
                 key={key}
                 aria-current={tab === key ? 'page' : undefined}
                 onClick={() => {
@@ -92,14 +99,18 @@ export default function UserPage({ onNavigate, tab = 'profile' }: UserPageProps)
               >
                 <Icon />
                 {label}
-              </button>
+              </Button>
             )
           })}
           {user.roles?.includes('admin') && (
-            <button onClick={() => onNavigate({ name: 'admin' })}>
+            <Button
+              type="text"
+              rootClassName="uiAction"
+              onClick={() => onNavigate({ name: 'admin' })}
+            >
               <SafetyCertificateOutlined />
               系统管理
-            </button>
+            </Button>
           )}
         </nav>
       </aside>
@@ -121,7 +132,9 @@ export default function UserPage({ onNavigate, tab = 'profile' }: UserPageProps)
             <h2>阅读主题</h2>
             <div className="journalTools">
               {(['light', 'dark', 'system'] as const).map((key, i) => (
-                <button
+                <Button
+                  type="text"
+                  rootClassName="uiAction"
                   key={key}
                   aria-pressed={theme === key}
                   className="journalChip"
@@ -131,7 +144,7 @@ export default function UserPage({ onNavigate, tab = 'profile' }: UserPageProps)
                   }}
                 >
                   {['浅色', '深色', '跟随系统'][i]}
-                </button>
+                </Button>
               ))}
             </div>
             <div className="userOption">

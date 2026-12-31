@@ -1,3 +1,6 @@
+import SiteDialog from '../../components/SiteDialog'
+import { Modal, Button, Input, type InputRef } from 'antd'
+import type { TextAreaRef } from 'antd/es/input/TextArea'
 import { useDeferredValue, useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   ArrowLeftOutlined,
@@ -53,35 +56,18 @@ function Panel({
   close: () => void
   children: ReactNode
 }) {
-  const ref = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
-    const dialog = ref.current!
-    dialog.showModal()
-    return () => dialog.close()
-  }, [])
   return (
-    <dialog
-      ref={ref}
-      className="writeDialog"
-      aria-label={title}
-      onCancel={(e) => {
-        e.preventDefault()
-        close()
-      }}
-      onClick={(e) => {
-        if (e.target === ref.current) close()
-      }}
-    >
+    <SiteDialog label={title} className="writeDialog" onCancel={close} maskClosable>
       <section>
         <header>
           <h2>{title}</h2>
-          <button aria-label="关闭" onClick={close}>
+          <Button type="text" rootClassName="uiAction" aria-label="关闭" onClick={close}>
             <CloseOutlined />
-          </button>
+          </Button>
         </header>
         {children}
       </section>
-    </dialog>
+    </SiteDialog>
   )
 }
 
@@ -118,7 +104,9 @@ export default function ArticleEditorPage(props: Props) {
     return (
       <div className="writer">
         <div className="writeHeader">
-          <button onClick={props.onBack}>返回</button>
+          <Button type="text" rootClassName="uiAction" onClick={props.onBack}>
+            返回
+          </Button>
           {failed ? '无法读取文章，请检查权限或文章是否存在' : '正在打开文章…'}
         </div>
       </div>
@@ -153,8 +141,9 @@ function Writer({
   const [review, setReview] = useState<CreateArticleRequest>()
   const [sending, setSending] = useState(false)
   const [discard, setDiscard] = useState<string>()
-  const title = useRef<HTMLInputElement>(null)
-  const body = useRef<HTMLTextAreaElement>(null)
+  const title = useRef<InputRef>(null)
+  const body = useRef<TextAreaRef>(null)
+  const [modal, context] = Modal.useModal()
   const editor = useRef<HTMLDivElement>(null)
   const preview = useDeferredValue(draft.content)
   const count = draft.content.replace(/\s/g, '').length
@@ -199,7 +188,7 @@ function Writer({
     return () => document.removeEventListener('keydown', keys)
   })
   const format = (type: MarkdownFormat) => {
-    const el = body.current
+    const el = body.current?.resizableTextArea?.textArea
     if (!el) return
     const result = formatSelection(type, draft.content, el.selectionStart, el.selectionEnd)
     update({ content: result.content })
@@ -296,18 +285,30 @@ function Writer({
           : '本地草稿'
   return (
     <div className="writer" ref={editor}>
+      {context}
       <header className="writeHeader">
         <div className="writeIdentity">
-          <button
+          <Button
+            type="text"
+            rootClassName="uiAction"
             aria-label="返回"
             onClick={() => {
-              if (save() || window.confirm('本地保存失败，确定放弃本次修改？')) onBack()
+              if (save()) onBack()
+              else
+                modal.confirm({
+                  title: '本地保存失败，确定放弃本次修改？',
+                  okText: '放弃修改',
+                  okButtonProps: { danger: true },
+                  onOk: onBack,
+                })
             }}
           >
             <ArrowLeftOutlined />
-          </button>
+          </Button>
           <strong>{editId ? '编辑文章' : '写文章'}</strong>
-          <button
+          <Button
+            type="text"
+            rootClassName="uiAction"
             className="writeSave"
             data-status={status}
             title="保存草稿 · Ctrl+S"
@@ -316,12 +317,14 @@ function Writer({
           >
             {status === 'saved' ? <CheckCircleOutlined /> : <CloudUploadOutlined />}
             <span>{saved}</span>
-          </button>
+          </Button>
         </div>
         <nav className="writeModes" aria-label="编辑视图">
           {modes.map(([value, label, icon]) =>
             small && value === 'split' ? null : (
-              <button
+              <Button
+                type="text"
+                rootClassName="uiAction"
                 key={value}
                 aria-label={label}
                 aria-pressed={view === value}
@@ -329,39 +332,54 @@ function Writer({
               >
                 {icon}
                 {label}
-              </button>
+              </Button>
             ),
           )}
         </nav>
         <div className="writeActions">
           <NoteTheme />
           {!editId && (
-            <button onClick={showDrafts} aria-label="草稿箱">
+            <Button type="text" rootClassName="uiAction" onClick={showDrafts} aria-label="草稿箱">
               <FolderOpenOutlined />
               <span>草稿箱</span>
-            </button>
+            </Button>
           )}
-          <button onClick={exportFile} aria-label="导出 Markdown" title="导出 Markdown">
+          <Button
+            type="text"
+            rootClassName="uiAction"
+            onClick={exportFile}
+            aria-label="导出 Markdown"
+            title="导出 Markdown"
+          >
             <DownloadOutlined />
-          </button>
-          <button className="writeMobile" onClick={() => setSettings(true)} aria-label="发布设置">
+          </Button>
+          <Button
+            type="text"
+            rootClassName="uiAction"
+            className="writeMobile"
+            onClick={() => setSettings(true)}
+            aria-label="发布设置"
+          >
             <SettingOutlined />
-          </button>
+          </Button>
           {canPublish && (
-            <button
+            <Button
+              type="text"
+              rootClassName="uiAction"
               className="writePrimary"
               aria-label={editId ? '保存修改' : '发布'}
               onClick={check}
             >
               <SendOutlined />
               {editId ? '保存修改' : '发布'}
-            </button>
+            </Button>
           )}
         </div>
       </header>
       <div className="writeLayout">
         <main className={'writeSheet mode-' + view}>
-          <input
+          <Input
+            variant="borderless"
             className="writeTitle"
             ref={title}
             aria-label="文章标题"
@@ -373,7 +391,8 @@ function Writer({
           {view !== 'preview' && <MarkdownToolbar onFormat={format} />}
           <div className="writePanes">
             {view !== 'preview' && (
-              <textarea
+              <Input.TextArea
+                variant="borderless"
                 key={draft.id}
                 className="writeBody"
                 aria-label="文章正文"
@@ -413,9 +432,15 @@ function Writer({
             <span>
               {count.toLocaleString()} 字 · 约 {Math.ceil(count / 400)} 分钟阅读
             </span>
-            <button className="writeMobile" onClick={manualSave} data-status={status}>
+            <Button
+              type="text"
+              rootClassName="uiAction"
+              className="writeMobile"
+              onClick={manualSave}
+              data-status={status}
+            >
               {saved}
-            </button>
+            </Button>
             <span className="writeDesktop">
               {status === 'error'
                 ? saved
@@ -428,7 +453,13 @@ function Writer({
           </footer>
         </main>
         {settings && (
-          <button className="writeScrim" aria-label="收起设置" onClick={() => setSettings(false)} />
+          <Button
+            type="text"
+            rootClassName="uiAction"
+            className="writeScrim"
+            aria-label="收起设置"
+            onClick={() => setSettings(false)}
+          />
         )}
         <aside className={'writeSettings' + (settings ? ' isOpen' : '')} aria-label="文章设置">
           {sidebar}
@@ -443,13 +474,19 @@ function Writer({
           }}
         >
           <p>草稿只保存在当前浏览器。清除网站数据前，请导出重要文章。</p>
-          <button className="writeNew" aria-label="新建文章" onClick={() => load(blankDraft())}>
+          <Button
+            type="text"
+            rootClassName="uiAction"
+            className="writeNew"
+            aria-label="新建文章"
+            onClick={() => load(blankDraft())}
+          >
             <PlusOutlined />
             新建文章
-          </button>
+          </Button>
           {library.map((item) => (
             <div className="writeDraft" key={item.id}>
-              <button onClick={() => load(item)}>
+              <Button type="text" rootClassName="uiAction" onClick={() => load(item)}>
                 {item.cover && <img src={item.cover} alt="" />}
                 <span>
                   <strong>{item.title || '未命名文章'}</strong>
@@ -458,11 +495,19 @@ function Writer({
                     {item.id === draft.id ? ' · 当前编辑' : ''}
                   </small>
                 </span>
-              </button>
+              </Button>
               {discard === item.id ? (
                 <>
-                  <button onClick={() => setDiscard(undefined)}>取消</button>
-                  <button
+                  <Button
+                    type="text"
+                    rootClassName="uiAction"
+                    onClick={() => setDiscard(undefined)}
+                  >
+                    取消
+                  </Button>
+                  <Button
+                    type="text"
+                    rootClassName="uiAction"
                     className="writeDanger"
                     onClick={() => {
                       try {
@@ -475,12 +520,17 @@ function Writer({
                     }}
                   >
                     确认删除
-                  </button>
+                  </Button>
                 </>
               ) : (
-                <button aria-label="删除草稿" onClick={() => setDiscard(item.id)}>
+                <Button
+                  type="text"
+                  rootClassName="uiAction"
+                  aria-label="删除草稿"
+                  onClick={() => setDiscard(item.id)}
+                >
                   <DeleteOutlined />
-                </button>
+                </Button>
               )}
             </div>
           ))}
@@ -507,12 +557,23 @@ function Writer({
                 : '发布后所有访客均可阅读，当前本地草稿将移除。'}
           </p>
           <div className="writeReviewActions">
-            <button disabled={sending} onClick={() => setReview(undefined)}>
+            <Button
+              type="text"
+              rootClassName="uiAction"
+              disabled={sending}
+              onClick={() => setReview(undefined)}
+            >
               继续编辑
-            </button>
-            <button className="writePrimary" disabled={sending} onClick={publish}>
+            </Button>
+            <Button
+              type="text"
+              rootClassName="uiAction"
+              className="writePrimary"
+              disabled={sending}
+              onClick={publish}
+            >
               {sending ? '保存中…' : editId ? '确认更新' : demo ? '确认模拟发布' : '确认发布'}
-            </button>
+            </Button>
           </div>
         </Panel>
       )}

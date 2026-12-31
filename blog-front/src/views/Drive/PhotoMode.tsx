@@ -1,3 +1,4 @@
+import { Button, Slider } from 'antd'
 import { useEffect, useRef, useState } from 'react'
 import {
   LeftOutlined,
@@ -61,7 +62,7 @@ export default function PhotoMode({ index, hour, onChange, onExit, onCapture, su
     const key = (e: KeyboardEvent) => {
       if (e.code === 'KeyH' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey)
         setHidden((v) => !v)
-      if (e.target instanceof HTMLInputElement) return
+      if (e.target instanceof HTMLElement && e.target.closest('input,[role="slider"]')) return
       if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') {
         e.preventDefault()
         onChange(first + ((index - first + (e.code === 'ArrowLeft' ? -1 : 1) + total) % total))
@@ -73,17 +74,25 @@ export default function PhotoMode({ index, hour, onChange, onExit, onCapture, su
   return (
     <section className="photoMode" aria-label="海岛取景" data-clean={hidden}>
       <div className="photoMode__top">
-        <button
+        <Button
+          type="text"
+          rootClassName="uiAction"
           aria-label={hidden ? '显示取景工具' : '隐藏取景工具'}
           onClick={() => setHidden(!hidden)}
           title="H"
         >
           {hidden ? <EyeOutlined /> : <EyeInvisibleOutlined />}
-        </button>
+        </Button>
         {!hidden && (
-          <button ref={close} aria-label="退出取景" onClick={onExit}>
+          <Button
+            type="text"
+            rootClassName="uiAction"
+            ref={close}
+            aria-label="退出取景"
+            onClick={onExit}
+          >
             <CloseOutlined />
-          </button>
+          </Button>
         )}
       </div>
       {!hidden && (
@@ -95,12 +104,14 @@ export default function PhotoMode({ index, hour, onChange, onExit, onCapture, su
             </span>
             <h2 aria-live="polite">{title}</h2>
             {!!subjects.length && (
-              <button
+              <Button
+                type="text"
+                rootClassName="uiAction"
                 className="photoMode__switch"
                 onClick={() => onChange(track ? 0 : viewpoints.length)}
               >
                 {track ? '切换到风景' : '跟拍岛民'}
-              </button>
+              </Button>
             )}
           </header>
           <div className="photoMode__tools">
@@ -108,32 +119,44 @@ export default function PhotoMode({ index, hour, onChange, onExit, onCapture, su
             {message && <div role="status">{message}</div>}
             <div className="photoMode__light">
               <SunOutlined />
-              <input
-                aria-label="取景时间"
-                type="range"
+              <Slider
+                tooltip={{ open: false }}
+                ariaLabelForHandle="取景时间"
                 min={0}
                 max={1439}
                 value={islandMinutes(hour)}
-                aria-valuetext={formatIslandTime(hour)}
-                onChange={(e) => setHour(e.target.valueAsNumber / 60)}
+                ariaValueTextFormatterForHandle={() => formatIslandTime(hour)}
+                onChange={(value) => setHour(value / 60)}
               />
               <time>{formatIslandTime(hour)}</time>
             </div>
             <nav aria-label="切换机位">
-              <button aria-label="上一个机位" onClick={() => change(-1)}>
+              <Button
+                type="text"
+                rootClassName="uiAction"
+                aria-label="上一个机位"
+                onClick={() => change(-1)}
+              >
                 <LeftOutlined />
-              </button>
-              <button
+              </Button>
+              <Button
+                type="text"
+                rootClassName="uiAction"
                 className="photoMode__shutter"
                 aria-label="保存无界面照片"
                 title="保存无界面照片"
                 onClick={() => void capture()}
               >
                 <CameraOutlined />
-              </button>
-              <button aria-label="下一个机位" onClick={() => change(1)}>
+              </Button>
+              <Button
+                type="text"
+                rootClassName="uiAction"
+                aria-label="下一个机位"
+                onClick={() => change(1)}
+              >
                 <RightOutlined />
-              </button>
+              </Button>
             </nav>
           </div>
         </>

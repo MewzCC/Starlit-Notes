@@ -1,5 +1,5 @@
+import { AutoComplete, Button, Input, Upload } from 'antd'
 import { useEffect, useRef, useState } from 'react'
-import { AutoComplete } from 'antd'
 import { CheckOutlined, PictureOutlined, UploadOutlined, CloseOutlined } from '@ant-design/icons'
 import { getAdminCategories, getAllCategories } from '../../api/meta'
 import { message } from '../../components/Message/MessageProvider'
@@ -25,7 +25,6 @@ const covers = [
   '/notes/5.webp',
 ]
 export default function ArticleSettings({ draft, update, onClose, canPublish }: Props) {
-  const fileInput = useRef<HTMLInputElement>(null)
   const [categories, setCategories] = useState<string[]>([])
   const [dragging, setDragging] = useState(false)
   const [images, setImages] = useState<string[]>([])
@@ -71,13 +70,23 @@ export default function ArticleSettings({ draft, update, onClose, canPublish }: 
     <>
       <div className="writeSettingsHead">
         <h2>发布设置</h2>
-        <button onClick={onClose} className="writeMobile" aria-label="关闭设置">
+        <Button
+          type="text"
+          rootClassName="uiAction"
+          onClick={onClose}
+          className="writeMobile"
+          aria-label="关闭设置"
+        >
           <CloseOutlined />
-        </button>
+        </Button>
       </div>
       <div className="writeCoverLabel">
         <b>文章封面</b>
-        {draft.cover && <button onClick={() => update({ cover: '' })}>移除</button>}
+        {draft.cover && (
+          <Button type="text" rootClassName="uiAction" onClick={() => update({ cover: '' })}>
+            移除
+          </Button>
+        )}
       </div>
       <div
         className={'writeCover' + (dragging ? ' isDragging' : '')}
@@ -94,11 +103,22 @@ export default function ArticleSettings({ draft, update, onClose, canPublish }: 
       >
         {draft.cover ? <img src={draft.cover} alt="文章封面" /> : <div className="coverSample" />}
         <div>
-          <button onClick={() => fileInput.current?.click()}>
-            <UploadOutlined />
-            {draft.cover ? '更换' : '上传封面'}
-          </button>
-          <button
+          <Upload
+            accept="image/jpeg,image/png,image/webp"
+            showUploadList={false}
+            beforeUpload={(file) => {
+              upload(file)
+              return Upload.LIST_IGNORE
+            }}
+          >
+            <Button type="text" rootClassName="uiAction">
+              <UploadOutlined />
+              {draft.cover ? '更换' : '上传封面'}
+            </Button>
+          </Upload>
+          <Button
+            type="text"
+            rootClassName="uiAction"
             aria-label="选择预设封面"
             aria-expanded={coverOpen}
             onClick={() => {
@@ -111,23 +131,15 @@ export default function ArticleSettings({ draft, update, onClose, canPublish }: 
           >
             <PictureOutlined />
             图库
-          </button>
+          </Button>
         </div>
-        <input
-          hidden
-          ref={fileInput}
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          onChange={(e) => {
-            upload(e.target.files?.[0])
-            e.target.value = ''
-          }}
-        />
       </div>
       {coverOpen ? (
         <div className="writeCovers">
           {[...images, ...covers].map((src, i) => (
-            <button
+            <Button
+              type="text"
+              rootClassName="uiAction"
               key={src}
               aria-label={'封面 ' + (i + 1)}
               aria-pressed={src === draft.cover}
@@ -138,7 +150,7 @@ export default function ArticleSettings({ draft, update, onClose, canPublish }: 
             >
               <img alt="" src={src} loading="lazy" />
               {src === draft.cover && <CheckOutlined />}
-            </button>
+            </Button>
           ))}
         </div>
       ) : (
@@ -158,7 +170,8 @@ export default function ArticleSettings({ draft, update, onClose, canPublish }: 
       <label htmlFor="writeSummary">
         摘要 <small>{draft.summary.length}/300</small>
       </label>
-      <textarea
+      <Input.TextArea
+        variant="borderless"
         id="writeSummary"
         rows={4}
         value={draft.summary}

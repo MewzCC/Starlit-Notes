@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import SiteDialog from '../../../components/SiteDialog'
+import { Table, Button, Form, Input, Select } from 'antd'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { isAxiosError } from 'axios'
 import {
   CloseOutlined,
@@ -80,23 +82,39 @@ export default function MetadataTab({ kind }: { kind: Kind }) {
             ，含未公开文章。
           </p>
         </div>
-        <button className="catPrimary" onClick={() => setAction({ type: 'create' })}>
+        <Button
+          type="text"
+          rootClassName="uiAction"
+          className="catPrimary"
+          onClick={() => setAction({ type: 'create' })}
+        >
           <PlusOutlined aria-hidden />
           新建{label}
-        </button>
+        </Button>
       </header>
       <div className="catControls">
         <div role="group" aria-label={'筛选' + label}>
-          <button aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>
+          <Button
+            type="text"
+            rootClassName="uiAction"
+            aria-pressed={filter === 'all'}
+            onClick={() => setFilter('all')}
+          >
             全部 <small>{items.length}</small>
-          </button>
-          <button aria-pressed={filter === 'empty'} onClick={() => setFilter('empty')}>
+          </Button>
+          <Button
+            type="text"
+            rootClassName="uiAction"
+            aria-pressed={filter === 'empty'}
+            onClick={() => setFilter('empty')}
+          >
             空{label} <small>{empty}</small>
-          </button>
+          </Button>
         </div>
         <label>
           <SearchOutlined />
-          <input
+          <Input
+            variant="borderless"
             type="search"
             aria-label={'搜索' + label}
             placeholder={'搜索' + label}
@@ -104,7 +122,9 @@ export default function MetadataTab({ kind }: { kind: Kind }) {
             onChange={(e) => setQuery(e.target.value)}
           />
         </label>
-        <button
+        <Button
+          type="text"
+          rootClassName="uiAction"
           className="catRefresh"
           aria-label={'刷新' + label}
           title={'刷新' + label}
@@ -112,66 +132,76 @@ export default function MetadataTab({ kind }: { kind: Kind }) {
           onClick={refresh}
         >
           <ReloadOutlined spin={loading} />
-        </button>
+        </Button>
       </div>
       <div className="catList">
         {error ? (
           <div className="catStatus" role="alert">
             {error}
-            <button onClick={refresh}>重新加载</button>
+            <Button type="text" rootClassName="uiAction" onClick={refresh}>
+              重新加载
+            </Button>
           </div>
         ) : loading ? (
           <div className="catStatus" role="status">
             正在加载{label}…
           </div>
         ) : visible.length ? (
-          <table>
-            <thead>
-              <tr>
-                <th>{label}名称</th>
-                <th>文章数</th>
-                <th>操作</th>
-              </tr>
-            </thead>
-            <tbody>
-              {visible.map((c) => (
-                <tr key={c.id}>
-                  <th scope="row">
-                    <div>
-                      <Icon aria-hidden />
-                      <span>{c.name || '未分类'}</span>
-                    </div>
-                  </th>
-                  <td>{c.count}</td>
-                  <td>
-                    <div>
-                      <button
-                        aria-label={'重命名 ' + c.name}
-                        title="重命名"
-                        onClick={() => setAction({ type: 'rename', item: c })}
-                      >
-                        <EditOutlined />
-                        <span>重命名</span>
-                      </button>
-                      <button
-                        className="catDelete"
-                        aria-label={'删除 ' + c.name}
-                        title="删除"
-                        onClick={() => setAction({ type: 'delete', item: c })}
-                      >
-                        <DeleteOutlined />
-                        <span>删除</span>
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <Table<Item>
+            rowKey="id"
+            dataSource={visible}
+            pagination={false}
+            tableLayout="fixed"
+            columns={[
+              {
+                title: label + '名称',
+                rowScope: 'row',
+                render: (_, c) => (
+                  <div>
+                    <Icon aria-hidden />
+                    <span>{c.name || '未分类'}</span>
+                  </div>
+                ),
+              },
+              { title: '文章数', dataIndex: 'count' },
+              {
+                title: '操作',
+                render: (_, c) => (
+                  <div>
+                    <Button
+                      type="text"
+                      rootClassName="uiAction"
+                      aria-label={'重命名 ' + c.name}
+                      title="重命名"
+                      onClick={() => setAction({ type: 'rename', item: c })}
+                    >
+                      <EditOutlined />
+                      <span>重命名</span>
+                    </Button>
+                    <Button
+                      type="text"
+                      rootClassName="uiAction"
+                      className="catDelete"
+                      aria-label={'删除 ' + c.name}
+                      title="删除"
+                      onClick={() => setAction({ type: 'delete', item: c })}
+                    >
+                      <DeleteOutlined />
+                      <span>删除</span>
+                    </Button>
+                  </div>
+                ),
+              },
+            ]}
+          />
         ) : (
           <div className="catStatus">
             {!items.length ? '还没有' + label + '，可以先新建一个。' : '没有符合条件的' + label}
-            {!!items.length && <button onClick={reset}>清除筛选</button>}
+            {!!items.length && (
+              <Button type="text" rootClassName="uiAction" onClick={reset}>
+                清除筛选
+              </Button>
+            )}
           </div>
         )}
       </div>
@@ -221,15 +251,14 @@ function MetadataDialog({
   const api = adminMetadata[kind]
   const label = kind === 'tags' ? '标签' : '分类'
   const item = action.type === 'create' ? undefined : action.item
-  const dialog = useRef<HTMLDialogElement>(null)
+  const dialog = useRef<HTMLDivElement>(null)
   const [name, setName] = useState(item?.name ?? '')
   const [target, setTarget] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const transferring = type === 'delete' && !!item?.count
   const title = (type === 'create' ? '新建' : type === 'rename' ? '重命名' : '删除') + label
-  const submit = async (e: FormEvent) => {
-    e.preventDefault()
+  const submit = async () => {
     if (busy) return
     const value = name.trim()
     if (type !== 'delete') {
@@ -265,29 +294,29 @@ function MetadataDialog({
   }
   useEffect(() => {
     const el = dialog.current!
-    el.showModal()
     el.querySelector('input')?.select()
-    return () => el.close()
   }, [])
   return (
-    <dialog
-      ref={dialog}
+    <SiteDialog
+      label={title}
       className="catDialog"
-      aria-label={title}
-      onCancel={(e) => {
-        e.preventDefault()
-        if (!busy) close()
-      }}
-      onClick={(e) => {
-        if (!busy && e.target === dialog.current) close()
-      }}
+      ref={dialog}
+      busy={busy}
+      onCancel={close}
+      maskClosable
     >
-      <form onSubmit={submit}>
+      <Form onFinish={submit}>
         <header>
           <h3>{title}</h3>
-          <button type="button" disabled={busy} aria-label="关闭" onClick={close}>
+          <Button
+            type="text"
+            rootClassName="uiAction"
+            disabled={busy}
+            aria-label="关闭"
+            onClick={close}
+          >
             <CloseOutlined />
-          </button>
+          </Button>
         </header>
         {type === 'delete' ? (
           <>
@@ -305,23 +334,22 @@ function MetadataDialog({
               (items.length > 1 ? (
                 <label>
                   接收{label}
-                  <select
+                  <Select
+                    className="uiSelect"
+                    aria-label={'接收' + label}
                     value={target}
                     disabled={busy}
-                    onChange={(e) => {
-                      setTarget(e.target.value)
+                    onChange={(value: string) => {
+                      setTarget(value)
                       setError('')
                     }}
-                  >
-                    <option value="">请选择其他{label}</option>
-                    {items
-                      .filter((c) => c.id !== item?.id)
-                      .map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.name}
-                        </option>
-                      ))}
-                  </select>
+                    options={[
+                      { value: '', label: '请选择其他' + label },
+                      ...items
+                        .filter((c) => c.id !== item?.id)
+                        .map((c) => ({ value: c.id, label: c.name })),
+                    ]}
+                  />
                 </label>
               ) : (
                 <p>请先新建一个{label}来接收这些文章。</p>
@@ -331,7 +359,8 @@ function MetadataDialog({
           <>
             <label>
               {label}名称
-              <input
+              <Input
+                variant="borderless"
                 value={name}
                 disabled={busy}
                 maxLength={255}
@@ -355,11 +384,13 @@ function MetadataDialog({
           </p>
         )}
         <footer>
-          <button type="button" disabled={busy} onClick={close}>
+          <Button type="text" rootClassName="uiAction" disabled={busy} onClick={close}>
             取消
-          </button>
-          <button
-            type="submit"
+          </Button>
+          <Button
+            type="text"
+            rootClassName="uiAction"
+            htmlType="submit"
             className="catPrimary"
             disabled={
               busy || (transferring && !target) || (type === 'rename' && name.trim() === item?.name)
@@ -376,9 +407,9 @@ function MetadataDialog({
                       ? '合并并删除'
                       : '转移并删除'
                     : '确认删除'}
-          </button>
+          </Button>
         </footer>
-      </form>
-    </dialog>
+      </Form>
+    </SiteDialog>
   )
 }

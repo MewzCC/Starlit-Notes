@@ -15,7 +15,7 @@
 .islandBook .folderDialog {
   background: var(--paper);
 }
-.folderDialog::backdrop {
+.siteDialog:has(.folderDialog) .ant-modal-mask {
   background: #0c142a66;
 }
 .folderDialog .folderHead,

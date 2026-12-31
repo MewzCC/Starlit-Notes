@@ -1,3 +1,5 @@
+import SiteDialog from '../../components/SiteDialog'
+import { Button, Checkbox, Progress } from 'antd'
 import { useEffect, useState, useRef, useCallback } from 'react'
 import {
   BookOutlined,
@@ -265,7 +267,9 @@ export default function ReadingShelf({ tab, owner, onNavigate, island }: Props) 
       <div className="shelfTitle">
         <h1>阅读书架</h1>
         {history && owner && settings && (
-          <button
+          <Button
+            type="text"
+            rootClassName="uiAction"
             aria-expanded={managing}
             className="shelfAction"
             onClick={() => {
@@ -275,7 +279,7 @@ export default function ReadingShelf({ tab, owner, onNavigate, island }: Props) 
           >
             <SettingOutlined />
             记录设置
-          </button>
+          </Button>
         )}
       </div>
       <nav
@@ -290,7 +294,9 @@ export default function ReadingShelf({ tab, owner, onNavigate, island }: Props) 
         {readingTabs.map((k) => {
           const [title, Icon] = tabs[k]
           return (
-            <button
+            <Button
+              type="text"
+              rootClassName="uiAction"
               key={k}
               aria-current={tab === k ? 'page' : undefined}
               onClick={() => {
@@ -299,7 +305,7 @@ export default function ReadingShelf({ tab, owner, onNavigate, island }: Props) 
             >
               <Icon />
               {title}
-            </button>
+            </Button>
           )
         })}
       </nav>
@@ -320,10 +326,15 @@ export default function ReadingShelf({ tab, owner, onNavigate, island }: Props) 
         <section className="shelfFolders" aria-label="收藏分组">
           <div className="shelfLine">
             <strong>收藏分组</strong>
-            <button className="shelfAction" onClick={() => setOrganize('manage')}>
+            <Button
+              type="text"
+              rootClassName="uiAction"
+              className="shelfAction"
+              onClick={() => setOrganize('manage')}
+            >
               <FolderOutlined />
               管理分组
-            </button>
+            </Button>
           </div>
           <div className="shelfFilters">
             {[
@@ -331,10 +342,16 @@ export default function ReadingShelf({ tab, owner, onNavigate, island }: Props) 
               { id: 'ungrouped', name: '未分组', count: page.folders.ungrouped },
               ...page.folders.items,
             ].map((g) => (
-              <button key={g.id} aria-pressed={folder === g.id} onClick={() => chooseFolder(g.id)}>
+              <Button
+                type="text"
+                rootClassName="uiAction"
+                key={g.id}
+                aria-pressed={folder === g.id}
+                onClick={() => chooseFolder(g.id)}
+              >
                 <span>{g.name}</span>
                 <small>{g.count}</small>
-              </button>
+              </Button>
             ))}
           </div>
         </section>
@@ -367,9 +384,15 @@ export default function ReadingShelf({ tab, owner, onNavigate, island }: Props) 
                   : '已开启跨设备阅读记录'}
             </span>
             {settings.mode !== 'enabled' && (
-              <button className="shelfAction" disabled={busy} onClick={() => apply()}>
+              <Button
+                type="text"
+                rootClassName="uiAction"
+                className="shelfAction"
+                disabled={busy}
+                onClick={() => apply()}
+              >
                 {temporary ? '开启跨设备阅读记录' : '恢复记录'}
-              </button>
+              </Button>
             )}
           </div>
           {managing && (
@@ -377,7 +400,9 @@ export default function ReadingShelf({ tab, owner, onNavigate, island }: Props) 
               <p>仅控制个人书架中的阅读历史。站点仍会统计访问并保留管理操作日志。</p>
               <div className="shelfLine">
                 {settings.mode !== 'paused' && (
-                  <button
+                  <Button
+                    type="text"
+                    rootClassName="uiAction"
                     className="shelfAction"
                     disabled={busy}
                     onClick={() => {
@@ -386,39 +411,29 @@ export default function ReadingShelf({ tab, owner, onNavigate, island }: Props) 
                     }}
                   >
                     暂停记录
-                  </button>
+                  </Button>
                 )}
-                <button
+                <Button
+                  type="text"
+                  rootClassName="uiAction"
                   className="shelfAction"
                   disabled={busy || (temporary && !items.length)}
                   onClick={() => confirm({ kind: 'clear' })}
                 >
                   清空全部历史
-                </button>
+                </Button>
               </div>
             </>
           )}
         </section>
       )}
       {action && (
-        <dialog
-          ref={(el) => {
-            if (el && !el.open) el.showModal()
-          }}
-          onCancel={(e) => {
-            e.preventDefault()
-            if (!busy) confirm(undefined)
-          }}
+        <SiteDialog
+          label="确认操作"
           className="shelfConfirm"
-          role="alertdialog"
-          aria-label="确认操作"
-          onKeyDown={(e) => {
-            if (e.key === 'Escape') {
-              e.stopPropagation()
-              e.preventDefault()
-              if (!busy) confirm(undefined)
-            }
-          }}
+          alert
+          busy={busy}
+          onCancel={() => confirm(undefined)}
         >
           <strong>
             {action.kind === 'unfavorite'
@@ -430,15 +445,14 @@ export default function ReadingShelf({ tab, owner, onNavigate, island }: Props) 
                   : '清空全部阅读历史？'}
           </strong>
           {action.kind === 'pause' && (
-            <label>
-              <input
-                type="checkbox"
-                disabled={busy}
-                checked={alsoClear}
-                onChange={(e) => setAlsoClear(e.target.checked)}
-              />{' '}
+            <Checkbox
+              disabled={busy}
+              checked={alsoClear}
+              onChange={(e) => setAlsoClear(e.target.checked)}
+            >
+              {' '}
               同时清空历史
-            </label>
+            </Checkbox>
           )}
           {action.kind === 'unfavorite' ? (
             <p>将从所有分组中移除。阅读历史和稍后再读会保留。</p>
@@ -451,15 +465,23 @@ export default function ReadingShelf({ tab, owner, onNavigate, island }: Props) 
             )
           )}
           <div className="shelfLine">
-            <button
+            <Button
+              type="text"
+              rootClassName="uiAction"
               className="shelfAction"
               autoFocus
               disabled={busy}
               onClick={() => confirm(undefined)}
             >
               取消
-            </button>
-            <button className="shelfAction" disabled={busy} onClick={() => apply(action)}>
+            </Button>
+            <Button
+              type="text"
+              rootClassName="uiAction"
+              className="shelfAction"
+              disabled={busy}
+              onClick={() => apply(action)}
+            >
               确认
               {action.kind === 'unfavorite'
                 ? '取消收藏'
@@ -468,40 +490,53 @@ export default function ReadingShelf({ tab, owner, onNavigate, island }: Props) 
                   : action.kind === 'delete'
                     ? '删除'
                     : '清空'}
-            </button>
+            </Button>
           </div>
-        </dialog>
+        </SiteDialog>
       )}
       {error && (
         <p role="alert">
           {error}{' '}
-          <button className="shelfAction" onClick={refresh}>
+          <Button type="text" rootClassName="uiAction" className="shelfAction" onClick={refresh}>
             刷新
-          </button>
+          </Button>
         </p>
       )}
       {busy && <p role="status">正在更新书架…</p>}
       {history && owner && unsynced.length > 0 && (
         <div className="shelfLine" role="status">
           <span>有 {unsynced.length} 篇阅读进度尚未同步</span>
-          <button className="shelfAction" disabled={busy} onClick={refresh}>
+          <Button
+            type="text"
+            rootClassName="uiAction"
+            className="shelfAction"
+            disabled={busy}
+            onClick={refresh}
+          >
             重试同步
-          </button>
-          <button
+          </Button>
+          <Button
+            type="text"
+            rootClassName="uiAction"
             className="shelfAction"
             disabled={busy}
             onClick={() => onNavigate({ name: 'article', params: { id: unsynced[0] } })}
           >
             打开核对
-          </button>
+          </Button>
         </div>
       )}
       {history && last && (
-        <button className="shelfContinue" onClick={() => open(last)}>
+        <Button
+          type="text"
+          rootClassName="uiAction"
+          className="shelfContinue"
+          onClick={() => open(last)}
+        >
           <span>继续阅读 · {last.progress ?? 0}%</span>
           <strong>{last.title}</strong>
           <ArrowRightOutlined />
-        </button>
+        </Button>
       )}
       {(!owner || (page && !items.length)) && !error && !busy && (
         <section className={calendar ? 'shelfEmpty dayEmpty' : 'shelfEmpty'}>
@@ -526,18 +561,25 @@ export default function ReadingShelf({ tab, owner, onNavigate, island }: Props) 
                       ? '在这里找回上次读到的段落。'
                       : '点击文章的收藏按钮，将喜欢的内容留在这里。'}
           </p>
-          <button
+          <Button
+            type="text"
+            rootClassName="uiAction"
             className="journalAction"
             onClick={() => onNavigate({ name: owner ? (island ? 'library' : 'home') : 'auth' })}
           >
             {owner ? '去看文章' : '去登录'} <ArrowRightOutlined />
-          </button>
+          </Button>
         </section>
       )}
       <section className="shelfBooks">
         {items.map((entry) => (
           <article key={entry.id}>
-            <button className="shelfOpen" onClick={() => open(entry)}>
+            <Button
+              type="text"
+              rootClassName="uiAction"
+              className="shelfOpen"
+              onClick={() => open(entry)}
+            >
               <span>
                 <img
                   {...previewSources(entry.cover || noteCover(entry.id))}
@@ -557,9 +599,15 @@ export default function ReadingShelf({ tab, owner, onNavigate, island }: Props) 
                 )}
               </small>
               {entry.progress != null && (
-                <progress value={entry.progress} max={100} aria-label="阅读进度" />
+                <Progress
+                  showInfo={false}
+                  size="small"
+                  strokeColor="var(--accent)"
+                  percent={entry.progress}
+                  aria-label="阅读进度"
+                />
               )}
-            </button>
+            </Button>
             {favorites && (
               <div className="folderTags">
                 {page?.folders?.items
@@ -586,24 +634,30 @@ export default function ReadingShelf({ tab, owner, onNavigate, island }: Props) 
               )}
               {favorites ? (
                 <>
-                  <button
+                  <Button
+                    type="text"
+                    rootClassName="uiAction"
                     className="shelfAction"
                     disabled={busy}
                     onClick={() => setOrganize(entry)}
                   >
                     整理收藏
-                  </button>
-                  <button
+                  </Button>
+                  <Button
+                    type="text"
+                    rootClassName="uiAction"
                     className="shelfAction shelfUnfavorite"
                     disabled={busy}
                     onClick={() => confirm({ kind: 'unfavorite', item: entry })}
                   >
                     取消收藏
-                  </button>
+                  </Button>
                 </>
               ) : (
                 !calendar && (
-                  <button
+                  <Button
+                    type="text"
+                    rootClassName="uiAction"
                     disabled={busy}
                     className="shelfAction"
                     onClick={() =>
@@ -615,7 +669,7 @@ export default function ReadingShelf({ tab, owner, onNavigate, island }: Props) 
                     }
                   >
                     {history ? '删除记录' : '移出待读'}
-                  </button>
+                  </Button>
                 )
               )}
             </div>
@@ -623,9 +677,15 @@ export default function ReadingShelf({ tab, owner, onNavigate, island }: Props) 
         ))}
       </section>
       {page?.nextCursor && (
-        <button className="shelfAction" disabled={busy} onClick={more}>
+        <Button
+          type="text"
+          rootClassName="uiAction"
+          className="shelfAction"
+          disabled={busy}
+          onClick={more}
+        >
           加载更多
-        </button>
+        </Button>
       )}
     </main>
   )

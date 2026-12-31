@@ -20,7 +20,7 @@
   backdrop-filter: blur(20px);
   font-family: 'Outfit Variable', 'PingFang SC', 'Microsoft YaHei', sans-serif;
 }
-.navRoot :where(button:not(.ant-btn)) {
+.navRoot :where(button.uiAction) {
   font-family: inherit;
   cursor: pointer;
   color: inherit;

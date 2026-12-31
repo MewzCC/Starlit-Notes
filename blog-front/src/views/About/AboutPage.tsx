@@ -1,3 +1,4 @@
+import { Button, Typography } from 'antd'
 import {
   SyncOutlined,
   ArrowRightOutlined,
@@ -25,7 +26,9 @@ const snapshots = [
 function PhotoStack() {
   const [index, setIndex] = useState(0)
   return (
-    <button
+    <Button
+      type="text"
+      rootClassName="uiAction"
       className="profileStack"
       aria-label="切换照片"
       onClick={() => setIndex((i) => (i + 1) % snapshots.length)}
@@ -41,7 +44,7 @@ function PhotoStack() {
           <SyncOutlined />
         </span>
       ))}
-    </button>
+    </Button>
   )
 }
 
@@ -90,7 +93,9 @@ export default function AboutPage({ onNavigate }: { onNavigate: (route: Route) =
         }
       >
         {island && (
-          <button
+          <Button
+            type="text"
+            rootClassName="uiAction"
             className="islandPassport"
             aria-label="翻转个人护照"
             aria-pressed={reversed}
@@ -122,16 +127,16 @@ export default function AboutPage({ onNavigate }: { onNavigate: (route: Route) =
                 </span>
               </span>
             </span>
-          </button>
+          </Button>
         )}
         <p>{profile?.bio || '一名喜欢打磨细节的全栈开发者，在这里记录产品、工程和日常思考。'}</p>
         {enableSocials && links.length > 0 && (
           <div className="aboutSocials">
             {links.map(({ url, label, Icon }) => (
-              <a key={label} href={url} target="_blank" rel="noopener noreferrer">
+              <Typography.Link key={label} href={url} target="_blank" rel="noopener noreferrer">
                 <Icon />
                 {label}
-              </a>
+              </Typography.Link>
             ))}
           </div>
         )}
@@ -147,10 +152,15 @@ export default function AboutPage({ onNavigate }: { onNavigate: (route: Route) =
               ? '我把博客画成了一座可以开车逛的小岛。书店放着开发笔记和生活随笔，车库里是我做过的交互实验。你也可以顺着海岸开一圈，看灯塔在傍晚亮起来。'
               : '在这里记录开发笔记、交互实验和生活随笔。想换个方式逛逛，也可以从导航栏进入海岛模式。'}
           </p>
-          <button className="journalChip" onClick={() => onNavigate({ name: 'archive' })}>
+          <Button
+            type="text"
+            rootClassName="uiAction"
+            className="journalChip"
+            onClick={() => onNavigate({ name: 'archive' })}
+          >
             浏览文章归档 {profile?.stats?.articles ? <small>{profile.stats.articles}</small> : null}
             <ArrowRightOutlined />
-          </button>
+          </Button>
         </div>
       </section>
       <section className="aboutSection">
@@ -170,9 +180,14 @@ export default function AboutPage({ onNavigate }: { onNavigate: (route: Route) =
         <div>
           <p>我希望自己写的软件，让第一次用它的人容易上手，也让下一位读代码的人少走点弯路。</p>
           {enableGuestbook && (
-            <button className="journalAction" onClick={() => onNavigate({ name: 'guestbook' })}>
+            <Button
+              type="text"
+              rootClassName="uiAction"
+              className="journalAction"
+              onClick={() => onNavigate({ name: 'guestbook' })}
+            >
               {island ? '去邮局留言' : '前往留言板'} <ArrowRightOutlined />
-            </button>
+            </Button>
           )}
         </div>
       </section>

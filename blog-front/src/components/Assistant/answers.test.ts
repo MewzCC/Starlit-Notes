@@ -105,7 +105,7 @@ it('uses the current article ID and reports service failure without bypassing ex
   )
 })
 
-it('sends only the last two turns and public article IDs to the configured service', async () => {
+it('sends complete turns, time zone and public article IDs to the configured service', async () => {
   vi.mocked(request.post).mockResolvedValueOnce({
     data: new ReadableStream({
       start(controller) {
@@ -116,7 +116,10 @@ it('sends only the last two turns and public article IDs to the configured servi
       },
     }),
   })
-  const history = ['one', 'two', 'three'].map((question) => ({ question, answer: 'ok' }))
+  const history = Array.from({ length: 30 }, (_, i) => ({
+    question: String(i),
+    answer: '好'.repeat(3000),
+  }))
   const result = await answer({
     ...base,
     history,
@@ -127,14 +130,16 @@ it('sends only the last two turns and public article IDs to the configured servi
   expect(result.answer).toBe('模型回答')
   expect(request.post).toHaveBeenCalledWith(
     '/assistant/chat',
-    {
+    expect.objectContaining({
       question: '总结这篇',
       stream: true,
       knowledge: true,
       island: false,
       sources: [articles[0].id],
-      history: history.slice(1),
-    },
+      history,
+      timeZone: expect.any(String),
+      utcOffsetMinutes: expect.any(Number),
+    }),
     expect.anything(),
   )
 })

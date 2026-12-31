@@ -47,6 +47,9 @@ func TestAssistantSettingsAndStream(t *testing.T) {
 		io.WriteString(w, ": keepalive\n\ndata: {\"choices\":[{\"delta\":{\"content\":\"星\"}}]}\r\n\r\n")
 		w.(http.Flusher).Flush()
 		if len(req.Messages) > 1 {
+			if len(req.Messages) != 4 || req.Messages[1].Content != "recent" {
+				t.Error("context limit did not keep latest pair", len(req.Messages))
+			}
 			select {
 			case <-release:
 			case <-r.Context().Done():
@@ -70,6 +73,14 @@ func TestAssistantSettingsAndStream(t *testing.T) {
 	if admin.get("/admin/ai").(obj)["enabled"] != false {
 		t.Fatal("test mutated active configuration")
 	}
+	input["contextTokens"] = 4095
+	admin.call("PUT", "/admin/ai", jsonString(input), 400)
+	input["contextTokens"] = 1000000
+	admin.call("PUT", "/admin/ai", jsonString(input), 200)
+	if admin.get("/admin/ai").(obj)["contextTokens"] != float64(1000000) {
+		t.Fatal("context not persisted")
+	}
+	input["contextTokens"] = 4096
 	result := admin.call("PUT", "/admin/ai", jsonString(input), 200).(obj)
 	if result["hasKey"] != true || strings.Contains(jsonString(result), "secret-demo-value") {
 		t.Fatal("missing or exposed credential")
@@ -88,7 +99,7 @@ func TestAssistantSettingsAndStream(t *testing.T) {
 	}
 	backend := httptest.NewServer(guest.h)
 	defer backend.Close()
-	res, err := http.Post(backend.URL+"/api/assistant/chat", "application/json", strings.NewReader(`{"stream":true,"question":"test"}`))
+	res, err := http.Post(backend.URL+"/api/assistant/chat", "application/json", strings.NewReader(jsonString(obj{"stream": true, "question": "test", "history": []obj{{"question": "old", "answer": strings.Repeat("旧", 5000)}, {"question": "recent", "answer": "ok"}}})))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -105,8 +116,9 @@ func TestAssistantSettingsAndStream(t *testing.T) {
 	}
 	input["enabled"] = false
 	input["clearKey"] = true
+	input["contextTokens"] = 0
 	saved := admin.call("PUT", "/admin/ai", jsonString(input), 200).(obj)
-	if saved["hasKey"] != false || saved["enabled"] != false {
+	if saved["contextTokens"] != float64(0) || saved["hasKey"] != false || saved["enabled"] != false {
 		t.Fatal("failed to clear")
 	}
 	guest.call("POST", "/assistant/chat", `{"question":"hi"}`, 503)

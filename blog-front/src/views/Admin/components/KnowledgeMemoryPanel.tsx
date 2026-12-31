@@ -1,3 +1,4 @@
+import { Button, Progress } from 'antd'
 import { useEffect, useRef, useState } from 'react'
 import { ReloadOutlined } from '@ant-design/icons'
 import { loadKnowledgeMemory, type KnowledgeMemory } from '../../../api/knowledge'
@@ -64,15 +65,16 @@ export default function KnowledgeMemoryPanel({
             {import.meta.env.DEV && import.meta.env.MODE === 'demo' ? '演示数据 · ' : ''}
             {new Date(m.sampled).toLocaleTimeString()} 更新
           </small>
-          <button
+          <Button
+            type="text"
+            rootClassName="uiAction"
             disabled={loading}
-            type="button"
             aria-label="刷新内存监控"
             title="每 30 秒自动更新，可手动刷新"
             onClick={() => void sample()}
           >
             <ReloadOutlined spin={loading} />
-          </button>
+          </Button>
         </div>
       </header>
       {error && <p role="alert">刷新失败，保留上次数据。{error}</p>}
@@ -80,9 +82,9 @@ export default function KnowledgeMemoryPanel({
         <div className="kbUsage">
           <div>
             <span>索引缓存</span>
-            <button type="button" onClick={adjust}>
+            <Button type="text" rootClassName="uiAction" onClick={adjust}>
               调整上限
-            </button>
+            </Button>
           </div>
           <div>
             <strong>
@@ -91,7 +93,13 @@ export default function KnowledgeMemoryPanel({
             </strong>
             <small>{m.limitBytes ? usage : '已关闭'}</small>
           </div>
-          <progress aria-label="缓存容量使用率" value={ratio} max={100} />
+          <Progress
+            showInfo={false}
+            size="small"
+            strokeColor="var(--accent)"
+            aria-label="缓存容量使用率"
+            percent={ratio}
+          />
           <small>
             {m.cachedDocs} 份已缓存 · {m.coldDocs} 份按需读取
           </small>

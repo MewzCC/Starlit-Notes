@@ -51,6 +51,7 @@ export interface ResetPasswordRequest {
 }
 
 export interface ArticleSummary {
+  pinned?: boolean
   isLiked?: boolean
   isFavorited?: boolean
   id: string

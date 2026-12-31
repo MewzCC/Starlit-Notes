@@ -97,7 +97,10 @@ export const getPost = (id: string) =>
   unwrap(request.get<ApiResponse<ArticleDetail>>(path(id), options))
 export const updatePost = (id: string, input: CreateArticleRequest) =>
   request.put<ApiResponse<ArticleDetail>>(path(id), input)
-export const changePost = (id: string, action: 'unpublish' | 'approve' | 'delete') =>
+export const changePost = (
+  id: string,
+  action: 'unpublish' | 'approve' | 'delete' | 'pin' | 'unpin',
+) =>
   unwrap(
     action === 'delete'
       ? request.delete<ApiResponse<null>>(path(id), options)

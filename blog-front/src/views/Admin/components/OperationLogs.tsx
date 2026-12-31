@@ -1,6 +1,7 @@
+import { Table, Button, DatePicker, Input, Pagination, Select } from 'antd'
+import dayjs from 'dayjs'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { CloseCircleOutlined, ReloadOutlined, SearchOutlined } from '@ant-design/icons'
-import { Pagination } from 'antd'
 import zhCN from 'antd/locale/zh_CN'
 import { getLogs, type OperationLog } from '../../../api/workspace'
 import { DeskDialog, LoadingState } from './WorkspaceUI'
@@ -10,7 +11,9 @@ const pageSize = 20
 function ipLabel(row: OperationLog) {
   const info = row.estimate
   if (!info || info.location === '未知') return row.location
-  return [info.location, info.provider, info.alternative && '各库结果不同'].filter(Boolean).join(' · ')
+  return [info.location, info.provider, info.alternative && '各库结果不同']
+    .filter(Boolean)
+    .join(' · ')
 }
 const formatTime = (value: string) => new Date(value).toLocaleString('zh-CN', { hour12: false })
 function boundary(value: string, end = false) {
@@ -66,15 +69,22 @@ export default function OperationLogs() {
           <h2>日志管理</h2>
           <p>按网络出口 IP 估算，使用代理时可能显示节点所在地</p>
         </div>
-        <button className="deskPrimary" onClick={refresh} disabled={loading}>
+        <Button
+          type="text"
+          rootClassName="uiAction"
+          className="deskPrimary"
+          onClick={refresh}
+          disabled={loading}
+        >
           <ReloadOutlined spin={loading} />
           刷新
-        </button>
+        </Button>
       </header>
       <div className="deskTools logTools">
         <label>
           <SearchOutlined />
-          <input
+          <Input
+            variant="borderless"
             type="search"
             aria-label="搜索日志"
             placeholder="搜索用户、IP 或操作内容"
@@ -82,108 +92,128 @@ export default function OperationLogs() {
             onChange={(e) => setQuery(e.target.value)}
           />
         </label>
-        <select
+        <Select
+          className="uiSelect"
           aria-label="用户类型"
           value={actor}
-          onChange={(e) => change({ actor: e.target.value })}
-        >
-          <option value="">全部身份</option>
-          <option value="guest">游客</option>
-          <option value="user">登录用户</option>
-        </select>
-        <select
+          onChange={(value: string) => change({ actor: value })}
+          options={[
+            { value: '', label: '全部身份' },
+            { value: 'guest', label: '游客' },
+            { value: 'user', label: '登录用户' },
+          ]}
+        />
+        <Select
+          className="uiSelect"
           aria-label="操作结果"
           value={outcome}
-          onChange={(e) => change({ result: e.target.value })}
-        >
-          <option value="">全部结果</option>
-          <option value="success">成功</option>
-          <option value="failure">失败</option>
-        </select>
+          onChange={(value: string) => change({ result: value })}
+          options={[
+            { value: '', label: '全部结果' },
+            { value: 'success', label: '成功' },
+            { value: 'failure', label: '失败' },
+          ]}
+        />
         <div className="logDates" role="group" aria-label="操作日期范围">
-          <input
-            type="date"
+          <DatePicker
             aria-label="开始日期"
-            value={start}
-            max={end || undefined}
-            onChange={(e) => change({ start: e.target.value })}
+            value={start ? dayjs(start) : null}
+            maxDate={end ? dayjs(end) : undefined}
+            onChange={(date) => change({ start: date?.format('YYYY-MM-DD') ?? '' })}
           />
           <span>至</span>
-          <input
-            type="date"
+          <DatePicker
             aria-label="结束日期"
-            value={end}
-            min={start || undefined}
-            onChange={(e) => change({ end: e.target.value })}
+            value={end ? dayjs(end) : null}
+            minDate={start ? dayjs(start) : undefined}
+            onChange={(date) => change({ end: date?.format('YYYY-MM-DD') ?? '' })}
           />
-          <button
+          <Button
+            type="text"
+            rootClassName="uiAction"
             aria-label="清除日期"
             title="清除日期"
             disabled={!start && !end}
             onClick={() => change({ start: '', end: '' })}
           >
             <CloseCircleOutlined />
-          </button>
+          </Button>
         </div>
       </div>
       <section className="deskPanel logPanel" aria-label="操作日志">
         <div className="logScroll" ref={scrollArea} aria-busy={loading}>
-          <table aria-label="操作记录">
-            <colgroup>
-              <col style={{ width: '15%' }} />
-              <col style={{ width: '16%' }} />
-              <col style={{ width: '14%' }} />
-              <col />
-              <col style={{ width: '18%' }} />
-              <col style={{ width: 94 }} />
-              <col style={{ width: 62 }} />
-            </colgroup>
-            <thead>
-              <tr>
-                <th>操作时间</th>
-                <th>操作人</th>
-                <th>操作类型</th>
-                <th>操作内容</th>
-                <th>IP / 出口位置</th>
-                <th>结果</th>
-                <th>详情</th>
-              </tr>
-            </thead>
-            <tbody>
-              {!error &&
-                data?.list.map((row) => (
-                  <tr key={row.id}>
-                    <td>
-                      <time dateTime={row.createdAt}>
-                        {new Date(row.createdAt).toLocaleDateString('zh-CN')}
-                        <small>
-                          {new Date(row.createdAt).toLocaleTimeString('zh-CN', { hour12: false })}
-                        </small>
-                      </time>
-                    </td>
-                    <td>
-                      {row.actor}
-                      <small title={row.userId || row.visitorId}>
-                        {row.userId || row.visitorId}
+          <Table<OperationLog>
+            aria-label="操作记录"
+            pagination={false}
+            tableLayout="fixed"
+            rowKey="id"
+            dataSource={error ? [] : data?.list}
+            locale={{ emptyText: null }}
+            columns={[
+              {
+                title: '操作时间',
+                width: '15%',
+                render: (_, row) => (
+                  <>
+                    <time dateTime={row.createdAt}>
+                      {new Date(row.createdAt).toLocaleDateString('zh-CN')}
+                      <small>
+                        {new Date(row.createdAt).toLocaleTimeString('zh-CN', { hour12: false })}
                       </small>
-                    </td>
-                    <td title={row.action}>{row.action}</td>
-                    <td title={row.content || row.endpoint}>{row.content || row.endpoint}</td>
-                    <td title={row.ip}>
-                      {row.ip}
-                      <small title={ipLabel(row)}>{ipLabel(row)}</small>
-                      {row.estimate?.network && (
-                        <small title={row.estimate.network}>{row.estimate.network}</small>
-                      )}
-                    </td>
-                    <td>{result(row.status)}</td>
-                    <td>
-                      <button onClick={() => select(row)}>查看</button>
-                    </td>
-                  </tr>
-                ))}
-            </tbody>
-          </table>
+                    </time>
+                  </>
+                ),
+              },
+              {
+                title: '操作人',
+                width: '16%',
+                render: (_, row) => (
+                  <>
+                    {row.actor}
+                    <small title={row.userId || row.visitorId}>{row.userId || row.visitorId}</small>
+                  </>
+                ),
+              },
+              {
+                title: '操作类型',
+                width: '14%',
+                onCell: (row) => ({ title: row.action }),
+                render: (_, row) => <>{row.action}</>,
+              },
+              {
+                title: '操作内容',
+                width: undefined,
+                onCell: (row) => ({ title: row.content || row.endpoint }),
+                render: (_, row) => <>{row.content || row.endpoint}</>,
+              },
+              {
+                title: 'IP / 出口位置',
+                width: '18%',
+                onCell: (row) => ({ title: row.ip }),
+                render: (_, row) => (
+                  <>
+                    {row.ip}
+                    <small title={ipLabel(row)}>{ipLabel(row)}</small>
+                    {row.estimate?.network && (
+                      <small title={row.estimate.network}>{row.estimate.network}</small>
+                    )}
+                  </>
+                ),
+              },
+              { title: '结果', width: 94, render: (_, row) => <>{result(row.status)}</> },
+              {
+                title: '详情',
+                width: 62,
+                render: (_, row) => (
+                  <>
+                    <Button type="text" rootClassName="uiAction" onClick={() => select(row)}>
+                      查看
+                    </Button>
+                  </>
+                ),
+              },
+            ]}
+          />
           {error || !data ? (
             <LoadingState error={error} retry={refresh} />
           ) : (

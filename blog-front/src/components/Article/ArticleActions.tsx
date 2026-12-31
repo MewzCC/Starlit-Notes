@@ -1,3 +1,4 @@
+import { Button } from 'antd'
 import { useState } from 'react'
 import { LikeOutlined, LikeFilled, StarOutlined, StarFilled, LinkOutlined } from '@ant-design/icons'
 import type { ArticleDetail } from '../../types/api'
@@ -30,7 +31,9 @@ export default function ArticleActions({
   }
   return (
     <div className="articleActions">
-      <button
+      <Button
+        type="text"
+        rootClassName="uiAction"
         className="journalChip"
         aria-label="点赞"
         aria-pressed={article.isLiked}
@@ -38,8 +41,10 @@ export default function ArticleActions({
         disabled={busy}
       >
         {article.isLiked ? <LikeFilled /> : <LikeOutlined />} {article.likes}
-      </button>
-      <button
+      </Button>
+      <Button
+        type="text"
+        rootClassName="uiAction"
         className="journalChip"
         aria-label="收藏"
         aria-pressed={article.isFavorited}
@@ -47,10 +52,16 @@ export default function ArticleActions({
         disabled={busy}
       >
         {article.isFavorited ? <StarFilled /> : <StarOutlined />} {article.favorites}
-      </button>
-      <button className="journalChip" onClick={() => run(onShare)} disabled={busy}>
+      </Button>
+      <Button
+        type="text"
+        rootClassName="uiAction"
+        className="journalChip"
+        onClick={() => run(onShare)}
+        disabled={busy}
+      >
         <LinkOutlined /> 复制链接
-      </button>
+      </Button>
     </div>
   )
 }

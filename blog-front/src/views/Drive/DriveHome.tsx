@@ -1,4 +1,6 @@
+import { Button, Collapse, Modal, Select, Typography } from 'antd'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { dialogKeyboard, useDialogReturnFocus } from '../../components/dialogKeyboard'
 import type { Route } from '../../types/route'
 import type { User, ArticleSummary } from '../../types/api'
 import { getBloggerProfile } from '../../api/user'
@@ -196,9 +198,7 @@ export default function DriveHome({
   )
   const actions = useRef({ setPanel, enableGuestbook, onNavigate })
   actions.current = { setPanel, enableGuestbook, onNavigate }
-  const panelRef = useRef<HTMLElement>(null),
-    returnFocus = useRef<HTMLElement | null>(null)
-  const modalOpen = useRef(false)
+  useDialogReturnFocus(!!panel || help)
   const visibleStations = travelStops.filter((s) => s.id !== 'guestbook' || enableGuestbook)
 
   useEffect(() => {
@@ -214,7 +214,7 @@ export default function DriveHome({
         if (alive && r.data.code === 200) setProfile(r.data.data)
       })
       .catch(() => undefined)
-    void getArticles({ page: 1, pageSize: 20 }, true)
+    void getArticles({ page: 1, pageSize: 20, feed: true }, true)
       .then((r) => {
         if (!alive) return
         if (r.data.code === 200) {
@@ -328,7 +328,7 @@ export default function DriveHome({
       }
       if ((e.target as HTMLElement).closest('input,textarea,select,[contenteditable="true"]'))
         return
-      if (e.code === 'Escape') {
+      if (e.code === 'Escape' && !e.defaultPrevented) {
         setPanel(null)
         setHelp(false)
         setPaused(false)
@@ -390,41 +390,6 @@ export default function DriveHome({
       touch.current = { throttle: 0, steer: 0, brake: false, boost: false }
     }
   }, [panel, paused, help, reading, viewpoint, error])
-  useEffect(() => {
-    if (reading || (!panel && !help)) {
-      if (!reading && modalOpen.current) returnFocus.current?.focus()
-      modalOpen.current = false
-      return
-    }
-    if (!modalOpen.current) returnFocus.current = document.activeElement as HTMLElement
-    modalOpen.current = true
-    if (panelRef.current) {
-      panelRef.current.scrollTop = 0
-      const scroll = panelRef.current.querySelector('.drift__panel-scroll')
-      if (scroll) scroll.scrollTop = 0
-      panelRef.current.focus()
-    }
-    const trap = (e: KeyboardEvent) => {
-      if (e.key !== 'Tab' || !panelRef.current) return
-      const nodes = [
-        ...panelRef.current.querySelectorAll<HTMLElement>('button,a,input,select,[tabindex="0"]'),
-      ].filter((e) => !e.hasAttribute('disabled'))
-      const first = nodes[0],
-        last = nodes[nodes.length - 1]
-      if (
-        e.shiftKey &&
-        (document.activeElement === first || document.activeElement === panelRef.current)
-      ) {
-        e.preventDefault()
-        last?.focus()
-      } else if (!e.shiftKey && document.activeElement === last) {
-        e.preventDefault()
-        first?.focus()
-      }
-    }
-    document.addEventListener('keydown', trap)
-    return () => document.removeEventListener('keydown', trap)
-  }, [panel, help, reading])
   const visitCount = telemetry.visited.length
   const previousVisits = useRef<StationId[]>([])
   useEffect(() => {
@@ -601,7 +566,9 @@ export default function DriveHome({
       )}
       {!error && (
         <div className="drift__tools">
-          <button
+          <Button
+            type="text"
+            rootClassName="uiAction"
             onClick={() => {
               setDayCycle(false)
               setTheme(sceneDark ? 'light' : 'dark')
@@ -609,8 +576,10 @@ export default function DriveHome({
             aria-label={sceneDark ? '切换到白天' : '切换到夜晚'}
           >
             {sceneDark ? <SunOutlined /> : <MoonOutlined />}
-          </button>
-          <button
+          </Button>
+          <Button
+            type="text"
+            rootClassName="uiAction"
             aria-label={sound ? '关闭声音' : '开启声音'}
             aria-pressed={sound}
             onClick={() => {
@@ -619,20 +588,27 @@ export default function DriveHome({
             }}
           >
             {sound ? <SoundOutlined /> : <MutedOutlined />}
-          </button>
+          </Button>
           {!arriving && (
-            <button
+            <Button
+              type="text"
+              rootClassName="uiAction"
               aria-label="打开取景器"
               aria-keyshortcuts="P"
               title="海岛取景（P）"
               onClick={openCamera}
             >
               <CameraOutlined />
-            </button>
+            </Button>
           )}
-          <button aria-label="打开操作说明" onClick={() => setHelp(true)}>
+          <Button
+            type="text"
+            rootClassName="uiAction"
+            aria-label="打开操作说明"
+            onClick={() => setHelp(true)}
+          >
             <QuestionCircleOutlined />
-          </button>
+          </Button>
         </div>
       )}
       {!arriving && !error && viewpoint === undefined && (
@@ -668,11 +644,17 @@ export default function DriveHome({
           </h1>
           <p>{profile?.bio || '在书店读文章，在车库看创作。想认识我，就去灯塔看看。'}</p>
           <div className="drift__welcome-actions">
-            <button className="drift__primary" onClick={start} disabled={!ready}>
+            <Button
+              type="text"
+              rootClassName="uiAction"
+              className="drift__primary"
+              onClick={start}
+              disabled={!ready}
+            >
               <CarOutlined aria-hidden="true" />
               出发，环岛兜风
               <ArrowRightOutlined aria-hidden="true" />
-            </button>
+            </Button>
           </div>
         </section>
       )}
@@ -702,14 +684,16 @@ export default function DriveHome({
             <small>{nearby.en}</small>
             <strong>{nearby.name}</strong>
             <p>{nearby.description}</p>
-            <button
+            <Button
+              type="text"
+              rootClassName="uiAction"
               onClick={() => {
                 engineRef.current?.readHere()
                 onNavigate(chapters[nearby.id])
               }}
             >
               {PassingIcon && <PassingIcon aria-hidden="true" />} {stationCard[nearby.id].action}
-            </button>
+            </Button>
             <span className="drift__parking-note">减速驶入光圈 · 停稳自动展开</span>
           </div>
         </aside>
@@ -719,11 +703,13 @@ export default function DriveHome({
           <div className="drift__error" role="alert">
             <strong>换一种方式逛逛小岛</strong>
             <p>3D 场景暂时无法显示。选择一座地标，照样可以打开明信片。</p>
-            <details>
-              <summary>查看原因</summary>
-              {error}
-            </details>
-            <button
+            <Collapse
+              ghost
+              items={[{ key: 'content', label: <>查看原因</>, children: <>{error}</> }]}
+            />
+            <Button
+              type="text"
+              rootClassName="uiAction"
               onClick={() => {
                 leaveCar()
                 setTelemetry(initialTelemetry)
@@ -735,19 +721,27 @@ export default function DriveHome({
               }}
             >
               <ReloadOutlined /> 重新加载 3D
-            </button>
-            <button onClick={() => setPanel('map')}>打开文字导航</button>
+            </Button>
+            <Button type="text" rootClassName="uiAction" onClick={() => setPanel('map')}>
+              打开文字导航
+            </Button>
           </div>
           <nav aria-label="岛屿站点" className="drift__offline-grid">
             {chapterOrder.map((id) => {
               const stop = visibleStations.find((s) => s.id === id)
               return (
                 stop && (
-                  <button key={id} aria-label={'前往' + stop.name} onClick={() => goStation(id)}>
+                  <Button
+                    type="text"
+                    rootClassName="uiAction"
+                    key={id}
+                    aria-label={'前往' + stop.name}
+                    onClick={() => goStation(id)}
+                  >
                     <StationArt id={id} />
                     <strong>{stop.name.split(' / ')[0]}</strong>
                     <span>{stationCard[id].action}</span>
-                  </button>
+                  </Button>
                 )
               )
             })}
@@ -761,7 +755,9 @@ export default function DriveHome({
             const Symbol = stationSymbols[s.id]
             const visited = telemetry.visited.includes(s.id)
             return (
-              <button
+              <Button
+                type="text"
+                rootClassName="uiAction"
                 key={s.id}
                 ref={(el) => {
                   buttons.current[s.id] = el
@@ -777,10 +773,12 @@ export default function DriveHome({
                   {visited && (!extra || driving) ? <CheckOutlined /> : <Symbol />}
                 </span>
                 <strong>{s.name.split(' / ')[1]}</strong>
-              </button>
+              </Button>
             )
           })}
-          <button
+          <Button
+            type="text"
+            rootClassName="uiAction"
             ref={(el) => {
               buttons.current.mailbox = el
             }}
@@ -795,12 +793,14 @@ export default function DriveHome({
             </span>
             <strong>信箱</strong>
             {unread > 0 && <b>{unread > 99 ? '99+' : unread}</b>}
-          </button>
+          </Button>
         </nav>
       )}
       {!arriving && !error && (
         <div className="drift__map">
-          <button
+          <Button
+            type="text"
+            rootClassName="uiAction"
             className="drift__map-open"
             aria-label="打开岛屿地图"
             onClick={() => setPanel('map')}
@@ -822,10 +822,15 @@ export default function DriveHome({
                 '岛屿地图'
               )}
             </span>
-          </button>
-          <button className="drift__wildlife-link" onClick={() => setPanel('wildlife')}>
+          </Button>
+          <Button
+            type="text"
+            rootClassName="uiAction"
+            className="drift__wildlife-link"
+            onClick={() => setPanel('wildlife')}
+          >
             <TeamOutlined aria-hidden="true" /> 岛民图鉴
-          </button>
+          </Button>
         </div>
       )}
       {driving && telemetry.lastHit && !panel && !help && (
@@ -881,31 +886,50 @@ export default function DriveHome({
           </div>
           {driving && (
             <div className="drift__dashboard-actions">
-              <button
+              <Button
+                type="text"
+                rootClassName="uiAction"
                 onClick={() => (paused ? resumeDriving() : setPaused(true))}
                 aria-label={paused ? '继续驾驶' : '暂停驾驶'}
               >
                 {paused ? <PlayCircleOutlined /> : <PauseOutlined />}
-              </button>
-              <button
+              </Button>
+              <Button
+                type="text"
+                rootClassName="uiAction"
                 aria-label={overview ? '切换到跟车镜头' : '切换到全岛镜头'}
                 onClick={() => setOverview((v) => !v)}
               >
                 <AimOutlined />
                 {overview ? '跟车' : '全岛'}
-              </button>
-              <button onClick={() => engineRef.current?.reset()} aria-label="回到出发点">
+              </Button>
+              <Button
+                type="text"
+                rootClassName="uiAction"
+                onClick={() => engineRef.current?.reset()}
+                aria-label="回到出发点"
+              >
                 <ReloadOutlined />
                 复位
-              </button>
-              <button onClick={() => setPanel('map')} aria-label="目录 ☰">
+              </Button>
+              <Button
+                type="text"
+                rootClassName="uiAction"
+                onClick={() => setPanel('map')}
+                aria-label="目录 ☰"
+              >
                 <EnvironmentOutlined />
                 目录
-              </button>
-              <button onClick={leaveCar} aria-label="结束驾驶，返回岛屿主页">
+              </Button>
+              <Button
+                type="text"
+                rootClassName="uiAction"
+                onClick={leaveCar}
+                aria-label="结束驾驶，返回岛屿主页"
+              >
                 <HomeOutlined />
                 下车
-              </button>
+              </Button>
             </div>
           )}
         </footer>
@@ -913,38 +937,64 @@ export default function DriveHome({
       {paused && !panel && !help && (
         <div className="drift__pause">
           <strong>停一下，也很好。</strong>
-          <button className="drift__primary" onClick={resumeDriving}>
+          <Button
+            type="text"
+            rootClassName="uiAction"
+            className="drift__primary"
+            onClick={resumeDriving}
+          >
             继续旅程 ▶
-          </button>
+          </Button>
         </div>
       )}
       {(panel || help) && (
-        <div
-          className={`drift__modal-shade${station && !help ? ' drift__modal-shade--arrival' : ''}`}
-          onClick={close}
+        <Modal
+          key={help ? 'help' : panel}
+          open
+          getContainer={false}
+          title={
+            help ? '驾驶帮助' : panel === 'wildlife' ? '岛民图鉴' : (station?.name ?? '岛屿地图')
+          }
+          classNames={{
+            header: 'uiDialogLabel',
+            wrapper:
+              station && !help
+                ? 'drift__modal-shade drift__modal-shade--arrival'
+                : 'drift__modal-shade',
+          }}
+          className="drift__panelFrame"
+          wrapProps={dialogKeyboard(close)}
+          width="100%"
+          footer={null}
+          closable={false}
+          styles={{ mask: { background: 'transparent', backdropFilter: 'none' } }}
+          maskTransitionName=""
+          transitionName=""
+          onCancel={close}
         >
           <section
-            key={help ? 'help' : panel}
             className={`drift__panel${station && !help ? ' drift__panel--arrival' : ''}`}
             data-station={help ? undefined : station?.id}
             data-guide={(panel === 'wildlife' && !help) || undefined}
             style={
               station ? ({ '--station-color': station.color } as React.CSSProperties) : undefined
             }
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="drift-panel-title"
-            ref={panelRef}
-            tabIndex={-1}
-            onClick={(e) => e.stopPropagation()}
           >
             <div className="drift__panel-scroll">
-              <button className="drift__close" onClick={close} aria-label="关闭面板">
+              <Button
+                type="text"
+                rootClassName="uiAction"
+                className="drift__close"
+                onClick={close}
+                aria-label="关闭面板"
+              >
                 <CloseOutlined />
-              </button>
+              </Button>
               <div className="drift__panel-content">
                 {station && !help && (
-                  <button
+                  <Button
+                    type="text"
+                    rootClassName="uiAction"
                     className="drift__arrival-header"
                     onClick={() => onNavigate(chapters[station.id])}
                     aria-label={'翻开' + station.name.split(' / ')[1] + '明信片'}
@@ -963,7 +1013,7 @@ export default function DriveHome({
                       {stationCard[station.id].action}
                       <ArrowRightOutlined />
                     </span>
-                  </button>
+                  </Button>
                 )}
                 <div className="drift__eyebrow">
                   {help
@@ -978,12 +1028,14 @@ export default function DriveHome({
                   ) : panel === 'wildlife' ? (
                     '岛民图鉴'
                   ) : station ? (
-                    <button
+                    <Button
+                      type="text"
+                      rootClassName="uiAction"
                       className="drift__station-title"
                       onClick={() => onNavigate(chapters[station.id])}
                     >
                       {station.name}
-                    </button>
+                    </Button>
                   ) : (
                     '岛屿地图'
                   )}
@@ -1018,14 +1070,17 @@ export default function DriveHome({
                     </dl>
                     <label className="drift__quality">
                       画面质量
-                      <select
+                      <Select
+                        className="uiSelect"
+                        aria-label="画面质量"
                         value={quality}
-                        onChange={(e) => setQuality(e.target.value as IslandSettings['quality'])}
-                      >
-                        <option value="auto">自动适应设备</option>
-                        <option value="high">高画质</option>
-                        <option value="low">节能模式</option>
-                      </select>
+                        onChange={(value: string) => setQuality(value as IslandSettings['quality'])}
+                        options={[
+                          { value: 'auto', label: '自动适应设备' },
+                          { value: 'high', label: '高画质' },
+                          { value: 'low', label: '节能模式' },
+                        ]}
+                      />
                     </label>
                     <p className="drift__fine-print">
                       点时钟固定或恢复昼夜，旁边的滑杆可调时间和海风。点相机或按 P
@@ -1065,7 +1120,9 @@ export default function DriveHome({
                       {visibleStations.map((s) => {
                         const Icon = stationSymbols[s.id]
                         return (
-                          <button
+                          <Button
+                            type="text"
+                            rootClassName="uiAction"
                             key={s.id}
                             onClick={() => goStation(s.id)}
                             style={{ '--station-color': s.color } as React.CSSProperties}
@@ -1075,21 +1132,25 @@ export default function DriveHome({
                             </span>
                             <strong>{s.name}</strong>
                             <ArrowRightOutlined aria-hidden="true" />
-                          </button>
+                          </Button>
                         )
                       })}
                     </div>
                     <div className="drift__atlas-actions">
                       {!error && (
-                        <button
+                        <Button
+                          type="text"
+                          rootClassName="uiAction"
                           className="drift__wildlife-link"
                           onClick={() => setPanel('wildlife')}
                         >
                           <TeamOutlined aria-hidden="true" /> 岛民图鉴
-                        </button>
+                        </Button>
                       )}
                       {!driving && !error && (
-                        <button
+                        <Button
+                          type="text"
+                          rootClassName="uiAction"
                           className="drift__primary"
                           onClick={() => {
                             close()
@@ -1098,7 +1159,7 @@ export default function DriveHome({
                           disabled={!ready || !!error}
                         >
                           <CarOutlined aria-hidden="true" /> 开始驾驶
-                        </button>
+                        </Button>
                       )}
                     </div>
                   </>
@@ -1152,17 +1213,20 @@ export default function DriveHome({
                           <p>书架正在整理，下一篇故事很快到来。</p>
                         ) : (
                           shelf.slice(0, 6).map((a, i) => (
-                            <button
+                            <Button
+                              type="text"
+                              rootClassName="uiAction"
                               key={a.id}
+                              data-pinned={(panel === 'notes' && a.pinned) || undefined}
                               onClick={() => onNavigate({ name: 'article', params: { id: a.id } })}
                             >
-                              <span>0{i + 1}</span>
+                              <span>{panel === 'notes' && a.pinned ? '置顶' : '0' + (i + 1)}</span>
                               <div>
                                 <strong>{a.title}</strong>
                                 <small>{a.summary || a.publishDate}</small>
                               </div>
                               <b>↗</b>
-                            </button>
+                            </Button>
                           ))
                         )}
                       </div>
@@ -1179,12 +1243,14 @@ export default function DriveHome({
                       </div>
                     )}
                     {station && (
-                      <button
+                      <Button
+                        type="text"
+                        rootClassName="uiAction"
                         className="drift__primary"
                         onClick={() => onNavigate(chapters[station.id])}
                       >
                         {stationCard[station.id].open} <ArrowRightOutlined />
-                      </button>
+                      </Button>
                     )}
                     {panel === 'about' && enableSocials && profile?.socials && (
                       <div className="drift__socials">
@@ -1193,9 +1259,14 @@ export default function DriveHome({
                           .map(([key, url]) => {
                             const href = key === 'email' ? `mailto:${url}` : url
                             return /^(https?:\/\/|mailto:)/i.test(href) ? (
-                              <a key={key} href={href} target="_blank" rel="noreferrer">
+                              <Typography.Link
+                                key={key}
+                                href={href}
+                                target="_blank"
+                                rel="noreferrer"
+                              >
                                 {key} ↗
-                              </a>
+                              </Typography.Link>
                             ) : null
                           })}
                       </div>
@@ -1205,7 +1276,7 @@ export default function DriveHome({
               </div>
             </div>
           </section>
-        </div>
+        </Modal>
       )}
     </main>
   )

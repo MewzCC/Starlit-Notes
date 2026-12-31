@@ -1,5 +1,7 @@
+import { Button, Input, Select } from 'antd'
 import { useCallback, useEffect, useState } from 'react'
 import {
+  PushpinFilled,
   DeleteOutlined,
   EditOutlined,
   SearchOutlined,
@@ -13,7 +15,14 @@ import { DeskDialog, LoadingState } from './WorkspaceUI'
 import { errorText, useResource } from './useResource'
 
 const statuses = { approved: '已发布', draft: '已下架', pending: '待审核', rejected: '已驳回' }
-const verbs = { delete: '删除', unpublish: '下架', approve: '发布' }
+const hints = {
+  pin: '将在经典博客首页和海岛书架顶部展示，并替换当前置顶文章。',
+  unpin: '文章将回到原来的发布时间位置。',
+  unpublish: '访客将无法阅读，置顶也会取消。',
+  approve: '发布后所有访客均可阅读。',
+  delete: '评论和互动数据也会永久删除。',
+}
+const verbs = { pin: '置顶', unpin: '取消置顶', delete: '删除', unpublish: '下架', approve: '发布' }
 const pageSize = 10
 export default function PostManager({
   onWrite,
@@ -47,7 +56,8 @@ export default function PostManager({
     try {
       await changePost(action.post.id, action.type)
       setAction(undefined)
-      if (page > 1 && data?.list.length === 1 && (status || action.type === 'delete'))
+      if (action.type === 'pin' && page > 1) setPage(1)
+      else if (page > 1 && data?.list.length === 1 && (status || action.type === 'delete'))
         setPage(page - 1)
       else refresh()
     } catch (err) {
@@ -63,36 +73,40 @@ export default function PostManager({
           <h2>文章管理</h2>
           <p>共 {data?.total ?? '—'} 篇文章</p>
         </div>
-        <button className="deskPrimary" onClick={() => onWrite()}>
+        <Button
+          type="text"
+          rootClassName="uiAction"
+          className="deskPrimary"
+          onClick={() => onWrite()}
+        >
           <EditOutlined />
           写文章
-        </button>
+        </Button>
       </header>
       <div className="deskTools">
         <label>
           <SearchOutlined />
-          <input
+          <Input
+            variant="borderless"
             type="search"
             placeholder="搜索标题、摘要或正文"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
         </label>
-        <select
+        <Select
+          className="uiSelect"
           aria-label="发布状态"
           value={status}
-          onChange={(e) => {
-            setStatus(e.target.value)
+          onChange={(value: string) => {
+            setStatus(value)
             setPage(1)
           }}
-        >
-          <option value="">全部状态</option>
-          {Object.entries(statuses).map(([k, v]) => (
-            <option key={k} value={k}>
-              {v}
-            </option>
-          ))}
-        </select>
+          options={[
+            { value: '', label: '全部状态' },
+            ...Object.entries(statuses).map(([value, label]) => ({ value, label })),
+          ]}
+        />
       </div>
       {loading || !data || error ? (
         <LoadingState error={error} retry={refresh} />
@@ -109,12 +123,19 @@ export default function PostManager({
               <article key={post.id}>
                 <img src={post.cover || noteCover(post.id)} alt="" />
                 <div className="postInfo">
-                  <button
+                  <Button
+                    type="text"
+                    rootClassName="uiAction"
                     onClick={() => (state === 'approved' ? onRead(post.id) : onWrite(post.id))}
                   >
                     {post.title}
-                  </button>
+                  </Button>
                   <small>
+                    {post.pinned && (
+                      <strong className="postPin">
+                        <PushpinFilled /> 已置顶 ·{' '}
+                      </strong>
+                    )}
                     {post.category} · {post.publishDate.slice(0, 10)} ·{' '}
                     {post.views.toLocaleString()} 阅读
                   </small>
@@ -123,31 +144,58 @@ export default function PostManager({
                   {statuses[state]}
                 </span>
                 <div className="postButtons">
-                  <button onClick={() => onWrite(post.id)}>编辑</button>
-                  <button onClick={() => setAction({ post, type: toggle })}>{verbs[toggle]}</button>
-                  <button
+                  {state === 'approved' && (
+                    <Button
+                      type="text"
+                      rootClassName="uiAction"
+                      onClick={() => setAction({ post, type: post.pinned ? 'unpin' : 'pin' })}
+                    >
+                      {post.pinned ? '取消置顶' : '置顶'}
+                    </Button>
+                  )}
+                  <Button type="text" rootClassName="uiAction" onClick={() => onWrite(post.id)}>
+                    编辑
+                  </Button>
+                  <Button
+                    type="text"
+                    rootClassName="uiAction"
+                    onClick={() => setAction({ post, type: toggle })}
+                  >
+                    {verbs[toggle]}
+                  </Button>
+                  <Button
+                    type="text"
+                    rootClassName="uiAction"
                     onClick={() => setAction({ post, type: 'delete' })}
                     aria-label={'删除 ' + post.title}
                   >
                     <DeleteOutlined />
-                  </button>
+                  </Button>
                 </div>
               </article>
             )
           })}
           {data.total > pageSize && (
             <footer>
-              <button aria-label="上一页" disabled={page === 1} onClick={() => setPage(page - 1)}>
+              <Button
+                type="text"
+                rootClassName="uiAction"
+                aria-label="上一页"
+                disabled={page === 1}
+                onClick={() => setPage(page - 1)}
+              >
                 <LeftOutlined />
-              </button>
+              </Button>
               {page} / {Math.ceil(data.total / pageSize)}
-              <button
+              <Button
+                type="text"
+                rootClassName="uiAction"
                 aria-label="下一页"
                 disabled={page * pageSize >= data.total}
                 onClick={() => setPage(page + 1)}
               >
                 <RightOutlined />
-              </button>
+              </Button>
             </footer>
           )}
         </section>
@@ -164,15 +212,13 @@ export default function PostManager({
         >
           <p>
             确定{verbs[action.type]}《{action.post.title}》吗？
-            {action.type === 'delete'
-              ? '评论和互动数据也会永久删除。'
-              : action.type === 'unpublish'
-                ? '访客将无法阅读，之后可重新发布。'
-                : '发布后所有访客均可阅读。'}
+            {hints[action.type]}
           </p>
           {issue && <p role="alert">{issue}</p>}
           <footer>
-            <button
+            <Button
+              type="text"
+              rootClassName="uiAction"
               disabled={busy}
               onClick={() => {
                 setAction(undefined)
@@ -180,10 +226,16 @@ export default function PostManager({
               }}
             >
               取消
-            </button>
-            <button className="deskPrimary" disabled={busy} onClick={apply}>
+            </Button>
+            <Button
+              type="text"
+              rootClassName="uiAction"
+              className="deskPrimary"
+              disabled={busy}
+              onClick={apply}
+            >
               确认{verbs[action.type]}
-            </button>
+            </Button>
           </footer>
         </DeskDialog>
       )}

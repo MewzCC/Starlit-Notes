@@ -1,3 +1,4 @@
+@layer antd, controls;
 /* 导入变量和主题文件 */
 @import './variables.css';
 @import './dark.css';
@@ -25,7 +26,9 @@ body {
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  transition: background 0.35s ease, color 0.35s ease;
+  transition:
+    background 0.35s ease,
+    color 0.35s ease;
 }
 
 a {
@@ -72,7 +75,11 @@ a {
   text-transform: uppercase;
   backdrop-filter: blur(14px);
   box-shadow: var(--shadow-lg);
-  transition: transform var(--transition-fast), background var(--transition-normal), border-color var(--transition-normal), color var(--transition-normal);
+  transition:
+    transform var(--transition-fast),
+    background var(--transition-normal),
+    border-color var(--transition-normal),
+    color var(--transition-normal);
   color: var(--text-primary);
   background: var(--glass-bg);
 }
@@ -96,8 +103,6 @@ a {
 *::after {
   box-sizing: border-box;
 }
-
-
 
 @media (prefers-reduced-motion: reduce) {
   .appView,

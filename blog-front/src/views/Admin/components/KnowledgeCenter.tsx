@@ -1,3 +1,4 @@
+import { Button, Checkbox, Form, Input, Select } from 'antd'
 import { useState } from 'react'
 import { PlusOutlined, SyncOutlined, SearchOutlined } from '@ant-design/icons'
 import { message } from '../../../components/Message/MessageProvider'
@@ -41,17 +42,17 @@ function RetrievalSettings({
 }) {
   const [s, set] = useState(initial)
   return (
-    <form
+    <Form
       className="kbForm"
-      onSubmit={(e) => {
-        e.preventDefault()
+      onFinish={() => {
         onSave(s)
       }}
     >
       <h3>索引缓存</h3>
       <label className="kbLimit">
         缓存容量上限（MiB）
-        <input
+        <Input
+          variant="borderless"
           id="kb-cache-limit"
           type="number"
           min={0}
@@ -79,7 +80,8 @@ function RetrievalSettings({
       <div className="kbFields">
         <label>
           每段字数上限
-          <input
+          <Input
+            variant="borderless"
             required
             type="number"
             min="200"
@@ -90,7 +92,8 @@ function RetrievalSettings({
         </label>
         <label>
           最多引用片段
-          <input
+          <Input
+            variant="borderless"
             required
             type="number"
             min="1"
@@ -104,7 +107,8 @@ function RetrievalSettings({
         {fields.map((field, i) => (
           <label key={field}>
             {field}权重
-            <input
+            <Input
+              variant="borderless"
               required
               type="number"
               min="0"
@@ -123,28 +127,34 @@ function RetrievalSettings({
       </div>
       <label>
         同义词 · 每行一组，用逗号分隔
-        <textarea
+        <Input.TextArea
+          variant="borderless"
           rows={6}
           maxLength={4000}
           value={s.synonyms}
           onChange={(e) => set({ ...s, synonyms: e.target.value })}
         />
       </label>
-      <label className="kbCheck">
-        <input
-          type="checkbox"
-          checked={s.rewrite}
-          onChange={(e) => set({ ...s, rewrite: e.target.checked })}
-        />
+      <Checkbox
+        className="kbCheck"
+        checked={s.rewrite}
+        onChange={(e) => set({ ...s, rewrite: e.target.checked })}
+      >
         未命中时用对话模型改写问题
-      </label>
+      </Checkbox>
       <small>仅在已启用对话模型时生效。会额外发送一次问题，最多等待 5 秒。</small>
       <div>
-        <button className="deskPrimary" disabled={busy || !s.weights.some(Boolean)}>
+        <Button
+          type="text"
+          rootClassName="uiAction"
+          htmlType="submit"
+          className="deskPrimary"
+          disabled={busy || !s.weights.some(Boolean)}
+        >
           保存检索设置
-        </button>
+        </Button>
       </div>
-    </form>
+    </Form>
   )
 }
 function RetrievalTest() {
@@ -158,10 +168,9 @@ function RetrievalTest() {
       <small>
         查看发送给助手的候选片段，不生成回答，不计入问答统计。开启问题改写后，未命中时会调用对话模型。
       </small>
-      <form
+      <Form
         className="kbBar"
-        onSubmit={async (e) => {
-          e.preventDefault()
+        onFinish={async () => {
           setPending(true)
           setResult(undefined)
           setError('')
@@ -174,7 +183,8 @@ function RetrievalTest() {
           }
         }}
       >
-        <input
+        <Input
+          variant="borderless"
           disabled={pending}
           aria-label="测试问题"
           placeholder="输入访客可能提出的问题"
@@ -182,11 +192,17 @@ function RetrievalTest() {
           maxLength={500}
           onChange={(e) => setQ(e.target.value)}
         />
-        <button className="deskPrimary" disabled={pending || !q.trim()}>
+        <Button
+          type="text"
+          rootClassName="uiAction"
+          htmlType="submit"
+          className="deskPrimary"
+          disabled={pending || !q.trim()}
+        >
           <SearchOutlined />
           {pending ? '检索中…' : '开始检索'}
-        </button>
-      </form>
+        </Button>
+      </Form>
       {error && <p role="alert">{error}</p>}
       {result && (
         <div aria-live="polite">
@@ -273,17 +289,26 @@ export default function KnowledgeCenter() {
           <p>自动同步已发布文章 · 最近同步 {new Date(data.synced).toLocaleString()}</p>
         </div>
         <div>
-          <button disabled={locked} onClick={() => run(() => syncKnowledge(false), '同步完成')}>
+          <Button
+            type="text"
+            rootClassName="uiAction"
+            disabled={locked}
+            onClick={() => run(() => syncKnowledge(false), '同步完成')}
+          >
             <SyncOutlined spin={locked} />
             {data.failed ? '重试同步' : '同步'}
-          </button>
-          <button
+          </Button>
+          <Button
+            type="text"
+            rootClassName="uiAction"
             disabled={locked}
             onClick={() => run(() => syncKnowledge(true), '已重建全部索引')}
           >
             重建索引
-          </button>
-          <button
+          </Button>
+          <Button
+            type="text"
+            rootClassName="uiAction"
             className="deskPrimary"
             disabled={locked}
             onClick={() => {
@@ -293,7 +318,7 @@ export default function KnowledgeCenter() {
           >
             <PlusOutlined />
             新增资料
-          </button>
+          </Button>
         </div>
       </header>
       {data.failed && <p role="alert">上次同步失败，当前显示上次成功的索引。请重试同步。</p>}
@@ -330,7 +355,9 @@ export default function KnowledgeCenter() {
       <div className="deskPanel">
         <nav aria-label="知识库功能">
           {tabs.map((v, i) => (
-            <button
+            <Button
+              type="text"
+              rootClassName="uiAction"
               key={v}
               aria-pressed={tab === i}
               onClick={() => {
@@ -339,7 +366,7 @@ export default function KnowledgeCenter() {
               }}
             >
               {v}
-            </button>
+            </Button>
           ))}
         </nav>
         {tab === 2 ? (
@@ -354,7 +381,8 @@ export default function KnowledgeCenter() {
         ) : (
           <>
             <div className="kbBar">
-              <input
+              <Input
+                variant="borderless"
                 type="search"
                 placeholder="搜索标题或问题"
                 aria-label="搜索标题或问题"
@@ -364,22 +392,20 @@ export default function KnowledgeCenter() {
                   setPage(1)
                 }}
               />
-              <select
+              <Select
+                className="uiSelect"
                 aria-label="筛选知识文档"
                 value={filter}
-                onChange={(e) => {
-                  setFilter(e.target.value)
+                onChange={(value: string) => {
+                  setFilter(value)
                   setPage(1)
                 }}
-              >
-                <option value="">全部资料</option>
-                {Object.entries(kinds).map(([key, label]) => (
-                  <option key={key} value={key}>
-                    {label}
-                  </option>
-                ))}
-                <option value="disabled">未收录</option>
-              </select>
+                options={[
+                  { value: '', label: '全部资料' },
+                  { value: 'disabled', label: '未收录' },
+                  ...Object.entries(kinds).map(([value, label]) => ({ value, label })),
+                ]}
+              />
             </div>
             {!filtered.length && (
               <p className="deskEmpty">
@@ -397,7 +423,9 @@ export default function KnowledgeCenter() {
                   </small>
                 </div>
                 <div>
-                  <button
+                  <Button
+                    type="text"
+                    rootClassName="uiAction"
                     disabled={locked}
                     onClick={() =>
                       run(async () => {
@@ -407,9 +435,11 @@ export default function KnowledgeCenter() {
                     }
                   >
                     预览
-                  </button>
+                  </Button>
                   {doc.kind === 'article' ? (
-                    <button
+                    <Button
+                      type="text"
+                      rootClassName="uiAction"
                       disabled={locked}
                       onClick={() =>
                         run(
@@ -419,10 +449,12 @@ export default function KnowledgeCenter() {
                       }
                     >
                       {doc.enabled ? '排除' : '收录'}
-                    </button>
+                    </Button>
                   ) : (
                     <>
-                      <button
+                      <Button
+                        type="text"
+                        rootClassName="uiAction"
                         disabled={locked}
                         onClick={() =>
                           run(async () => {
@@ -432,10 +464,15 @@ export default function KnowledgeCenter() {
                         }
                       >
                         编辑
-                      </button>
-                      <button disabled={locked} onClick={() => setModal({ view: 'delete', doc })}>
+                      </Button>
+                      <Button
+                        type="text"
+                        rootClassName="uiAction"
+                        disabled={locked}
+                        onClick={() => setModal({ view: 'delete', doc })}
+                      >
                         删除
-                      </button>
+                      </Button>
                     </>
                   )}
                 </div>
@@ -444,13 +481,23 @@ export default function KnowledgeCenter() {
             <footer>
               <small>共 {filtered.length} 份资料</small>
               <div>
-                <button disabled={current === 1} onClick={() => setPage(current - 1)}>
+                <Button
+                  type="text"
+                  rootClassName="uiAction"
+                  disabled={current === 1}
+                  onClick={() => setPage(current - 1)}
+                >
                   上一页
-                </button>{' '}
+                </Button>{' '}
                 {current} / {pages}{' '}
-                <button disabled={current === pages} onClick={() => setPage(current + 1)}>
+                <Button
+                  type="text"
+                  rootClassName="uiAction"
+                  disabled={current === pages}
+                  onClick={() => setPage(current + 1)}
+                >
                   下一页
-                </button>
+                </Button>
               </div>
             </footer>
           </>
@@ -470,10 +517,9 @@ export default function KnowledgeCenter() {
           close={close}
         >
           {edit && (
-            <form
+            <Form
               className="kbForm"
-              onSubmit={(e) => {
-                e.preventDefault()
+              onFinish={() => {
                 void run(
                   () => saveDocument(edit),
                   edit.enabled ? '已保存并收录资料' : '已保存，暂不用于问答',
@@ -482,17 +528,23 @@ export default function KnowledgeCenter() {
             >
               <label>
                 资料类型
-                <select
+                <Select
+                  className="uiSelect"
+                  aria-label="资料类型"
                   value={edit.kind}
-                  onChange={(e) => patch({ kind: e.target.value === 'faq' ? 'faq' : 'markdown' })}
-                >
-                  <option value="faq">常见问答</option>
-                  <option value="markdown">Markdown</option>
-                </select>
+                  onChange={(value: string) =>
+                    patch({ kind: value === 'faq' ? 'faq' : 'markdown' })
+                  }
+                  options={[
+                    { value: 'faq', label: '常见问答' },
+                    { value: 'markdown', label: 'Markdown' },
+                  ]}
+                />
               </label>
               <label>
                 {edit.kind === 'faq' ? '问题' : '标题'}
-                <input
+                <Input
+                  variant="borderless"
                   required
                   value={edit.title}
                   maxLength={200}
@@ -501,36 +553,39 @@ export default function KnowledgeCenter() {
               </label>
               <label>
                 {edit.kind === 'faq' ? '答案' : 'Markdown 正文'}
-                <textarea
+                <Input.TextArea
+                  variant="borderless"
                   required
                   rows={9}
                   value={edit.content}
                   onChange={(e) => patch({ content: e.target.value })}
                 />
               </label>
-              <label className="kbCheck">
-                <input
-                  type="checkbox"
-                  checked={edit.enabled}
-                  onChange={(e) => patch({ enabled: e.target.checked })}
-                />
+              <Checkbox
+                className="kbCheck"
+                checked={edit.enabled}
+                onChange={(e) => patch({ enabled: e.target.checked })}
+              >
                 收录到公开问答
-              </label>
+              </Checkbox>
               <small>
                 收录后访客可以看到原文片段，内容也可能发送至配置的对话模型。请勿填写私密信息。
               </small>
               <footer>
-                <button type="button" onClick={close}>
+                <Button type="text" rootClassName="uiAction" onClick={close}>
                   取消
-                </button>
-                <button
+                </Button>
+                <Button
+                  type="text"
+                  rootClassName="uiAction"
+                  htmlType="submit"
                   className="deskPrimary"
                   disabled={busy || !edit.title.trim() || !edit.content.trim()}
                 >
                   保存资料
-                </button>
+                </Button>
               </footer>
-            </form>
+            </Form>
           )}
           {modal.view === 'preview' && (
             <>
@@ -551,14 +606,18 @@ export default function KnowledgeCenter() {
             <>
               <p>确定删除「{modal.doc.title}」？此操作无法撤销。</p>
               <footer>
-                <button onClick={close}>取消</button>
-                <button
+                <Button type="text" rootClassName="uiAction" onClick={close}>
+                  取消
+                </Button>
+                <Button
+                  type="text"
+                  rootClassName="uiAction"
                   className="deskPrimary"
                   disabled={busy}
                   onClick={() => run(() => deleteDocument(modal.doc.id), '资料已删除')}
                 >
                   确认删除
-                </button>
+                </Button>
               </footer>
             </>
           )}

@@ -1,128 +1,70 @@
-import { createContext, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { CloseOutlined } from '@ant-design/icons'
+import { Button, message as antMessage } from 'antd'
+import { useLayoutEffect, type ReactNode } from 'react'
 import './message.css'
 
 export type MessageKind = 'info' | 'success' | 'warning' | 'error'
+export type MessageOptions = { durationMs?: number }
 
-export type MessageOptions = {
-  durationMs?: number
+let current: ReturnType<typeof antMessage.useMessage>[0] | undefined
+let sequence = 0
+
+function notify(kind: MessageKind) {
+  return (text: string, options?: MessageOptions) => {
+    const api = current
+    if (!api) return ''
+    const key = `message-${++sequence}`
+    const durationMs = options?.durationMs ?? (kind === 'error' ? 4500 : 2600)
+    api.open({
+      key,
+      type: kind,
+      duration: durationMs / 1000,
+      className: 'siteMessage',
+      content: (
+        <>
+          <span role={kind === 'error' ? 'alert' : 'status'}>{text}</span>
+          <Button
+            type="text"
+            size="small"
+            aria-label="关闭提示"
+            icon={<CloseOutlined />}
+            onClick={() => api.destroy(key)}
+          />
+        </>
+      ),
+    })
+    return key
+  }
 }
-
-type MessageItem = {
-  id: string
-  kind: MessageKind
-  text: string
-  expiresAt: number
-}
-
-type PushFn = (kind: MessageKind, text: string, options?: MessageOptions) => string
-type CloseFn = (id: string) => void
-type ClearFn = () => void
-
-const MessageContext = createContext<{ push: PushFn; close: CloseFn; clear: ClearFn } | null>(null)
-
-let pushImpl: PushFn | null = null
-let closeImpl: CloseFn | null = null
-let clearImpl: ClearFn | null = null
 
 export const message = {
-  info(text: string, options?: MessageOptions) {
-    return pushImpl?.('info', text, options) ?? ''
-  },
-  success(text: string, options?: MessageOptions) {
-    return pushImpl?.('success', text, options) ?? ''
-  },
-  warning(text: string, options?: MessageOptions) {
-    return pushImpl?.('warning', text, options) ?? ''
-  },
-  error(text: string, options?: MessageOptions) {
-    return pushImpl?.('error', text, options) ?? ''
-  },
+  info: notify('info'),
+  success: notify('success'),
+  warning: notify('warning'),
+  error: notify('error'),
   close(id: string) {
-    closeImpl?.(id)
+    current?.destroy(id)
   },
   clear() {
-    clearImpl?.()
+    current?.destroy()
   },
 }
 
-const makeId = () => `${Date.now().toString(36)}-${Math.random().toString(16).slice(2)}`
-
 export default function MessageProvider({ children }: { children: ReactNode }) {
-  const [items, setItems] = useState<MessageItem[]>([])
-
-  const close = useCallback((id: string) => {
-    setItems((prev) => prev.filter((x) => x.id !== id))
-  }, [])
-
-  const clear = useCallback(() => {
-    setItems([])
-  }, [])
-
-  const push = useCallback<PushFn>((kind, text, options) => {
-    const id = makeId()
-    const durationMs = options?.durationMs ?? (kind === 'error' ? 4500 : 2600)
-    const expiresAt = Date.now() + durationMs
-
-    setItems((prev) => {
-      const next = [{ id, kind, text, expiresAt }, ...prev]
-      return next.slice(0, 4)
-    })
-
-    return id
-  }, [])
-
-  useEffect(() => {
-    pushImpl = push
-    closeImpl = close
-    clearImpl = clear
-
+  const [api, holder] = antMessage.useMessage({
+    maxCount: 4,
+    getContainer: () => (document.fullscreenElement as HTMLElement | null) ?? document.body,
+  })
+  useLayoutEffect(() => {
+    current = api
     return () => {
-      if (pushImpl === push) pushImpl = null
-      if (closeImpl === close) closeImpl = null
-      if (clearImpl === clear) clearImpl = null
+      if (current === api) current = undefined
     }
-  }, [push, close, clear])
-
-  useEffect(() => {
-    if (items.length === 0) return
-    const next = Math.min(...items.map((item) => item.expiresAt))
-    const timer = window.setTimeout(
-      () => {
-        const now = Date.now()
-        setItems((previous) => previous.filter((item) => item.expiresAt > now))
-      },
-      Math.max(0, next - Date.now()),
-    )
-    return () => window.clearTimeout(timer)
-  }, [items])
-
-  const value = useMemo(() => ({ push, close, clear }), [push, close, clear])
-
+  }, [api])
   return (
-    <MessageContext.Provider value={value}>
+    <>
+      {holder}
       {children}
-      <div className="messageHost" aria-live="polite" aria-relevant="additions">
-        {items.map((x) => (
-          <div
-            key={x.id}
-            className={`messageToast messageToast${x.kind[0].toUpperCase()}${x.kind.slice(1)}`}
-            role={x.kind === 'error' ? 'alert' : 'status'}
-          >
-            <div className="messageRow">
-              <div className="messageBar" aria-hidden="true" />
-              <div className="messageText">{x.text}</div>
-              <button
-                className="messageClose"
-                type="button"
-                onClick={() => close(x.id)}
-                aria-label="关闭提示"
-              >
-                <span className="messageCloseIcon" aria-hidden="true" />
-              </button>
-            </div>
-          </div>
-        ))}
-      </div>
-    </MessageContext.Provider>
+    </>
   )
 }

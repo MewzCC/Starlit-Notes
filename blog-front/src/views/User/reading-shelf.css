@@ -92,11 +92,12 @@
   border: 1px solid var(--line);
   overflow-wrap: anywhere;
 }
-.shelfConfirm::backdrop {
-  background: color-mix(in srgb, var(--text-primary) 30%, transparent);
+.siteDialog:has(.shelfConfirm) .ant-modal-mask {
+  background: rgba(8, 15, 25, 0.38);
 }
-.shelfConfirm label {
-  display: block;
+.shelfConfirm .ant-checkbox-wrapper {
+  display: flex;
+  align-items: center;
   margin: 14px 0;
 }
 .shelfBooks article {

@@ -1,3 +1,4 @@
+import { Button, Input, Typography } from 'antd'
 import { useState } from 'react'
 import {
   CheckOutlined,
@@ -40,14 +41,24 @@ function Actions({ item, decide }: { item: Submission; decide: (action: Decision
   return (
     <>
       {item.status !== 'approved' && (
-        <button className="acceptReview" onClick={() => decide('approve')}>
+        <Button
+          type="text"
+          rootClassName="uiAction"
+          className="acceptReview"
+          onClick={() => decide('approve')}
+        >
           通过
-        </button>
+        </Button>
       )}
       {item.status !== 'rejected' && (
-        <button className="rejectReview" onClick={() => decide('reject')}>
+        <Button
+          type="text"
+          rootClassName="uiAction"
+          className="rejectReview"
+          onClick={() => decide('reject')}
+        >
           驳回
-        </button>
+        </Button>
       )}
     </>
   )
@@ -104,7 +115,8 @@ export default function ArticleReviewTab() {
         <div className="deskTools">
           <label>
             <SearchOutlined aria-hidden />
-            <input
+            <Input
+              variant="borderless"
               type="search"
               aria-label="搜索标题、作者或编号"
               placeholder="搜索标题、作者或编号"
@@ -115,19 +127,23 @@ export default function ArticleReviewTab() {
               }}
             />
           </label>
-          <button
+          <Button
+            type="text"
+            rootClassName="uiAction"
             disabled={loading}
             aria-label="刷新审核列表"
             title="刷新审核列表"
             onClick={refresh}
           >
             <ReloadOutlined spin={loading} />
-          </button>
+          </Button>
         </div>
       </header>
       <nav className="reviewFilters" aria-label="按审核状态筛选">
         {filters.map((key) => (
-          <button
+          <Button
+            type="text"
+            rootClassName="uiAction"
             key={key}
             aria-pressed={filter === key}
             onClick={() => {
@@ -137,7 +153,7 @@ export default function ArticleReviewTab() {
           >
             {key === 'all' ? '全部' : states[key]}
             <span>{counts[key]}</span>
-          </button>
+          </Button>
         ))}
       </nav>
       {error || (!articles.length && loading) ? (
@@ -155,7 +171,9 @@ export default function ArticleReviewTab() {
               </div>
               {rows.map((item) => (
                 <article key={item.id} className="reviewRow" aria-label={item.title}>
-                  <button
+                  <Button
+                    type="text"
+                    rootClassName="uiAction"
                     className="reviewSubject"
                     onClick={() => setPreview(item)}
                     title={item.title}
@@ -165,17 +183,17 @@ export default function ArticleReviewTab() {
                       <strong>{item.title}</strong>
                       <small title={item.id}>#{item.id}</small>
                     </span>
-                  </button>
+                  </Button>
                   <span className="reviewAuthor" title={item.author}>
                     {item.author}
                   </span>
                   <time>{item.date}</time>
                   <Badge status={item.status} />
                   <div className="reviewActions">
-                    <button onClick={() => setPreview(item)}>
+                    <Button type="text" rootClassName="uiAction" onClick={() => setPreview(item)}>
                       <EyeOutlined aria-hidden />
                       预览
-                    </button>
+                    </Button>
                     <Actions item={item} decide={(action) => setDecision({ item, action })} />
                   </div>
                 </article>
@@ -184,23 +202,27 @@ export default function ArticleReviewTab() {
                 <small>共 {filtered.length} 篇</small>
                 {pages > 1 && (
                   <>
-                    <button
+                    <Button
+                      type="text"
+                      rootClassName="uiAction"
                       disabled={current === 1}
                       aria-label="上一页"
                       onClick={() => setPage(current - 1)}
                     >
                       <LeftOutlined />
-                    </button>
+                    </Button>
                     <span>
                       {current} / {pages}
                     </span>
-                    <button
+                    <Button
+                      type="text"
+                      rootClassName="uiAction"
                       disabled={current === pages}
                       aria-label="下一页"
                       onClick={() => setPage(current + 1)}
                     >
                       <RightOutlined />
-                    </button>
+                    </Button>
                   </>
                 )}
               </footer>
@@ -215,7 +237,9 @@ export default function ArticleReviewTab() {
                     : '暂无' + states[filter] + '的文章'}
               </p>
               {(term || filter !== 'all') && (
-                <button
+                <Button
+                  type="text"
+                  rootClassName="uiAction"
                   onClick={() => {
                     setQuery('')
                     setFilter('all')
@@ -223,7 +247,7 @@ export default function ArticleReviewTab() {
                   }}
                 >
                   查看全部文章
-                </button>
+                </Button>
               )}
             </div>
           )}
@@ -240,9 +264,9 @@ export default function ArticleReviewTab() {
               remarkPlugins={[remarkGfm]}
               components={{
                 a: (props) => (
-                  <a href={props.href} target="_blank" rel="noopener noreferrer">
+                  <Typography.Link href={props.href} target="_blank" rel="noopener noreferrer">
                     {props.children}
-                  </a>
+                  </Typography.Link>
                 ),
               }}
             >
@@ -266,17 +290,23 @@ export default function ArticleReviewTab() {
           </p>
           {failure && <p role="alert">{failure}</p>}
           <footer>
-            <button disabled={busy} onClick={cancel}>
+            <Button type="text" rootClassName="uiAction" disabled={busy} onClick={cancel}>
               取消
-            </button>
-            <button disabled={busy} className="deskPrimary" onClick={confirm}>
+            </Button>
+            <Button
+              type="text"
+              rootClassName="uiAction"
+              disabled={busy}
+              className="deskPrimary"
+              onClick={confirm}
+            >
               {busy ? (
                 <ReloadOutlined spin aria-hidden />
               ) : approving ? (
                 <CheckOutlined aria-hidden />
               ) : null}
               确认{verb}
-            </button>
+            </Button>
           </footer>
         </DeskDialog>
       )}

@@ -5,11 +5,12 @@ import type { ApiResponse } from '../types/api'
 export type AISettings = {
   url: string
   model: string
+  contextTokens: number
   enabled: boolean
   hasKey: boolean
   fromEnv: boolean
 }
-export type AIForm = Pick<AISettings, 'url' | 'model' | 'enabled'> & {
+export type AIForm = Pick<AISettings, 'url' | 'model' | 'enabled' | 'contextTokens'> & {
   apiKey: string
   clearKey: boolean
 }

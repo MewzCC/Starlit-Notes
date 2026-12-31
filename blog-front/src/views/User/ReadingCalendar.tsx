@@ -1,3 +1,4 @@
+import { Button } from 'antd'
 import { useEffect, useState } from 'react'
 import { LeftOutlined, RightOutlined } from '@ant-design/icons'
 import { readingAPI, type MonthReadings } from '../../api/reading'
@@ -50,16 +51,30 @@ export default function ReadingCalendar({ date, select, version }: Props) {
   return (
     <section className="readMonth" aria-label="阅读日历">
       <div className="monthBar">
-        <button aria-label="上个月" disabled={month === '1000-01'} onClick={() => turn(-1)}>
+        <Button
+          type="text"
+          rootClassName="uiAction"
+          aria-label="上个月"
+          disabled={month === '1000-01'}
+          onClick={() => turn(-1)}
+        >
           <LeftOutlined />
-        </button>
+        </Button>
         <strong aria-live="polite">
           {year} 年 {num} 月
         </strong>
-        <button aria-label="下个月" disabled={month === '9999-12'} onClick={() => turn(1)}>
+        <Button
+          type="text"
+          rootClassName="uiAction"
+          aria-label="下个月"
+          disabled={month === '9999-12'}
+          onClick={() => turn(1)}
+        >
           <RightOutlined />
-        </button>
-        <button
+        </Button>
+        <Button
+          type="text"
+          rootClassName="uiAction"
           className="monthToday"
           disabled={!today}
           onClick={() => {
@@ -68,11 +83,14 @@ export default function ReadingCalendar({ date, select, version }: Props) {
           }}
         >
           今天
-        </button>
+        </Button>
       </div>
       {error ? (
         <p role="alert">
-          日历加载失败 <button onClick={() => setRetry((n) => n + 1)}>重试</button>
+          日历加载失败{' '}
+          <Button type="text" rootClassName="uiAction" onClick={() => setRetry((n) => n + 1)}>
+            重试
+          </Button>
         </p>
       ) : !data ? (
         <p role="status">正在读取日历…</p>
@@ -86,7 +104,9 @@ export default function ReadingCalendar({ date, select, version }: Props) {
               const day = month + '-' + pad(i + 1)
               const count = counts.get(day) ?? 0
               return (
-                <button
+                <Button
+                  type="text"
+                  rootClassName="uiAction"
                   key={day}
                   className={count ? 'readDay' : ''}
                   aria-current={day === data.today ? 'date' : undefined}
@@ -97,7 +117,7 @@ export default function ReadingCalendar({ date, select, version }: Props) {
                 >
                   <span>{i + 1}</span>
                   <small>{count ? count + ' 篇' : ''}</small>
-                </button>
+                </Button>
               )
             })}
           </div>

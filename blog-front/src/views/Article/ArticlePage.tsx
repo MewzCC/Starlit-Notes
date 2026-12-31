@@ -1,3 +1,4 @@
+import { Avatar, Button, Collapse, Input, Modal } from 'antd'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   ArrowLeftOutlined,
@@ -6,7 +7,6 @@ import {
   EyeOutlined,
   MessageOutlined,
 } from '@ant-design/icons'
-import { Avatar } from 'antd'
 import ReactMarkdown from 'react-markdown'
 import { mediaURL, recoverImage } from '../../utils/media'
 import { publishTime } from '../../utils/publishTime'
@@ -203,6 +203,7 @@ export default function ArticlePage({
     setArticle((prev) => prev && { ...prev, favorites, isFavorited })
   }
 
+  const [modal, context] = Modal.useModal()
   const handleShare = async () => {
     const url = new URL(window.location.pathname, window.location.origin)
     url.search = routeToUrl({ name: 'article', params: { id } })
@@ -210,7 +211,18 @@ export default function ArticlePage({
       await navigator.clipboard.writeText(url.href)
       message.success('已复制文章链接')
     } catch {
-      window.prompt('复制文章链接', url.href)
+      modal.info({
+        title: '复制文章链接',
+        getContainer: false,
+        content: (
+          <Input
+            aria-label="文章链接"
+            value={url.href}
+            readOnly
+            onFocus={(e) => e.target.select()}
+          />
+        ),
+      })
     }
   }
 
@@ -265,18 +277,25 @@ export default function ArticlePage({
       <main className="journalMain journalStatus" role="alert">
         <h2>文章暂时无法打开</h2>
         <div className="journalTools">
-          <button className="journalChip" onClick={archive}>
+          <Button type="text" rootClassName="uiAction" className="journalChip" onClick={archive}>
             浏览归档
-          </button>
-          <button className="journalChip" onClick={() => setReload((n) => n + 1)}>
+          </Button>
+          <Button
+            type="text"
+            rootClassName="uiAction"
+            className="journalChip"
+            onClick={() => setReload((n) => n + 1)}
+          >
             重新加载
-          </button>
+          </Button>
         </div>
       </main>
     )
 
   const outline = headings.map((heading, i) => (
-    <button
+    <Button
+      type="text"
+      rootClassName="uiAction"
       key={i}
       onClick={() =>
         heading.scrollIntoView({
@@ -286,7 +305,7 @@ export default function ArticlePage({
     >
       <span>{String(i + 1).padStart(2, '0')}</span>
       {heading.textContent}
-    </button>
+    </Button>
   ))
   const markdown = (
     <>
@@ -324,13 +343,18 @@ export default function ArticlePage({
   )
   const discussion = (
     <>
-      {' '}
+      {context}{' '}
       {commentError && (
         <div className="journalStatus" role="alert">
           <p>暂时无法加载评论</p>
-          <button className="journalChip" onClick={() => refreshComments()}>
+          <Button
+            type="text"
+            rootClassName="uiAction"
+            className="journalChip"
+            onClick={() => refreshComments()}
+          >
             重新加载
-          </button>
+          </Button>
         </div>
       )}
       <CommentSection
@@ -361,19 +385,26 @@ export default function ArticlePage({
     <main className="journalMain articlePageRoot">
       <div ref={progress} className="articleReading" aria-hidden="true" />
       <article className="articleMain">
-        <button className="articleBackBtn journalChip" onClick={goBack}>
+        <Button
+          type="text"
+          rootClassName="uiAction"
+          className="articleBackBtn journalChip"
+          onClick={goBack}
+        >
           <ArrowLeftOutlined />
           返回
-        </button>
+        </Button>
         <header className="articleHeader">
           <div className="articleTags">
             {article.tags.map((tag) => (
-              <button
+              <Button
+                type="text"
+                rootClassName="uiAction"
                 key={tag}
                 onClick={() => onNavigate({ name: 'tag', params: { id: tag, name: tag } })}
               >
                 #{tag}
-              </button>
+              </Button>
             ))}
           </div>
           <h1 className="articleTitle">{readingTitle(article.title)}</h1>
@@ -407,10 +438,21 @@ export default function ArticlePage({
           />
         )}
         {onBack && headings.length > 1 && (
-          <details className="journalOutline">
-            <summary>本篇目录 · {headings.length} 节</summary>
-            <nav aria-label="本篇目录">{outline}</nav>
-          </details>
+          <Collapse
+            ghost
+            className="journalOutline"
+            items={[
+              {
+                key: 'content',
+                label: <>本篇目录 · {headings.length}节</>,
+                children: (
+                  <>
+                    <nav aria-label="本篇目录">{outline}</nav>
+                  </>
+                ),
+              },
+            ]}
+          />
         )}
         {markdown}
         <ArticleActions
@@ -430,9 +472,9 @@ export default function ArticlePage({
             {outline}
           </nav>
         )}
-        <button className="journalChip" onClick={archive}>
+        <Button type="text" rootClassName="uiAction" className="journalChip" onClick={archive}>
           查看全部文章 <ArrowRightOutlined />
-        </button>
+        </Button>
       </aside>
     </main>
   )

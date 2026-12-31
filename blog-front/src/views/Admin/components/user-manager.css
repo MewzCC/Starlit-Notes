@@ -21,7 +21,7 @@
   flex: 1;
   width: 0;
 }
-.userDesk .userFilters :is(input, select, button),
+.userDesk .userFilters :is(input.ant-input, .uiSelect, button),
 .userDesk .userEdit,
 .userDesk .userPagination button {
   min-height: 40px;
@@ -30,7 +30,7 @@
   border-radius: 10px;
   background: var(--admin-card-bg);
 }
-.userDesk select option {
+.userDesk .uiSelect option {
   background: var(--admin-card-bg);
   color: var(--text-primary);
 }
@@ -141,7 +141,7 @@
   gap: 7px;
   min-width: 0;
 }
-.userDesk .userForm :is(input:not([type='checkbox']), select, textarea) {
+.userDesk .userForm :is(input.ant-input, .uiSelect, textarea) {
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
@@ -156,7 +156,7 @@
 .userDesk .userForm textarea {
   resize: vertical;
 }
-.userDesk .userForm :is(input, select):disabled {
+.userDesk .userForm :is(input.ant-input, .uiSelect):disabled {
   opacity: 0.6;
 }
 .userDesk .userFormPair {

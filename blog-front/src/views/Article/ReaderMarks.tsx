@@ -1,3 +1,5 @@
+import { Button } from 'antd'
+import { createPortal } from 'react-dom'
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { BookOutlined, HighlightOutlined } from '@ant-design/icons'
 import { colors, marksAPI, type Mark, type MarkAnchor, type Kind } from '../../api/marks'
@@ -82,22 +84,7 @@ export default function ReaderMarks({ article: { id, title, content }, body, onJ
     if (!body.current) return
     const current = indexText(body.current, title, content)
     setIndex(current)
-    const controls: HTMLButtonElement[] = []
-    current.parts.forEach((p, i) => {
-      if (!p) return
-      const button = document.createElement('button')
-      button.type = 'button'
-      button.className = 'paragraphMark'
-      button.title = '段落书签与笔记'
-      button.setAttribute('aria-label', '第 ' + (i + 1) + ' 段的书签与笔记')
-      button.onclick = () => {
-        setError('')
-        show(i)
-      }
-      p.block.classList.add('markableBlock')
-      p.block.append(button)
-      controls.push(button)
-    })
+    current.parts.forEach((p) => p?.block.classList.add('markableBlock'))
     const onSelect = () => {
       const active = document.getSelection()
       select(active?.rangeCount ? current.selection(active.getRangeAt(0)) : null)
@@ -108,33 +95,29 @@ export default function ReaderMarks({ article: { id, title, content }, body, onJ
       document.removeEventListener('selectionchange', onSelect)
       if (source.contains(document.getSelection()?.anchorNode ?? null))
         document.getSelection()?.removeAllRanges()
-      for (const button of controls) {
-        button.parentElement?.classList.remove('markableBlock')
-        button.remove()
-      }
+      current.parts.forEach((p) => p?.block.classList.remove('markableBlock'))
     }
   }, [body, title, content, id])
-  useEffect(() => {
-    if (!index) return
-    const highlights = new Map<string, Range[]>()
+  const bookmarks = useMemo(() => {
     const marked = new Set<number>()
     for (const m of items) {
       const pos = positions.get(m.id)
+      if (m.kind === 'bookmark' && pos) marked.add(pos.index)
+    }
+    return marked
+  }, [items, positions])
+  useEffect(() => {
+    if (!index) return
+    const highlights = new Map<string, Range[]>()
+    for (const m of items) {
+      const pos = positions.get(m.id)
       if (!pos) continue
-      if (m.kind === 'bookmark') marked.add(pos.index)
       if (m.kind === 'highlight' && pos.range && m.color in colors) {
         const ranges = highlights.get(m.color) ?? []
         ranges.push(pos.range)
         highlights.set(m.color, ranges)
       }
     }
-    index.parts.forEach((p, i) => {
-      const button = p?.block.querySelector(':scope > .paragraphMark')
-      if (button) {
-        button.setAttribute('aria-pressed', String(marked.has(i)))
-        button.setAttribute('title', marked.has(i) ? '已加书签 · 管理段落' : '段落书签与笔记')
-      }
-    })
     return paintRanges(highlights)
   }, [index, positions, items])
   function go(m: Mark) {
@@ -249,7 +232,29 @@ export default function ReaderMarks({ article: { id, title, content }, body, onJ
 
   return (
     <>
-      <button
+      {index?.parts.map(
+        (p, i) =>
+          p &&
+          createPortal(
+            <Button
+              type="text"
+              rootClassName="uiAction"
+              className="paragraphMark"
+              aria-label={'第 ' + (i + 1) + ' 段的书签与笔记'}
+              aria-pressed={bookmarks.has(i)}
+              title={bookmarks.has(i) ? '已加书签 · 管理段落' : '段落书签与笔记'}
+              onClick={() => {
+                setError('')
+                show(i)
+              }}
+            />,
+            p.block,
+            String(i),
+          ),
+      )}
+      <Button
+        type="text"
+        rootClassName="uiAction"
         onClick={() => {
           setError('')
           show('list')
@@ -257,10 +262,16 @@ export default function ReaderMarks({ article: { id, title, content }, body, onJ
       >
         <BookOutlined />
         书签与笔记{items.length ? ' · ' + items.length : ''}
-      </button>
-      {failed && <button onClick={refresh}>标注加载失败 · 重试</button>}
+      </Button>
+      {failed && (
+        <Button type="text" rootClassName="uiAction" onClick={refresh}>
+          标注加载失败 · 重试
+        </Button>
+      )}
       {offer && (
-        <button
+        <Button
+          type="text"
+          rootClassName="uiAction"
           onClick={() => {
             const m = items.find((item) => item.id === offer)
             if (m) go(m)
@@ -271,7 +282,7 @@ export default function ReaderMarks({ article: { id, title, content }, body, onJ
           }}
         >
           前往所选标注
-        </button>
+        </Button>
       )}
       {typeof selection === 'string' ? (
         <span role="status">{selection}</span>
@@ -279,43 +290,51 @@ export default function ReaderMarks({ article: { id, title, content }, body, onJ
         quote &&
         !relink && (
           <>
-            <button
+            <Button
+              type="text"
+              rootClassName="uiAction"
               disabled={disabled}
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => begin('highlight', quote)}
             >
               <HighlightOutlined />
               高亮
-            </button>
-            <button
+            </Button>
+            <Button
+              type="text"
+              rootClassName="uiAction"
               disabled={disabled}
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => begin('note', quote)}
             >
               选句笔记
-            </button>
+            </Button>
           </>
         )
       )}
       {relink && (
         <>
           {linkingText && quote ? (
-            <button
+            <Button
+              type="text"
+              rootClassName="uiAction"
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => begin(relink.kind, quote, relink)}
             >
               关联选句
-            </button>
+            </Button>
           ) : (
             <span>{linkingText ? '重新选择一句文字' : '点击目标段落旁的书签'}</span>
           )}
-          <button onClick={() => attach(undefined)}>取消关联</button>
+          <Button type="text" rootClassName="uiAction" onClick={() => attach(undefined)}>
+            取消关联
+          </Button>
         </>
       )}
       {error && panel === undefined && (
-        <button role="alert" onClick={() => setError('')}>
+        <Button type="text" rootClassName="uiAction" role="alert" onClick={() => setError('')}>
           {error} ×
-        </button>
+        </Button>
       )}
       {panel !== undefined && (
         <MarkDialog
@@ -326,33 +345,44 @@ export default function ReaderMarks({ article: { id, title, content }, body, onJ
           {paragraph && <div className="markQuote">{paragraph.excerpt}</div>}
           <div className="markActions">
             {paragraph && relink && !linkingText ? (
-              <button
+              <Button
+                type="text"
+                rootClassName="uiAction"
                 disabled={disabled}
                 className="markPrimary"
                 onClick={() => begin(relink.kind, paragraph, relink)}
               >
                 关联到此段
-              </button>
+              </Button>
             ) : (
               <>
                 {paragraph && (
-                  <button disabled={disabled || saving} onClick={toggleBookmark}>
+                  <Button
+                    type="text"
+                    rootClassName="uiAction"
+                    disabled={disabled || saving}
+                    onClick={toggleBookmark}
+                  >
                     {bookmark ? '取消书签' : '添加书签'}
-                  </button>
+                  </Button>
                 )}
-                <button
+                <Button
+                  type="text"
+                  rootClassName="uiAction"
                   disabled={disabled || saving}
                   className="markPrimary"
                   onClick={() => begin('note', paragraph ?? null)}
                 >
                   {paragraph ? '写段落笔记' : '写整篇笔记'}
-                </button>
+                </Button>
               </>
             )}
           </div>
           {error && <p role="alert">{error}</p>}
           {failed ? (
-            <button onClick={refresh}>标注加载失败 · 重试</button>
+            <Button type="text" rootClassName="uiAction" onClick={refresh}>
+              标注加载失败 · 重试
+            </Button>
           ) : busy ? (
             <p role="status">正在读取标注…</p>
           ) : (

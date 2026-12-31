@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { Button, Checkbox, Form, Input, Select } from 'antd'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { PlusOutlined, ReloadOutlined, SearchOutlined, TeamOutlined } from '@ant-design/icons'
 import {
   getUsers,
@@ -33,50 +34,67 @@ export default function UserManager() {
           </h2>
           <p>管理全平台账号、资料与访问权限。禁用账号后保留其内容。</p>
         </div>
-        <button className="deskPrimary" onClick={() => setEditing('new')}>
+        <Button
+          type="text"
+          rootClassName="uiAction"
+          className="deskPrimary"
+          onClick={() => setEditing('new')}
+        >
           <PlusOutlined /> 新建用户
-        </button>
+        </Button>
       </header>
-      <form
+      <Form
         className="deskTools userFilters"
-        onSubmit={(e) => {
-          e.preventDefault()
+        onFinish={() => {
           setQuery({ ...query, keyword: keyword.trim(), page: 1 })
         }}
       >
         <label className="userSearch">
           <SearchOutlined />
-          <input
+          <Input
+            variant="borderless"
             type="search"
             aria-label="搜索用户"
             placeholder="搜索昵称、邮箱或用户 ID"
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
           />
-          <button type="submit">搜索</button>
+          <Button type="text" rootClassName="uiAction" htmlType="submit">
+            搜索
+          </Button>
         </label>
-        <select
+        <Select
+          className="uiSelect"
           aria-label="筛选角色"
           value={query.role}
-          onChange={(e) => setQuery({ ...query, role: e.target.value, page: 1 })}
-        >
-          <option value="">全部角色</option>
-          <option value="user">普通用户</option>
-          <option value="admin">管理员</option>
-        </select>
-        <select
+          onChange={(value: string) => setQuery({ ...query, role: value, page: 1 })}
+          options={[
+            { value: '', label: '全部角色' },
+            { value: 'user', label: '普通用户' },
+            { value: 'admin', label: '管理员' },
+          ]}
+        />
+        <Select
+          className="uiSelect"
           aria-label="筛选状态"
           value={query.status}
-          onChange={(e) => setQuery({ ...query, status: e.target.value, page: 1 })}
+          onChange={(value: string) => setQuery({ ...query, status: value, page: 1 })}
+          options={[
+            { value: '', label: '全部状态' },
+            { value: 'active', label: '正常' },
+            { value: 'disabled', label: '已禁用' },
+          ]}
+        />
+        <Button
+          type="text"
+          rootClassName="uiAction"
+          aria-label="刷新用户"
+          disabled={loading}
+          onClick={refresh}
         >
-          <option value="">全部状态</option>
-          <option value="active">正常</option>
-          <option value="disabled">已禁用</option>
-        </select>
-        <button type="button" aria-label="刷新用户" disabled={loading} onClick={refresh}>
           <ReloadOutlined spin={loading} />
-        </button>
-      </form>
+        </Button>
+      </Form>
       {notice && (
         <p className="userNotice" role="status">
           {notice}
@@ -111,20 +129,24 @@ export default function UserManager() {
                 </div>
                 <time dateTime={user.createdAt}>{date(user.createdAt)}</time>
                 <div className="userActions">
-                  <button
+                  <Button
+                    type="text"
+                    rootClassName="uiAction"
                     className="userEdit"
                     aria-label={'管理用户 ' + user.name}
                     onClick={() => setEditing(user)}
                   >
                     管理
-                  </button>
-                  <button
+                  </Button>
+                  <Button
+                    type="text"
+                    rootClassName="uiAction"
                     className="userEdit"
                     aria-label={'修改密码 ' + user.name}
                     onClick={() => setPasswordUser(user)}
                   >
                     修改密码
-                  </button>
+                  </Button>
                 </div>
               </article>
             ))}
@@ -135,18 +157,22 @@ export default function UserManager() {
             {loading ? '正在加载…' : `共 ${data?.total ?? 0} 位用户`} · 第 {query.page} 页
           </span>
           <div>
-            <button
+            <Button
+              type="text"
+              rootClassName="uiAction"
               disabled={loading || query.page <= 1}
               onClick={() => setQuery({ ...query, page: query.page - 1 })}
             >
               上一页
-            </button>
-            <button
+            </Button>
+            <Button
+              type="text"
+              rootClassName="uiAction"
               disabled={loading || !data || query.page * query.pageSize >= data.total}
               onClick={() => setQuery({ ...query, page: query.page + 1 })}
             >
               下一页
-            </button>
+            </Button>
           </div>
         </footer>
       </section>
@@ -204,8 +230,7 @@ function UserEditor({
     setInput({ ...input, ...patch })
     setConfirmed(false)
   }
-  const submit = async (e: FormEvent) => {
-    e.preventDefault()
+  const submit = async () => {
     if (pending.current || (risky && !confirmed)) return
     pending.current = true
     setBusy(true)
@@ -227,7 +252,7 @@ function UserEditor({
         if (!pending.current) close()
       }}
     >
-      <form className="userForm" onSubmit={submit}>
+      <Form className="userForm" onFinish={submit}>
         {user && (
           <p className="userDetails">
             注册：{date(user.createdAt)}
@@ -239,7 +264,8 @@ function UserEditor({
           <fieldset disabled={busy}>
             <label>
               昵称
-              <input
+              <Input
+                variant="borderless"
                 required
                 maxLength={255}
                 value={input.name}
@@ -249,7 +275,8 @@ function UserEditor({
             </label>
             <label>
               登录邮箱
-              <input
+              <Input
+                variant="borderless"
                 required
                 type="email"
                 maxLength={255}
@@ -262,7 +289,8 @@ function UserEditor({
             {!user && (
               <label>
                 初始密码
-                <input
+                <Input
+                  variant="borderless"
                   required
                   type="password"
                   minLength={8}
@@ -277,30 +305,37 @@ function UserEditor({
             <div className="userFormPair">
               <label>
                 角色
-                <select
+                <Select
+                  className="uiSelect"
+                  aria-label="角色"
                   disabled={user?.protected}
                   value={input.role}
-                  onChange={(e) => change({ role: e.target.value as UserInput['role'] })}
-                >
-                  <option value="user">普通用户</option>
-                  <option value="admin">管理员</option>
-                </select>
+                  onChange={(value: string) => change({ role: value as UserInput['role'] })}
+                  options={[
+                    { value: 'user', label: '普通用户' },
+                    { value: 'admin', label: '管理员' },
+                  ]}
+                />
               </label>
               <label>
                 账号状态
-                <select
+                <Select
+                  className="uiSelect"
+                  aria-label="账号状态"
                   disabled={user?.protected}
                   value={input.status}
-                  onChange={(e) => change({ status: e.target.value as UserInput['status'] })}
-                >
-                  <option value="active">正常</option>
-                  <option value="disabled">已禁用</option>
-                </select>
+                  onChange={(value: string) => change({ status: value as UserInput['status'] })}
+                  options={[
+                    { value: 'active', label: '正常' },
+                    { value: 'disabled', label: '已禁用' },
+                  ]}
+                />
               </label>
             </div>
             <label>
               简介
-              <textarea
+              <Input.TextArea
+                variant="borderless"
                 rows={3}
                 maxLength={2000}
                 value={input.bio}
@@ -322,14 +357,13 @@ function UserEditor({
                     ? '修改邮箱将变更登录及密码找回地址。'
                     : ''}
                 </p>
-                <label className="userConfirm">
-                  <input
-                    type="checkbox"
-                    checked={confirmed}
-                    onChange={(e) => setConfirmed(e.target.checked)}
-                  />
+                <Checkbox
+                  className="userConfirm"
+                  checked={confirmed}
+                  onChange={(e) => setConfirmed(e.target.checked)}
+                >
                   确认对「{input.name || '新用户'}」应用以上变更
-                </label>
+                </Checkbox>
               </div>
             )}
           </fieldset>
@@ -340,14 +374,20 @@ function UserEditor({
           </p>
         )}
         <footer>
-          <button type="button" disabled={busy} onClick={close}>
+          <Button type="text" rootClassName="uiAction" disabled={busy} onClick={close}>
             取消
-          </button>
-          <button className="deskPrimary" type="submit" disabled={busy || (risky && !confirmed)}>
+          </Button>
+          <Button
+            type="text"
+            rootClassName="uiAction"
+            className="deskPrimary"
+            htmlType="submit"
+            disabled={busy || (risky && !confirmed)}
+          >
             {busy ? '保存中…' : user ? '保存修改' : '创建用户'}
-          </button>
+          </Button>
         </footer>
-      </form>
+      </Form>
     </DeskDialog>
   )
 }
@@ -367,8 +407,7 @@ function PasswordEditor({
   const [busy, setBusy] = useState(false)
   const pending = useRef(false)
   const [error, setError] = useState('')
-  const submit = async (e: FormEvent) => {
-    e.preventDefault()
+  const submit = async () => {
     if (pending.current || !confirmed) return
     if (Array.from(password).length < 8 || new TextEncoder().encode(password).length > 72) {
       setError('密码至少 8 个字符且不能超过 72 字节')
@@ -398,7 +437,7 @@ function PasswordEditor({
         if (!pending.current) close()
       }}
     >
-      <form className="userForm" onSubmit={submit}>
+      <Form className="userForm" onFinish={submit}>
         <div className="userFormBody">
           <fieldset disabled={busy}>
             <p>
@@ -408,7 +447,8 @@ function PasswordEditor({
             </p>
             <label>
               新密码
-              <input
+              <Input
+                variant="borderless"
                 type="password"
                 autoComplete="new-password"
                 required
@@ -424,7 +464,8 @@ function PasswordEditor({
             <small>至少 8 个字符，最多 72 字节。</small>
             <label>
               确认新密码
-              <input
+              <Input
+                variant="borderless"
                 type="password"
                 autoComplete="new-password"
                 required
@@ -437,14 +478,13 @@ function PasswordEditor({
                 }}
               />
             </label>
-            <label className="userConfirm">
-              <input
-                type="checkbox"
-                checked={confirmed}
-                onChange={(e) => setConfirmed(e.target.checked)}
-              />
+            <Checkbox
+              className="userConfirm"
+              checked={confirmed}
+              onChange={(e) => setConfirmed(e.target.checked)}
+            >
               确认修改「{user.name}」的密码
-            </label>
+            </Checkbox>
           </fieldset>
         </div>
         {error && (
@@ -453,14 +493,20 @@ function PasswordEditor({
           </p>
         )}
         <footer>
-          <button type="button" disabled={busy} onClick={close}>
+          <Button type="text" rootClassName="uiAction" disabled={busy} onClick={close}>
             取消
-          </button>
-          <button className="deskPrimary" type="submit" disabled={busy || !confirmed}>
+          </Button>
+          <Button
+            type="text"
+            rootClassName="uiAction"
+            className="deskPrimary"
+            htmlType="submit"
+            disabled={busy || !confirmed}
+          >
             {busy ? '保存中…' : '确认修改密码'}
-          </button>
+          </Button>
         </footer>
-      </form>
+      </Form>
     </DeskDialog>
   )
 }

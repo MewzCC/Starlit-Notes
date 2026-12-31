@@ -1,4 +1,4 @@
-import type { FormEvent } from 'react'
+import { Button } from 'antd'
 import AuthCard, {
   type AuthMode,
   type ForgotErrors,
@@ -23,7 +23,7 @@ export type LoginPageProps = {
   loginErrors: LoginErrors
   loginSubmitting: boolean
   onLoginChange: (next: LoginFormValue) => void
-  onLoginSubmit: (event: FormEvent) => void
+  onLoginSubmit: () => void
 
   registerValue: RegisterFormValue
   registerErrors: RegisterErrors
@@ -32,7 +32,7 @@ export type LoginPageProps = {
   registerCodeSecondsLeft: number
   registerCodeSending: boolean
   onRegisterChange: (next: RegisterFormValue) => void
-  onRegisterSubmit: (event: FormEvent) => void
+  onRegisterSubmit: () => void
   onRegisterRequestCode: () => void
 
   forgotValue: ForgotFormValue
@@ -42,7 +42,7 @@ export type LoginPageProps = {
   forgotCodeSecondsLeft: number
   forgotCodeSending: boolean
   onForgotChange: (next: ForgotFormValue) => void
-  onForgotSubmit: (event: FormEvent) => void
+  onForgotSubmit: () => void
   onForgotRequestCode: () => void
 
   onModeChange: (next: AuthMode) => void
@@ -85,9 +85,14 @@ export default function LoginPage({
   const classic = useSettingsStore((s) => s.presentation === 'classic')
   return (
     <div className="loginPageRoot">
-      <button type="button" className="journalChip loginHome" onClick={onHome}>
+      <Button
+        type="text"
+        rootClassName="uiAction"
+        className="journalChip loginHome"
+        onClick={onHome}
+      >
         <ArrowLeftOutlined /> 返回首页
-      </button>
+      </Button>
       {classic && <NoteTheme />}
       <main className="loginPageStage">
         {classic ? (

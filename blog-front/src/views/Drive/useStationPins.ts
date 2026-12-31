@@ -33,7 +33,7 @@ const offsets = Array.from({ length: 6 }, (_, ring) =>
 // Read the HUD after a layout change only. The WebGL projection is called every frame.
 export default function useStationPins(driving: boolean, layout: string) {
   const group = useRef<HTMLElement>(null)
-  const buttons = useRef<Partial<Record<IslandPin, HTMLButtonElement | null>>>({})
+  const buttons = useRef<Partial<Record<IslandPin, HTMLElement | null>>>({})
   const metrics = useRef({
     width: 0,
     height: 0,

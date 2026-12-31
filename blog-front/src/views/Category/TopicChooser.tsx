@@ -1,3 +1,4 @@
+import { Button } from 'antd'
 import type { Category, Tag } from '../../types/api'
 import { AppstoreOutlined, EnvironmentOutlined, TagsOutlined } from '@ant-design/icons'
 
@@ -80,7 +81,9 @@ export default function TopicChooser({ options, tag, currentId, onChoose }: Prop
         {choices.map((option, i) => {
           const current = option === selected || (!currentId && !i)
           return (
-            <button
+            <Button
+              type="text"
+              rootClassName="uiAction"
               key={option.id}
               aria-pressed={current}
               className={tag ? 'marketTag' : 'atlasPin'}
@@ -95,7 +98,7 @@ export default function TopicChooser({ options, tag, currentId, onChoose }: Prop
                 {option.name}
               </span>
               {i > 0 && <small>{option.count}</small>}
-            </button>
+            </Button>
           )
         })}
       </div>

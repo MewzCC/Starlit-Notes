@@ -74,8 +74,10 @@
   gap: 6px;
   min-width: 0;
 }
-.holidayDesk .holidayForm input:not([type='checkbox']),
-.holidayDesk .holidayForm select {
+.holidayDesk .holidayForm label > input.ant-input,
+.holidayDesk .holidayForm .ant-picker,
+.holidayDesk .holidayForm .ant-select-auto-complete input.ant-input,
+.holidayDesk .holidayForm .uiSelect {
   width: 100%;
   min-height: 42px;
   padding: 8px 10px;
@@ -89,7 +91,7 @@
   color-scheme: light;
 }
 [data-theme='dark'] .holidayDesk .holidayForm input,
-[data-theme='dark'] .holidayDesk .holidayForm select {
+[data-theme='dark'] .holidayDesk .holidayForm .uiSelect {
   color-scheme: dark;
 }
 .holidayFields {
@@ -132,5 +134,25 @@
   }
   .holidayForm {
     padding: 8px 16px 20px;
+  }
+}
+
+@media (max-width: 520px) {
+  .holidayPicker.ant-picker-dropdown {
+    left: 50% !important;
+    right: auto !important;
+    translate: -50% 0;
+  }
+  .holidayPicker .ant-picker-date-panel {
+    width: min(260px, calc(100vw - 102px));
+  }
+  .holidayPicker .ant-picker-date-panel .ant-picker-body {
+    padding-inline: 4px;
+  }
+  .holidayPicker .ant-picker-date-panel .ant-picker-content {
+    width: 100%;
+  }
+  .holidayPicker .ant-picker-time-panel-column {
+    width: 42px;
   }
 }

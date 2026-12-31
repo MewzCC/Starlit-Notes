@@ -1,3 +1,4 @@
+import { Button } from 'antd'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import {
   ArrowLeftOutlined,
@@ -139,7 +140,8 @@ export default function IslandBook({
     const oldBody = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     const trap = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.isComposing || root.querySelector('dialog[open]')) return
+      if (event.defaultPrevented || event.isComposing || root.querySelector('[data-site-dialog]'))
+        return
       if (event.key === 'Escape') {
         event.preventDefault()
         setClosing(true)
@@ -253,7 +255,9 @@ export default function IslandBook({
       <section className="islandBook__binding journal" onClickCapture={saveOffset}>
         <div className="islandBook__spread">
           <aside className="islandBook__index">
-            <button
+            <Button
+              type="text"
+              rootClassName="uiAction"
               className="islandBook__menu"
               aria-expanded={menuOpen}
               aria-controls="journal-directory"
@@ -267,7 +271,7 @@ export default function IslandBook({
               {menuOpen ? '收起目录' : '目录'}
               <span>{title}</span>
               <em>Nº {chapter}</em>
-            </button>
+            </Button>
             <div className="islandBook__serial">
               <span>
                 <img src="/starlit-96.png" alt="" width="25" height="25" /> Starlit Notes
@@ -311,7 +315,9 @@ export default function IslandBook({
                   const Icon = symbols[id]
                   const active = station === id && !accountPage
                   return (
-                    <button
+                    <Button
+                      type="text"
+                      rootClassName="uiAction"
                       key={id}
                       aria-current={active ? 'page' : undefined}
                       onClick={() => open(id)}
@@ -319,7 +325,7 @@ export default function IslandBook({
                       <Icon aria-hidden="true" />
                       {labels[id]}
                       <RightOutlined aria-hidden="true" />
-                    </button>
+                    </Button>
                   )
                 })}
             </nav>
@@ -328,22 +334,34 @@ export default function IslandBook({
           <div className="islandBook__paper" onPointerDown={() => setMenuOpen(false)}>
             <div className="islandBook__bar">
               {turn.pages.length > 0 ? (
-                <button className="islandBook__back" onClick={onBack}>
+                <Button
+                  type="text"
+                  rootClassName="uiAction"
+                  className="islandBook__back"
+                  onClick={onBack}
+                >
                   <ArrowLeftOutlined aria-hidden="true" />
                   返回
-                </button>
+                </Button>
               ) : route.name === 'article' ? (
-                <button className="islandBook__back" onClick={() => open('notes')}>
+                <Button
+                  type="text"
+                  rootClassName="uiAction"
+                  className="islandBook__back"
+                  onClick={() => open('notes')}
+                >
                   <BookOutlined aria-hidden="true" />
                   书架
-                </button>
+                </Button>
               ) : (
                 <span className="islandBook__title">
                   <Symbol aria-hidden="true" />
                   {station === 'notes' ? '星夜随笔' : landmark}
                 </span>
               )}
-              <button
+              <Button
+                type="text"
+                rootClassName="uiAction"
                 className="islandBook__light"
                 aria-label={dark ? '切换到白天' : '切换到夜晚'}
                 onClick={() => {
@@ -352,12 +370,18 @@ export default function IslandBook({
                 }}
               >
                 {dark ? <SunOutlined /> : <MoonOutlined />}
-              </button>
+              </Button>
               <ModeSwitch onSwitch={onSwitch} />
-              <button className="islandBook__close" aria-label="合上手记，返回小岛" onClick={close}>
+              <Button
+                type="text"
+                rootClassName="uiAction"
+                className="islandBook__close"
+                aria-label="合上手记，返回小岛"
+                onClick={close}
+              >
                 <CloseOutlined />
                 合上
-              </button>
+              </Button>
             </div>
             <div
               className="islandBook__scroll"

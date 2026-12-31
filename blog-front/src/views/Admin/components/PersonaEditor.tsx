@@ -1,3 +1,4 @@
+import { Button, Form, Input } from 'antd'
 import { useEffect, useState } from 'react'
 import { CheckCircleOutlined, LoadingOutlined, UndoOutlined } from '@ant-design/icons'
 import {
@@ -62,11 +63,10 @@ function PersonaCard({
     }
   }
   return (
-    <form
+    <Form
       className="ai-form ai-persona"
       aria-label={name}
-      onSubmit={(e) => {
-        e.preventDefault()
+      onFinish={() => {
         void save()
       }}
     >
@@ -85,7 +85,8 @@ function PersonaCard({
       <label htmlFor={mode + '-role'}>
         角色设定<span aria-hidden>{roleLength} / 120</span>
       </label>
-      <input
+      <Input
+        variant="borderless"
         id={mode + '-role'}
         value={draft.role}
         disabled={busy}
@@ -95,7 +96,8 @@ function PersonaCard({
       <label htmlFor={mode + '-prompt'}>
         自定义提示词<span aria-hidden>{promptLength} / 4000</span>
       </label>
-      <textarea
+      <Input.TextArea
+        variant="borderless"
         id={mode + '-prompt'}
         value={draft.prompt}
         disabled={busy}
@@ -112,8 +114,9 @@ function PersonaCard({
           ))}
       </div>
       <footer>
-        <button
-          type="button"
+        <Button
+          type="text"
+          rootClassName="uiAction"
           disabled={busy || same(draft, defaults)}
           onClick={() => {
             change(defaults)
@@ -122,12 +125,18 @@ function PersonaCard({
         >
           <UndoOutlined aria-hidden />
           恢复默认
-        </button>
-        <button className="ai-save" type="submit" disabled={busy || !dirty || !!invalid}>
+        </Button>
+        <Button
+          type="text"
+          rootClassName="uiAction"
+          className="ai-save"
+          htmlType="submit"
+          disabled={busy || !dirty || !!invalid}
+        >
           {busy && <LoadingOutlined aria-hidden />}保存设置
-        </button>
+        </Button>
       </footer>
-    </form>
+    </Form>
   )
 }
 
@@ -154,15 +163,16 @@ export default function PersonaEditor({ enabled }: { enabled: boolean }) {
     return (
       <div role="alert">
         {error}
-        <button
-          type="button"
+        <Button
+          type="text"
+          rootClassName="uiAction"
           onClick={() => {
             setError('')
             setRetry(retry + 1)
           }}
         >
           重试
-        </button>
+        </Button>
       </div>
     )
   if (!settings) return <LoadingOutlined aria-label="正在读取角色设定" />

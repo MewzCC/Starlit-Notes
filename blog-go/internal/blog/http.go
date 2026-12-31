@@ -183,6 +183,8 @@ func (a *App) Router() *gin.Engine {
 	api.GET("/admin/articles/:id", a.handle(admin, func(r *request) (any, error) { return r.readArticle(r.Param("id"), false) }))
 	api.PUT("/admin/articles/:id", a.handle(admin, saveArticle))
 	api.DELETE("/admin/articles/:id", a.handle(admin, deleteArticle))
+	api.POST("/admin/articles/:id/pin", a.handle(admin, pinArticle))
+	api.POST("/admin/articles/:id/unpin", a.handle(admin, unpinArticle))
 	api.POST("/admin/articles/:id/unpublish", a.handle(admin, moderate("DRAFT")))
 	api.GET("/admin/articles", a.handle(admin, review))
 	api.GET("/admin/categories", a.handle(admin, categories.list))

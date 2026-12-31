@@ -1,3 +1,4 @@
+import { Button } from 'antd'
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import {
   HeartFilled,
@@ -88,12 +89,22 @@ export default function NoteReader({
               <span>
                 {frame + 1}/{images.length}
               </span>
-              <button aria-label="上一张" onClick={() => move(-1)}>
+              <Button
+                type="text"
+                rootClassName="uiAction"
+                aria-label="上一张"
+                onClick={() => move(-1)}
+              >
                 <LeftOutlined />
-              </button>
-              <button aria-label="下一张" onClick={() => move(1)}>
+              </Button>
+              <Button
+                type="text"
+                rootClassName="uiAction"
+                aria-label="下一张"
+                onClick={() => move(1)}
+              >
                 <RightOutlined />
-              </button>
+              </Button>
             </>
           )}
         </div>
@@ -112,34 +123,50 @@ export default function NoteReader({
           {children}
           <div className="articleTags">
             {a.tags.map((tag) => (
-              <button
+              <Button
+                type="text"
+                rootClassName="uiAction"
                 key={tag}
                 onClick={() => onNavigate({ name: 'tag', params: { id: tag, name: tag } })}
               >
                 #{tag}
-              </button>
+              </Button>
             ))}
           </div>
           {discussion}
         </div>
       </div>
       <footer>
-        <button onClick={comment}>说点什么…</button>
-        <button aria-label="点赞" aria-pressed={a.isLiked} onClick={() => run(onLike)}>
+        <Button type="text" rootClassName="uiAction" onClick={comment}>
+          说点什么…
+        </Button>
+        <Button
+          type="text"
+          rootClassName="uiAction"
+          aria-label="点赞"
+          aria-pressed={a.isLiked}
+          onClick={() => run(onLike)}
+        >
           {a.isLiked ? <HeartFilled /> : <HeartOutlined />}
           {a.likes}
-        </button>
-        <button aria-label="收藏" aria-pressed={a.isFavorited} onClick={() => run(onFavorite)}>
+        </Button>
+        <Button
+          type="text"
+          rootClassName="uiAction"
+          aria-label="收藏"
+          aria-pressed={a.isFavorited}
+          onClick={() => run(onFavorite)}
+        >
           {a.isFavorited ? <BookFilled /> : <BookOutlined />}
           {a.favorites}
-        </button>
-        <button aria-label="评论" onClick={comment}>
+        </Button>
+        <Button type="text" rootClassName="uiAction" aria-label="评论" onClick={comment}>
           <MessageOutlined />
           {count}
-        </button>
-        <button aria-label="复制文章链接" onClick={onShare}>
+        </Button>
+        <Button type="text" rootClassName="uiAction" aria-label="复制文章链接" onClick={onShare}>
           <ShareAltOutlined />
-        </button>
+        </Button>
       </footer>
     </article>
   )
