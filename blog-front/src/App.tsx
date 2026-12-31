@@ -44,7 +44,7 @@ import {
 import { getSiteSettings } from './api/site'
 import { useUserStore } from './stores/userStore'
 import { useReadingStore } from './stores/readingStore'
-import { useSettingsStore } from './stores/settingsStore'
+import { syncSavedSettings, useSettingsStore } from './stores/settingsStore'
 import ClassicHome from './views/Home/ClassicHome'
 
 const Assistant = lazy(() => import('./components/Assistant/Assistant'))
@@ -85,6 +85,7 @@ export default function App() {
   const [route, setRoute] = useState<Route>(urlToRoute)
   const { theme: appTheme, applyServerSettings, presentation, setPresentation } = useSettingsStore()
   const island = presentation === 'island' && route.name !== 'admin' && route.name !== 'editor'
+  useEffect(syncSavedSettings, [])
   useEffect(() => {
     const refreshAI = () => {
       void getSiteSettings(true)

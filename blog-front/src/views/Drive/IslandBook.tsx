@@ -139,7 +139,7 @@ export default function IslandBook({
     const oldBody = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     const trap = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.isComposing) return
+      if (event.defaultPrevented || event.isComposing || root.querySelector('dialog[open]')) return
       if (event.key === 'Escape') {
         event.preventDefault()
         setClosing(true)

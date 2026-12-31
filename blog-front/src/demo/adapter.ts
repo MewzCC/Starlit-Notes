@@ -1,3 +1,4 @@
+import { detachDemoMarks, demoShelf, demoArticle, demoFavorite } from './reading'
 import type { AxiosAdapter } from 'axios'
 import type { KnowledgeDoc, KnowledgeSettings } from '../api/knowledge'
 type DemoDoc = KnowledgeDoc & {
@@ -183,6 +184,10 @@ export const demoAdapter: AxiosAdapter = async (config) => {
     config,
   })
   const submit = () => JSON.parse(config.data)
+  if (url.startsWith('/reading/')) {
+    const data = demoShelf(url, method, config.data, params, published())
+    return data ? respond(data) : respond(null, 409, '阅读状态已变化')
+  }
   if (url === '/notifications/unread' || url === '/notifications/read') {
     if (url === '/notifications/read' && method === 'post') {
       const { id, all } = submit()
@@ -574,6 +579,7 @@ export const demoAdapter: AxiosAdapter = async (config) => {
     const index = articles.findIndex((a) => a.id === url.split('/')[3])
     if (index < 0) return respond(null, 404, '文章不存在')
     if (method === 'delete') {
+      detachDemoMarks(articles[index].id)
       articles.splice(index, 1)
       return respond(null)
     }
@@ -676,19 +682,21 @@ export const demoAdapter: AxiosAdapter = async (config) => {
       categories: groupList('categories', false).length,
       tags: groupList('tags', false).length,
     }
-    return respond(article)
+    return respond(demoArticle(article))
   }
   if (url === '/articles' && method === 'get') {
     const { keyword = '', category, tag, page = 1, pageSize = 10 } = params
-    const list = published().filter(
-      (a) =>
-        (!params.favorited || a.isFavorited) &&
-        (!category || a.category === category) &&
-        (!tag || a.tags.includes(tag)) &&
-        [a.title, a.summary, a.content, a.category, ...a.tags].some((value) =>
-          value?.toLowerCase().includes(keyword.trim().toLowerCase()),
-        ),
-    )
+    const list = published()
+      .map(demoArticle)
+      .filter(
+        (a) =>
+          (!params.favorited || a.isFavorited) &&
+          (!category || a.category === category) &&
+          (!tag || a.tags.includes(tag)) &&
+          [a.title, a.summary, a.content, a.category, ...a.tags].some((value) =>
+            value?.toLowerCase().includes(keyword.trim().toLowerCase()),
+          ),
+      )
     return respond({ list: list.slice((page - 1) * pageSize, page * pageSize), total: list.length })
   }
   const [, kind, id, operation] = url.split('/')
@@ -700,7 +708,7 @@ export const demoAdapter: AxiosAdapter = async (config) => {
       if (article.status && article.status !== 'approved') return respond(null, 404, '文章未发布')
       article.views++
       demoTrend[demoTrend.length - 1].views++
-      return respond(article)
+      return respond(demoArticle(article))
     }
     if (operation === 'comments') {
       if (method === 'get') return respond(thread)
@@ -713,14 +721,13 @@ export const demoAdapter: AxiosAdapter = async (config) => {
       return respond(next)
     }
     if (operation === 'favorite') {
-      article.isFavorited = !article.isFavorited
-      article.favorites += article.isFavorited ? 1 : -1
-      return respond(article)
+      demoFavorite(article, !demoArticle(article).isFavorited)
+      return respond(demoArticle(article))
     }
     if (operation === 'like') {
       article.isLiked = !article.isLiked
       article.likes += article.isLiked ? 1 : -1
-      return respond(article)
+      return respond(demoArticle(article))
     }
   }
   if (kind === 'comments') {

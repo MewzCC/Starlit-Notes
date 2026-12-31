@@ -73,7 +73,9 @@ func (a *App) handle(level access, fn endpoint) gin.HandlerFunc {
 		if strings.TrimSpace(r.visitor) == "" {
 			r.visitor = "anonymous"
 		}
-		if c.Request.Method != http.MethodGet || c.FullPath() == "/api/articles/:id" {
+		if strings.HasPrefix(c.FullPath(), "/api/reading/") {
+			c.Header("Cache-Control", "private, no-store")
+		} else if c.Request.Method != http.MethodGet || c.FullPath() == "/api/articles/:id" {
 			defer r.recordOperation(now())
 		}
 		if token, ok := strings.CutPrefix(c.GetHeader("Authorization"), "Bearer "); ok {
@@ -131,6 +133,7 @@ func (a *App) Router() *gin.Engine {
 	api.GET("/admin/seo/links", a.handle(admin, auditLinks))
 	api.POST("/auth/login", a.handle(public, login))
 	api.POST("/auth/logout", a.handle(signedIn, logout))
+	a.readingRoutes(api.Group("/reading"))
 	api.GET("/notifications", a.handle(signedIn, notifications))
 	api.GET("/notifications/unread", a.handle(signedIn, unreadNotifications))
 	api.POST("/notifications/read", a.handle(signedIn, readNotifications))

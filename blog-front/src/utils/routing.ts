@@ -1,4 +1,4 @@
-import type { Route } from '../types/route'
+import { isReadingTab, type Route } from '../types/route'
 
 export const routeToUrl = (route: Route): string => {
   const params = new URLSearchParams()
@@ -47,7 +47,7 @@ export const urlToRoute = (query = window.location.search): Route => {
       return {
         name: 'user',
         params: {
-          tab: tab === 'history' || tab === 'favorites' || tab === 'settings' ? tab : 'profile',
+          tab: isReadingTab(tab) || tab === 'settings' ? tab : 'profile',
         },
       }
     }

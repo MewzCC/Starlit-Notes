@@ -93,6 +93,23 @@ describe('island journal and classic presentation', () => {
     expect(await screen.findByLabelText('海岛驾驶')).toBeTruthy()
     expect(window.location.search).toBe('')
   })
+  it('restores the saved presentation across tabs and back/forward cache restores', async () => {
+    render(<App />)
+    await screen.findByLabelText('海岛驾驶')
+    const key = 'settings-storage'
+    const save = (presentation: string) => {
+      const newValue = JSON.stringify({ state: { presentation }, version: 0 })
+      localStorage.setItem(key, newValue)
+      return newValue
+    }
+    fireEvent(window, new StorageEvent('storage', { key, newValue: save('classic') }))
+    expect(await screen.findByText('经典博客首页')).toBeTruthy()
+    useSettingsStore.getState().setTheme('dark')
+    expect(JSON.parse(localStorage.getItem(key)!).state.presentation).toBe('classic')
+    save('island')
+    fireEvent(window, new PageTransitionEvent('pageshow', { persisted: true }))
+    expect(await screen.findByLabelText('海岛驾驶')).toBeTruthy()
+  })
   it('omits disabled guestbook controls from both menus', async () => {
     useSettingsStore.setState({ enableGuestbook: false })
     render(<App />)

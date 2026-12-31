@@ -131,7 +131,13 @@ function useReaderFullscreen(open: boolean) {
       if (!document.fullscreenElement) setTarget(null)
     }
     const escape = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || event.isComposing || event.defaultPrevented) return
+      if (
+        event.key !== 'Escape' ||
+        event.isComposing ||
+        event.defaultPrevented ||
+        target?.querySelector('dialog[open]')
+      )
+        return
       if (document.fullscreenElement && document.fullscreenElement !== target) return
       event.preventDefault()
       event.stopPropagation()

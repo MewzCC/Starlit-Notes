@@ -308,6 +308,92 @@ CREATE TABLE IF NOT EXISTS notifications (
   CONSTRAINT fk_notifications_guest FOREIGN KEY (guest_id) REFERENCES guestbook_messages(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS reading_settings (
+  user_id VARCHAR(64) NOT NULL PRIMARY KEY,
+  mode VARCHAR(12) NOT NULL DEFAULT 'unset',
+  epoch BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  updated_at DATETIME(6) NOT NULL,
+  CONSTRAINT fk_reading_settings_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS reading_progress (
+  user_id VARCHAR(64) NOT NULL,
+  article_id VARCHAR(64) NOT NULL,
+  percent TINYINT UNSIGNED NOT NULL,
+  anchor JSON NULL,
+  last_read_at DATETIME(6) NOT NULL,
+  revision BIGINT UNSIGNED NOT NULL,
+  last_write_id CHAR(36) NOT NULL,
+  PRIMARY KEY (user_id, article_id),
+  KEY idx_reading_recent (user_id, last_read_at, article_id),
+  CONSTRAINT fk_reading_progress_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  CONSTRAINT fk_reading_progress_article FOREIGN KEY (article_id) REFERENCES articles(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS reading_days (
+  user_id VARCHAR(64) NOT NULL,
+  read_day DATE NOT NULL,
+  article_id VARCHAR(64) NOT NULL,
+  last_read_at DATETIME(6) NOT NULL,
+  PRIMARY KEY (user_id, read_day, article_id),
+  KEY idx_reading_days_article (user_id, article_id),
+  CONSTRAINT fk_reading_days_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  CONSTRAINT fk_reading_days_article FOREIGN KEY (article_id) REFERENCES articles(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS read_later (
+  user_id VARCHAR(64) NOT NULL,
+  article_id VARCHAR(64) NOT NULL,
+  created_at DATETIME(6) NOT NULL,
+  PRIMARY KEY (user_id, article_id),
+  KEY idx_read_later_recent (user_id, created_at, article_id),
+  CONSTRAINT fk_read_later_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  CONSTRAINT fk_read_later_article FOREIGN KEY (article_id) REFERENCES articles(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS favorite_folders (
+  id CHAR(36) NOT NULL PRIMARY KEY,
+  user_id VARCHAR(64) NOT NULL,
+  name VARCHAR(30) NOT NULL,
+  created_at DATETIME(6) NOT NULL,
+  updated_at DATETIME(6) NOT NULL,
+  UNIQUE KEY uk_favorite_folder_name (user_id, name),
+  UNIQUE KEY uk_favorite_folder_owner (user_id, id),
+  CONSTRAINT fk_favorite_folder_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS favorite_folder_items (
+  user_id VARCHAR(64) NOT NULL,
+  folder_id CHAR(36) NOT NULL,
+  article_id VARCHAR(64) NOT NULL,
+  created_at DATETIME(6) NOT NULL,
+  PRIMARY KEY (user_id, folder_id, article_id),
+  KEY idx_favorite_folder_article (user_id, article_id),
+  CONSTRAINT fk_favorite_item_folder FOREIGN KEY (user_id, folder_id) REFERENCES favorite_folders(user_id, id) ON DELETE CASCADE,
+  CONSTRAINT fk_favorite_item_article FOREIGN KEY (article_id) REFERENCES articles(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS reading_marks (
+  id CHAR(36) NOT NULL PRIMARY KEY,
+  user_id VARCHAR(64) NOT NULL,
+  article_id VARCHAR(64) NULL,
+  kind VARCHAR(16) NOT NULL,
+  anchor JSON NULL,
+  bookmark_key VARCHAR(64) NULL,
+  color VARCHAR(16) NOT NULL DEFAULT '',
+  note_text TEXT NOT NULL,
+  revision BIGINT UNSIGNED NOT NULL DEFAULT 1,
+  created_at DATETIME(6) NOT NULL,
+  updated_at DATETIME(6) NOT NULL,
+  UNIQUE KEY uk_reading_bookmark (user_id, article_id, bookmark_key),
+  KEY idx_marks_article (user_id, article_id, updated_at, id),
+  KEY idx_marks_updated (user_id, updated_at, id),
+  KEY idx_marks_kind (user_id, kind, updated_at, id),
+  KEY idx_marks_source (article_id),
+  CONSTRAINT fk_marks_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  CONSTRAINT fk_marks_article FOREIGN KEY (article_id) REFERENCES articles(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS goose_db_version (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   version_id BIGINT NOT NULL,
@@ -316,5 +402,5 @@ CREATE TABLE IF NOT EXISTS goose_db_version (
 );
 
 INSERT INTO goose_db_version (version_id, is_applied)
-SELECT version_id, TRUE FROM (SELECT 0 AS version_id UNION ALL SELECT 9 UNION ALL SELECT 10 UNION ALL SELECT 11 UNION ALL SELECT 12 UNION ALL SELECT 13 UNION ALL SELECT 14) AS versions
+SELECT version_id, TRUE FROM (SELECT 0 AS version_id UNION ALL SELECT 9 UNION ALL SELECT 10 UNION ALL SELECT 11 UNION ALL SELECT 12 UNION ALL SELECT 13 UNION ALL SELECT 14 UNION ALL SELECT 15 UNION ALL SELECT 16 UNION ALL SELECT 17) AS versions
 WHERE NOT EXISTS (SELECT 1 FROM goose_db_version);

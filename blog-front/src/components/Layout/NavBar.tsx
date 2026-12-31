@@ -186,6 +186,11 @@ export default function NavBar({
       onClick: () => handleNav({ name: 'user' }),
     },
     {
+      key: 'reading',
+      label: '阅读书架',
+      onClick: () => handleNav({ name: 'user', params: { tab: 'history' } }),
+    },
+    {
       key: 'account',
       label: '账号设置',
       onClick: () => handleNav({ name: 'user', params: { tab: 'settings' } }),

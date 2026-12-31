@@ -29,7 +29,10 @@ import type { Route } from '../../types/route'
 import StationArt from '../Drive/StationArt'
 import JournalResources from './JournalResources'
 import { routeToUrl } from '../../utils/routing'
+import ReadingTools from './ReadingTools'
 import { useReadingStore } from '../../stores/readingStore'
+import { demoReading, readingSession, readingAPI, type ArticleState } from '../../api/reading'
+import { pendingSave } from './readingSync'
 import { useUserStore } from '../../stores/userStore'
 import './article-page.css'
 import { useOpenNote } from '../../components/Assistant/answers'
@@ -82,6 +85,10 @@ export default function ArticlePage({
   note,
   onReaction,
 }: ArticlePageProps) {
+  const [initialReading, setInitialReading] = useState<{
+    signal: AbortSignal
+    request: Promise<ArticleState | null>
+  }>()
   const [loading, setLoading] = useState(true)
   const [article, setArticle] = useState<ArticleDetail | null>(null)
   const [comments, setComments] = useState<Comment[]>([])
@@ -105,10 +112,7 @@ export default function ArticlePage({
     }
   }, [article])
   const account = useUserStore((state) => state.userInfo?.id ?? null)
-
-  useEffect(() => {
-    if (article) useReadingStore.getState().remember(account, article)
-  }, [account, article])
+  const sessionId = useReadingStore((s) => s.sessionId)
 
   useEffect(() => {
     let active = true
@@ -120,6 +124,13 @@ export default function ArticlePage({
     queueMicrotask(async () => {
       if (!active) return
       try {
+        // Fetch privately in parallel. A pending save must finish before reading its revision.
+        if ((account || demoReading) && !pendingSave(id)) {
+          setInitialReading({
+            signal: readingSession(),
+            request: readingAPI.state(id).catch(() => null),
+          })
+        } else setInitialReading(undefined)
         const { data } = await getArticleDetail(id, true)
         if (active && data.code === 200) setArticle(data.data)
       } catch {
@@ -155,38 +166,7 @@ export default function ArticlePage({
     const content = body.current
     if (!hasArticle || !content) return
     setHeadings(Array.from(content.querySelectorAll('h2')))
-    const reader = content.closest<HTMLElement>('.islandBook__scroll,.noteScroll')
-    const scrollTarget = reader ?? window
-    // Measure the note in layout pixels, independent of the opening scale animation.
-    const noteEnd = () => content.offsetTop + content.offsetHeight - (reader?.clientHeight ?? 0)
-    if (note && reader) {
-      const saved = useReadingStore.getState().entries.find((e) => e.id === id)?.progress
-      if (saved && saved < 100) reader.scrollTop = (Math.max(0, noteEnd()) * saved) / 100
-    }
-    const update = () => {
-      if (!progress.current) return
-      const y = reader?.scrollTop ?? window.scrollY
-      const end =
-        note && reader
-          ? noteEnd()
-          : content.getBoundingClientRect().bottom +
-            y -
-            (reader?.getBoundingClientRect().bottom ?? window.innerHeight)
-      const fraction = end > 0 ? Math.min(1, Math.max(0, y / end)) : 1
-      if (note) useReadingStore.getState().updateProgress(id, Math.round(fraction * 100))
-      progress.current.style.transform = 'scaleX(' + fraction + ')'
-    }
-    update()
-    const observer = new ResizeObserver(update)
-    observer.observe(content)
-    scrollTarget.addEventListener('scroll', update, { passive: true })
-    window.addEventListener('resize', update)
-    return () => {
-      scrollTarget.removeEventListener('scroll', update)
-      window.removeEventListener('resize', update)
-      observer.disconnect()
-    }
-  }, [hasArticle, id, note])
+  }, [hasArticle, id])
   const citation = useOpenNote((state) => state.citation)
   useEffect(() => {
     if (!citation || citation.id !== article?.id || !body.current) return
@@ -309,28 +289,38 @@ export default function ArticlePage({
     </button>
   ))
   const markdown = (
-    <div ref={body} className="articleContent journalMarkdown">
-      <ReactMarkdown
-        remarkPlugins={[remarkGfm]}
-        rehypePlugins={[rehypeHighlight, sourceLines]}
-        components={{
-          img: ({ src, alt, title }) =>
-            src ? (
-              <img
-                src={mediaURL(src)}
-                data-original={src}
-                alt={alt}
-                title={title}
-                loading="lazy"
-                decoding="async"
-                onError={(e) => recoverImage(e.currentTarget, src)}
-              />
-            ) : null,
-        }}
-      >
-        {withoutDuplicateTitle(article)}
-      </ReactMarkdown>
-    </div>
+    <>
+      <ReadingTools
+        key={sessionId}
+        article={article}
+        initial={initialReading?.signal === readingSession() ? initialReading.request : undefined}
+        body={body}
+        bar={progress}
+        login={() => onNavigate({ name: 'auth' })}
+      />
+      <div ref={body} className="articleContent journalMarkdown">
+        <ReactMarkdown
+          remarkPlugins={[remarkGfm]}
+          rehypePlugins={[rehypeHighlight, sourceLines]}
+          components={{
+            img: ({ src, alt, title }) =>
+              src ? (
+                <img
+                  src={mediaURL(src)}
+                  data-original={src}
+                  alt={alt}
+                  title={title}
+                  loading="lazy"
+                  decoding="async"
+                  onError={(e) => recoverImage(e.currentTarget, src)}
+                />
+              ) : null,
+          }}
+        >
+          {withoutDuplicateTitle(article)}
+        </ReactMarkdown>
+      </div>
+    </>
   )
   const discussion = (
     <>

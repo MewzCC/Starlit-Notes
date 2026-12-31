@@ -12,6 +12,14 @@ export type AdminTab =
   | 'categories'
   | 'settings'
   | 'review'
+export const readingTabs = ['history', 'later', 'favorites', 'marks', 'calendar'] as const
+export type ReadingTab = (typeof readingTabs)[number]
+export type UserTab = 'profile' | ReadingTab | 'settings'
+
+export function isReadingTab(tab: string | null): tab is ReadingTab {
+  return readingTabs.some((key) => key === tab)
+}
+
 export type Route =
   | { name: 'home' }
   | { name: 'plaza' }
@@ -27,6 +35,6 @@ export type Route =
   | { name: 'about' }
   | { name: 'editor'; params?: { id: string } }
   | { name: 'auth' }
-  | { name: 'user'; params?: { tab: 'profile' | 'history' | 'favorites' | 'settings' } }
+  | { name: 'user'; params?: { tab: UserTab } }
   | { name: 'admin'; params?: { tab: AdminTab } }
   | { name: '404' }

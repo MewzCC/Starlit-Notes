@@ -294,18 +294,26 @@ func reaction(kind string) endpoint {
 		err := r.db.Transaction(func(tx *gorm.DB) error {
 			// Serialize toggles per article even on legacy schemas lacking a unique reaction index.
 			var a article
-			err := tx.Table("articles").Select("id,author_id").Clauses(clause.Locking{Strength: "UPDATE"}).Where("id=?", id).Take(&a).Error
+			err := tx.Table("articles").Select("id,author_id,status").Clauses(clause.Locking{Strength: "UPDATE"}).Where("id=?", id).Take(&a).Error
 			if errors.Is(err, gorm.ErrRecordNotFound) {
 				return notFound("文章不存在")
 			}
 			if err != nil {
 				return err
 			}
+			if kind == "favorite" && a.Status != "APPROVED" {
+				return notFound("文章不存在")
+			}
 			res := tx.Exec("DELETE FROM article_reactions WHERE article_id=? AND reaction_type=? AND (user_id=? OR visitor_id=?)", id, kind, uid, vid)
 			if res.Error != nil {
 				return res.Error
 			}
-			active = res.RowsAffected == 0
+			active = res.RowsAffected == 0 && r.Request.Method != "DELETE"
+			if kind == "favorite" && uid != nil && !active {
+				if err := tx.Exec("DELETE FROM favorite_folder_items WHERE user_id=? AND article_id=?", uid, id).Error; err != nil {
+					return err
+				}
+			}
 			if active {
 				if err := tx.Exec("INSERT INTO article_reactions(id,article_id,reaction_type,user_id,visitor_id,created_at) VALUES(?,?,?,?,?,?)", uuid.NewString(), id, kind, uid, vid, now()).Error; err != nil {
 					return err
@@ -327,12 +335,25 @@ func reaction(kind string) endpoint {
 }
 
 func deleteArticle(r *request) (any, error) {
-	res := r.db.Exec("DELETE FROM articles WHERE id=?", r.Param("id"))
-	if res.Error != nil {
-		return nil, res.Error
-	}
-	if res.RowsAffected == 0 {
-		return nil, notFound("文章不存在")
+	id := r.Param("id")
+	err := r.db.Transaction(func(tx *gorm.DB) error {
+		var found string
+		if err := tx.Raw("SELECT id FROM articles WHERE id=? FOR UPDATE", id).Scan(&found).Error; err != nil {
+			return err
+		}
+		if found == "" {
+			return notFound("文章不存在")
+		}
+		if err := tx.Exec("DELETE FROM reading_marks WHERE article_id=? AND kind<>'note'", id).Error; err != nil {
+			return err
+		}
+		if err := tx.Exec("UPDATE reading_marks SET article_id=NULL,anchor=NULL,revision=revision+1,updated_at=? WHERE article_id=?", now(), id).Error; err != nil {
+			return err
+		}
+		return tx.Exec("DELETE FROM articles WHERE id=?", id).Error
+	})
+	if err != nil {
+		return nil, err
 	}
 	r.invalidateMeta()
 	return nil, nil

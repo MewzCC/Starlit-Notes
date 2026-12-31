@@ -15,7 +15,7 @@ func TestNotificationMigration(t *testing.T) {
 	}
 	up()
 	want := db.schema(t)
-	db.exec(t, "DROP TABLE notifications; DELETE FROM goose_db_version WHERE version_id=14; INSERT INTO site_settings VALUES (123,1,0,1)")
+	db.exec(t, "DROP TABLE notifications; DELETE FROM goose_db_version WHERE version_id>=14; INSERT INTO site_settings VALUES (123,1,0,1)")
 	up()
 	up()
 	if !maps.Equal(want, db.schema(t)) {

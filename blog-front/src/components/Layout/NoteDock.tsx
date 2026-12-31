@@ -16,7 +16,9 @@ import {
   SwapOutlined,
   RightOutlined,
 } from '@ant-design/icons'
-import { useReadingStore } from '../../stores/readingStore'
+import { waitForSaves } from '../../views/Article/readingSync'
+import { readingAPI, readingSession, demoReading } from '../../api/reading'
+import { useReadingStore, type ReadingEntry } from '../../stores/readingStore'
 import { useUserStore } from '../../stores/userStore'
 import { useSettingsStore } from '../../stores/settingsStore'
 import { getArticles } from '../../api/article'
@@ -45,9 +47,53 @@ export default function NoteDock({
   const panel = useRef<HTMLElement>(null)
   const drag = useRef<{ x: number; y: number }>()
   const owner = useUserStore((s) => s.userInfo?.id)
-  const last = useReadingStore((s) =>
-    s.owner === owner || import.meta.env.MODE === 'demo' ? s.entries[0] : undefined,
-  )
+  const sessionId = useReadingStore((s) => s.sessionId)
+  const local = useReadingStore((s) => s.entries.find((e) => e.progress !== 100))
+  const [latest, setLatest] = useState<{
+    sessionId: number
+    item?: ReadingEntry
+    status?: string
+  }>()
+  const last = latest?.sessionId === sessionId ? latest.item : undefined
+  useEffect(() => {
+    if (!open || hidden || (!owner && !demoReading)) return
+    const signal = readingSession()
+    let seq = 0
+    async function refresh() {
+      if (document.hidden) return
+      const n = ++seq
+      const valid = () => !signal.aborted && seq === n
+      setLatest(undefined)
+      try {
+        await waitForSaves()
+        if (!valid()) return
+        const s = await readingAPI.settings()
+        if (!valid()) return
+        const item =
+          s.mode === 'enabled'
+            ? (await readingAPI.list('history', '', true)).items[0]
+            : s.mode === 'unset'
+              ? local
+              : undefined
+        if (valid())
+          setLatest({
+            sessionId,
+            item,
+            status: s.mode === 'paused' ? '已暂停阅读记录' : '暂无未读完的文章',
+          })
+      } catch {
+        if (valid()) setLatest({ sessionId, status: '暂时无法读取进度' })
+      }
+    }
+    void refresh()
+    window.addEventListener('online', refresh)
+    document.addEventListener('visibilitychange', refresh)
+    return () => {
+      seq++
+      window.removeEventListener('online', refresh)
+      document.removeEventListener('visibilitychange', refresh)
+    }
+  }, [sessionId, owner, open, hidden, local])
   const guestbook = useSettingsStore((s) => s.enableGuestbook)
   const go = (r: Route) => {
     setOpen(false)
@@ -207,7 +253,10 @@ export default function NoteDock({
           {last ? (
             <button
               className="noteLast"
-              onClick={() => go({ name: 'article', params: { id: last.id } })}
+              onClick={() => {
+                useReadingStore.setState({ resume: last.id })
+                go({ name: 'article', params: { id: last.id } })
+              }}
             >
               <img src={last.cover || noteCover(last.id)} alt="" />
               <span>
@@ -219,10 +268,18 @@ export default function NoteDock({
           ) : (
             <small>
               {owner || import.meta.env.MODE === 'demo'
-                ? '读过的文章会出现在这里'
-                : '登录后可在本次浏览中继续阅读'}
+                ? latest?.sessionId === sessionId
+                  ? latest.status
+                  : '正在读取进度…'
+                : '登录后可继续阅读'}
             </small>
           )}
+          <button
+            className="noteShelfLink"
+            onClick={() => go({ name: 'user', params: { tab: 'history' } })}
+          >
+            阅读书架 · 历史与稍后再读
+          </button>
           <footer>
             <button onClick={random}>
               <SwapOutlined />

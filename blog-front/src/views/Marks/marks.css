@@ -1,0 +1,279 @@
+:is(.markShelf, .markDialog, .articleContent) {
+  --mark-gold: #ffe599;
+  --mark-mint: #b8ebd5;
+  --mark-rose: #ffced6;
+  --mark-blue: #c3e2ff;
+}
+:is([data-theme='dark'] .classic, .islandBook[data-night='true'])
+  :is(.markShelf, .markDialog, .articleContent) {
+  --mark-gold: #75601b;
+  --mark-mint: #226459;
+  --mark-rose: #883f57;
+  --mark-blue: #365c87;
+}
+.articleContent ::highlight(reading-gold) {
+  background-color: var(--mark-gold);
+  color: var(--text-primary);
+}
+.articleContent ::highlight(reading-mint) {
+  background-color: var(--mark-mint);
+  color: var(--text-primary);
+}
+.articleContent ::highlight(reading-rose) {
+  background-color: var(--mark-rose);
+  color: var(--text-primary);
+}
+.articleContent ::highlight(reading-blue) {
+  background-color: var(--mark-blue);
+  color: var(--text-primary);
+}
+.articleContent .markableBlock {
+  position: relative;
+  isolation: isolate;
+  padding-inline-end: 24px;
+}
+.articleContent .paragraphMark {
+  position: absolute;
+  top: 0;
+  right: -5px;
+  display: grid;
+  place-items: center;
+  background: none;
+  color: var(--text-secondary);
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  width: 30px;
+  height: 30px;
+  opacity: 0.34;
+  border-radius: 7px;
+  user-select: none;
+}
+.paragraphMark:before,
+.paragraphMark:after {
+  content: '';
+  grid-area: 1/1;
+  width: 12px;
+  height: 16px;
+  background: currentColor;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 74%, 0 100%);
+}
+.paragraphMark:after {
+  width: 9px;
+  height: 13px;
+  background: var(--paper);
+}
+.articleContent .paragraphMark[aria-pressed='true'],
+.articleContent .markableBlock:hover > .paragraphMark,
+.articleContent .paragraphMark:focus-visible {
+  opacity: 1;
+  color: var(--accent-strong);
+}
+.articleContent .paragraphMark[aria-pressed='true']:after {
+  display: none;
+}
+.articleContent .paragraphMark:is(:hover, :focus-visible) {
+  background: var(--accent-soft);
+}
+.markShelf {
+  margin-block: 18px;
+}
+.markDialog {
+  width: min(540px, 94vw);
+  max-height: min(80dvh, 760px, calc(var(--mark-height, 100dvh) - 12px));
+  margin: auto;
+  padding: 20px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--paper);
+  color: var(--text-primary);
+  line-height: 1.65;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.markDialog::backdrop {
+  background: color-mix(in srgb, var(--text-primary) 32%, transparent);
+}
+.markHead,
+.markActions,
+.markMeta {
+  display: flex;
+  align-items: center;
+  gap: 6px 10px;
+  flex-wrap: wrap;
+}
+.markHead,
+.markMeta {
+  justify-content: space-between;
+}
+.markHead {
+  font-size: 18px;
+  margin-bottom: 12px;
+}
+.markMeta,
+.markDialog small,
+.markDialog p {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+.markEnd {
+  justify-content: flex-end;
+  margin-top: 14px;
+}
+.markShelf button,
+.markDialog button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  line-height: 1.45;
+  padding: 6px 10px;
+  color: var(--accent-strong);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 14px;
+}
+.markShelf button:is(:hover, :focus-visible),
+.markDialog button:is(:hover, :focus-visible),
+.markShelf button[aria-pressed='true'],
+.markDialog button[aria-pressed='true'] {
+  background: var(--accent-soft);
+  border-color: var(--accent-strong);
+}
+.markDialog button.markPrimary {
+  background: var(--accent);
+  color: var(--paper);
+}
+.markDialog button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.markDialog textarea {
+  display: block;
+  resize: vertical;
+  min-height: 135px;
+  width: 100%;
+  padding: 12px 14px;
+  margin: 12px 0 6px;
+  border: 1px solid var(--line);
+  background: var(--input-bg);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 16px;
+  border-radius: 12px;
+}
+.markDialog textarea:focus,
+.markDialog button:focus-visible,
+.markShelf button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.markCards {
+  display: grid;
+  gap: 14px;
+  margin-top: 14px;
+}
+.markShelf .markCards {
+  grid-template-columns: repeat(auto-fill, minmax(min(310px, 100%), 1fr));
+}
+.markCard {
+  border: 1px solid var(--line);
+  background: var(--glass-bg, var(--paper));
+  border-radius: 15px;
+  padding: 16px;
+  min-width: 0;
+  display: flex;
+  gap: 8px;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+}
+.markCard .markActions {
+  margin-top: auto;
+  gap: 4px;
+}
+.markCard .markActions button {
+  padding-inline: 5px;
+  font-size: 13px;
+}
+.markQuote {
+  background: var(--input-bg);
+  border-inline-start: 3px solid var(--accent);
+  border-radius: 0 8px 8px 0;
+  padding: 9px 12px;
+  color: var(--text-secondary);
+  font-size: 14px;
+  margin-block: 6px 12px;
+}
+.markCard .markQuote {
+  margin: 0;
+}
+.markNote,
+.markQuote {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 14em;
+  overflow: auto;
+}
+.markCard .markNote,
+.markDialog .markNote {
+  margin: 0;
+  color: var(--text-primary);
+  line-height: 1.75;
+  font-size: 15px;
+}
+.markSwatch {
+  vertical-align: middle;
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+}
+.markSwatch[data-color='gold'] {
+  background: var(--mark-gold);
+}
+.markSwatch[data-color='mint'] {
+  background: var(--mark-mint);
+}
+.markSwatch[data-color='rose'] {
+  background: var(--mark-rose);
+}
+.markSwatch[data-color='blue'] {
+  background: var(--mark-blue);
+}
+@media (max-width: 560px) {
+  .markDialog {
+    width: 100%;
+    max-width: 100%;
+    border-radius: 18px 18px 0 0;
+    margin: auto 0 var(--mark-keyboard, 0px);
+    padding: 16px 14px calc(16px + env(safe-area-inset-bottom));
+  }
+  .markHead {
+    font-size: 16px;
+  }
+  .markActions {
+    gap: 4px;
+  }
+  .markShelf > .markActions button,
+  .markDialog .markActions button {
+    padding-inline: 6px;
+    font-size: 13px;
+  }
+  .markCard {
+    padding: 12px;
+  }
+}
+
+.articleContent .markFragment {
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  user-select: none;
+}

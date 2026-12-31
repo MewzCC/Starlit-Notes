@@ -1,0 +1,140 @@
+.folderDialog {
+  border: 1px solid var(--line);
+  color: var(--text-primary);
+  background: var(--glass-bg, var(--paper));
+  width: min(466px, calc(100vw - 30px));
+  max-height: 85dvh;
+  margin: auto;
+  padding: 22px;
+  border-radius: 20px;
+  font-size: 15px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+}
+.islandBook .folderDialog {
+  background: var(--paper);
+}
+.folderDialog::backdrop {
+  background: #0c142a66;
+}
+.folderDialog .folderHead,
+.folderDialog .folderForm,
+.folderDialog .folderFoot,
+.folderRow,
+.folderRow label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.folderDialog .folderHead {
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.folderDialog .folderHead h2 {
+  margin: 0;
+  font-size: 20px;
+  color: var(--text-primary);
+}
+.folderDialog .folderHead h2::before {
+  display: none;
+}
+.folderDialog button {
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--accent-strong);
+  padding: 6px 9px;
+  cursor: pointer;
+  min-height: 36px;
+  white-space: nowrap;
+  font-size: 14px;
+}
+.folderDialog button:hover,
+.folderDialog button:focus-visible {
+  background: var(--accent-soft);
+}
+.folderDialog button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+.folderDialog button.folderPrimary {
+  background: var(--accent);
+  color: var(--paper);
+}
+.folderForm input {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid var(--line);
+  background: var(--input-bg);
+  color: var(--text-primary);
+  padding: 9px 12px;
+  border-radius: 9px;
+  font-size: 16px;
+}
+.folderDialog .folderForm {
+  margin: 14px 0;
+}
+.folderDialog p,
+.folderRow small {
+  color: var(--text-secondary);
+}
+.folderRow small {
+  white-space: nowrap;
+}
+.folderList {
+  max-height: 38dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.folderRow {
+  border-top: 1px solid var(--line);
+  min-height: 48px;
+  padding: 5px 0;
+}
+.folderRow > span:not(.anticon),
+.folderRow label span,
+.folderRow label {
+  flex: 1;
+  min-width: 0;
+}
+.folderRow label {
+  cursor: pointer;
+  padding: 8px;
+}
+.folderRow label:hover {
+  background: var(--accent-soft);
+}
+.folderRow input {
+  accent-color: var(--accent);
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.folderDialog .folderFoot {
+  justify-content: flex-end;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+.folderDialog [role='alert'] {
+  color: var(--accent-strong);
+}
+.folderDialog .folderUnfavorite {
+  display: none;
+  margin-inline-end: auto;
+}
+@media (max-width: 560px) {
+  .folderDialog .folderUnfavorite {
+    display: block;
+  }
+  .folderDialog {
+    width: 100%;
+    max-width: 100%;
+    border-radius: 18px 18px 0 0;
+    padding: 16px 14px calc(14px + env(safe-area-inset-bottom));
+    margin: auto 0 0;
+  }
+  .folderDialog button {
+    padding-inline: 7px;
+  }
+}

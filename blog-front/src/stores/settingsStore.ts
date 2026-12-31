@@ -4,6 +4,11 @@ import type { SiteSettings } from '../types/api'
 
 export type ThemeMode = 'light' | 'dark' | 'system'
 
+const settingsKey =
+  import.meta.env.DEV && import.meta.env.MODE === 'demo'
+    ? 'drift-demo-settings'
+    : 'settings-storage'
+
 interface SettingsState {
   theme: ThemeMode
   presentation: 'island' | 'classic'
@@ -54,12 +59,25 @@ export const useSettingsStore = create<SettingsState>()(
             enableSocials: settings.enableSocials,
           }),
       }),
-      {
-        name:
-          import.meta.env.DEV && import.meta.env.MODE === 'demo'
-            ? 'drift-demo-settings'
-            : 'settings-storage',
-      },
+      { name: settingsKey },
     ),
   ),
 )
+
+// An older tab also writes the complete settings snapshot when site settings refresh.
+// Rehydrate without writing back, including after a back/forward cache restore.
+export function syncSavedSettings() {
+  const restore = () => void useSettingsStore.persist?.rehydrate()
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === settingsKey && event.newValue) restore()
+  }
+  const onPageShow = (event: PageTransitionEvent) => {
+    if (event.persisted) restore()
+  }
+  window.addEventListener('storage', onStorage)
+  window.addEventListener('pageshow', onPageShow)
+  return () => {
+    window.removeEventListener('storage', onStorage)
+    window.removeEventListener('pageshow', onPageShow)
+  }
+}
