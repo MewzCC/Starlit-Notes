@@ -7,6 +7,7 @@ export type AdminTab =
   | 'images'
   | 'logs'
   | 'ai'
+  | 'knowledge'
   | 'tags'
   | 'categories'
   | 'settings'

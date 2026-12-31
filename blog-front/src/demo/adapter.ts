@@ -1,4 +1,47 @@
 import type { AxiosAdapter } from 'axios'
+import type { KnowledgeDoc, KnowledgeSettings } from '../api/knowledge'
+type DemoDoc = KnowledgeDoc & { content: string }
+const documents = new Map<string, DemoDoc>()
+const excluded = new Set<string>()
+let settingsKB: KnowledgeSettings = {
+  size: 650,
+  limit: 6,
+  weights: [5, 4, 3.5, 3, 2.5, 1],
+  rewrite: false,
+  synonyms: 'Go,Golang\nAI,人工智能',
+}
+const demoDocs = (): DemoDoc[] => [
+  ...published().map((a) => ({
+    id: a.id,
+    kind: 'article' as const,
+    title: a.title,
+    content: a.content,
+    enabled: !excluded.has(a.id),
+    count: excluded.has(a.id) ? 0 : 1,
+  })),
+  ...documents.values(),
+]
+const demoSearch = (q: string, sources: string[] = [], skip: string[] = []) =>
+  demoDocs()
+    .filter(
+      (d) =>
+        d.enabled &&
+        !skip.includes(d.id) &&
+        (sources.length
+          ? sources.includes(d.id)
+          : /最新|换一篇|推荐/.test(q) ||
+            [d.title, d.content].join(' ').toLowerCase().includes(q.toLowerCase())),
+    )
+    .slice(0, settingsKB.limit)
+    .map((d) => ({
+      id: d.id,
+      title: d.title,
+      kind: d.kind,
+      text: d.content.slice(0, settingsKB.size),
+      line: 1,
+      heading: '',
+      score: 1,
+    }))
 import type { ArticleDetail, Comment, CreateArticleRequest } from '../types/api'
 import { articles, categories, comments, host, letters, tags, visitor } from './fixtures'
 
@@ -273,8 +316,43 @@ export const demoAdapter: AxiosAdapter = async (config) => {
       return respond(ai)
     }
   }
-  if (url === '/assistant/chat' && ai.enabled) {
-    const { island, sources } = submit()
+  if (url === '/admin/knowledge') {
+    const docs = demoDocs()
+    return respond({
+      documents: docs,
+      chunks: docs.filter((d) => d.enabled).length,
+      queries: 0,
+      hits: 0,
+      failed: false,
+      synced: new Date().toISOString(),
+      settings: settingsKB,
+    })
+  }
+  if (url === '/admin/knowledge/settings') {
+    settingsKB = submit()
+    return respond(true)
+  }
+  if (url === '/admin/knowledge/search')
+    return respond({ references: demoSearch(submit().question), rewrite: '', ms: 1 })
+  if (url === '/admin/knowledge/sync') return respond(true)
+  if (url === '/admin/knowledge/documents') {
+    const doc = submit()
+    const id = doc.id || crypto.randomUUID()
+    if (doc.kind === 'article') {
+      if (doc.enabled) excluded.delete(id)
+      else excluded.add(id)
+    } else documents.set(id, { ...doc, id, count: doc.enabled ? 1 : 0 })
+    return respond({ id })
+  }
+  if (url.startsWith('/admin/knowledge/documents/')) {
+    const id = url.split('/').at(-1)!
+    if (method === 'delete') return respond(documents.delete(id))
+    const content = demoDocs().find((d) => d.id === id)?.content ?? ''
+    return respond({ content, chunks: [{ heading: '', text: content, line: 1 }] })
+  }
+  if (url === '/assistant/chat') {
+    const { island, sources, question, skip } = submit()
+    const references = demoSearch(question, sources, skip)
     const article = published().find((a) => sources.includes(a.id))
     const text =
       '【演示】你好，我叫' +
@@ -285,13 +363,25 @@ export const demoAdapter: AxiosAdapter = async (config) => {
       ai.model +
       '。' +
       (article ? article.summary : '可以问问我博客里有哪些旅行随笔。')
-    const tokens = Array.from(text)
+    const tokens = Array.from(
+      references.length
+        ? '【演示】[1] ' + references[0].title
+        : ai.enabled
+          ? text
+          : '没有找到匹配的公开资料。',
+    )
+    let sendRefs = references.length > 0
     const encoder = new TextEncoder()
     const data = new ReadableStream({
       async pull(controller) {
         await new Promise((resolve) => setTimeout(resolve, 55))
         if (config.signal?.aborted) {
           controller.close()
+          return
+        }
+        if (sendRefs) {
+          sendRefs = false
+          controller.enqueue(encoder.encode('data: ' + JSON.stringify({ references }) + '\n\n'))
           return
         }
         const part = tokens.splice(0, 2).join('')

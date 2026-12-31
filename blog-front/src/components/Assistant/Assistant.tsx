@@ -57,6 +57,7 @@ export default function Assistant({ island, dark, route, ai, host, onNavigate, o
   const [input, setInput] = useState('')
   const [turns, setTurns] = useState<Turn[]>([])
   const [partial, setPartial] = useState('')
+  const streamingRefs = useRef<Turn['references']>()
   const stick = useRef(true)
   const [pending, setPending] = useState('')
   const [confirm, setConfirm] = useState(false)
@@ -145,13 +146,28 @@ export default function Assistant({ island, dark, route, ai, host, onNavigate, o
     }
   }, [phase])
   useEffect(() => {
-    if (opened && log.current && stick.current) log.current.scrollTop = log.current.scrollHeight
+    const el = log.current
+    if (!opened || !el || !stick.current) return
+    el.scrollTop = el.scrollHeight
+    if (!pending && turns.at(-1)?.references?.length) {
+      const start = el.lastElementChild?.getBoundingClientRect().top
+      if (start !== undefined)
+        el.scrollTop += Math.min(0, start - el.getBoundingClientRect().top - 12)
+    }
   }, [turns, pending, partial, opened])
   function stopAnswer() {
     task.current?.abort()
     if (pending && partial)
       setTurns((prev) =>
-        [...prev, { question: pending, answer: partial, interrupted: true }].slice(-20),
+        [
+          ...prev,
+          {
+            question: pending,
+            answer: partial,
+            references: streamingRefs.current,
+            interrupted: true,
+          },
+        ].slice(-20),
       )
     else if (pending) setInput(pending)
     setPartial('')
@@ -172,6 +188,7 @@ export default function Assistant({ island, dark, route, ai, host, onNavigate, o
     setInput('')
     stick.current = true
     setPartial('')
+    streamingRefs.current = undefined
     setPending(question)
     setConfirm(false)
     const controller = new AbortController()
@@ -185,6 +202,9 @@ export default function Assistant({ island, dark, route, ai, host, onNavigate, o
         current: article,
         history,
         signal,
+        onReferences: (refs) => {
+          if (!signal.aborted) streamingRefs.current = refs
+        },
         onText: (text) => {
           if (!signal.aborted) setPartial(text)
         },
@@ -348,7 +368,7 @@ export default function Assistant({ island, dark, route, ai, host, onNavigate, o
                     ? '正在阅读《' + article.title + '》'
                     : island
                       ? '我是灯塔船长。选一站出发，或告诉我你想读的话题。'
-                      : '我是纸仔。告诉我一个关键词，我帮你翻翻星夜随笔。'}
+                      : '我是纸仔。可以问我站内文章和常见问题，点引用就能查看原文。'}
                 </p>
                 {island && (
                   <div className="bot-route">
@@ -360,7 +380,7 @@ export default function Assistant({ island, dark, route, ai, host, onNavigate, o
                     风车
                   </div>
                 )}
-                {ai && <small>提问和最近两轮对话会发送给本站配置的模型。</small>}
+                {ai && <small>提问、最近两轮对话和匹配的公开片段可能发送给本站配置的模型。</small>}
               </div>
             )}
             {turns.map((turn, index) => (
@@ -369,8 +389,56 @@ export default function Assistant({ island, dark, route, ai, host, onNavigate, o
                 <div className="bot-reply">
                   {avatar}
                   <div>
-                    {turn.fallback && <small>模型暂不可用，已切换至站内检索</small>}
-                    <div className="bot-text">{turn.answer}</div>
+                    <div className="bot-text">
+                      {turn.answer.split(/(\[\d+\])/).map((part, i) => {
+                        const ref = i % 2 === 1 && turn.references?.[Number(part.slice(1, -1)) - 1]
+                        return ref ? (
+                          <button
+                            key={i}
+                            className="bot-cite"
+                            title={ref.title}
+                            onClick={(e) => {
+                              const el = e.currentTarget
+                                .closest('.bot-reply')
+                                ?.querySelectorAll('details')[Number(part.slice(1, -1)) - 1]
+                              if (el) {
+                                el.open = true
+                                el.querySelector('summary')?.focus()
+                              }
+                            }}
+                          >
+                            {part}
+                          </button>
+                        ) : (
+                          part
+                        )
+                      })}
+                    </div>
+                    {!!turn.references?.length && (
+                      <div className="bot-sources">
+                        <small>参考资料 · {turn.references.length} 个片段</small>
+                        {turn.references.map((ref, i) => (
+                          <details key={i}>
+                            <summary>
+                              [{i + 1}] {ref.title}
+                            </summary>
+                            {ref.heading && <small>{ref.heading}</small>}
+                            <div>{ref.text}</div>
+                            {ref.kind === 'article' && (
+                              <button
+                                onClick={() => {
+                                  useOpenNote.setState({ citation: { id: ref.id, line: ref.line } })
+                                  if (article?.id === ref.id) close()
+                                  else go({ name: 'article', params: { id: ref.id } })
+                                }}
+                              >
+                                定位原文 <ArrowRightOutlined />
+                              </button>
+                            )}
+                          </details>
+                        ))}
+                      </div>
+                    )}
                     {turn.interrupted && <small>回答已停止，可重新回答</small>}
                     {turn.card && <Card card={turn.card} go={() => go(turn.card!.route)} />}
                     <div className="bot-feedback">

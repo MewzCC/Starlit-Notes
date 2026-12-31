@@ -1,12 +1,9 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { articles } from '../../demo/fixtures'
 import request from '../../utils/request'
-import { answer, chooseArticle, type Turn } from './answers'
+import { answer, type Turn } from './answers'
 
 vi.mock('../../utils/request', () => ({ default: { post: vi.fn() } }))
-vi.mock('../../api/article', () => ({
-  getArticles: vi.fn(async () => ({ data: { data: { list: articles } } })),
-}))
 afterEach(() => vi.clearAllMocks())
 
 const base = {
@@ -15,15 +12,51 @@ const base = {
   ai: false,
   signal: new AbortController().signal,
 }
-it('matches a topic, omits rejected articles, and changes recommendations', async () => {
-  const question = '有写海边的文章吗？'
+it('retrieves passages without a model and tracks sources across questions', async () => {
+  const refs = articles.slice(0, 2).map((a) => ({
+    kind: 'article',
+    title: a.title,
+    id: a.id,
+    text: a.summary,
+    line: 3,
+    heading: '',
+    score: 1,
+  }))
+  const mock = () =>
+    vi.mocked(request.post).mockResolvedValueOnce({
+      data: new ReadableStream({
+        start(controller) {
+          controller.enqueue(
+            new TextEncoder().encode(
+              'data: ' +
+                JSON.stringify({ references: refs }) +
+                '\n\ndata: {"text":"原文 [1]"}\n\ndata: [DONE]\n\n',
+            ),
+          )
+          controller.close()
+        },
+      }),
+    })
+  mock()
+  const question = '海边的文章'
   const reply = await answer({ ...base, question })
-  expect(reply.card?.route).toEqual({ name: 'article', params: { id: 'night-sea' } })
-  const hidden = { ...articles[0], status: 'rejected' as const }
-  expect(chooseArticle([hidden], '最新文章', [])).toBeUndefined()
-  const next = await answer({ ...base, question: '换一篇', history: [{ question, ...reply }] })
-  expect(next.card?.route).not.toEqual(reply.card?.route)
-  expect(request.post).not.toHaveBeenCalled()
+  expect(reply.references).toEqual(refs)
+  expect(reply.answer).toBe('原文 [1]')
+  const history = [{ question, ...reply }]
+  mock()
+  await answer({ ...base, question: '第二篇讲了什么', history })
+  expect(request.post).toHaveBeenLastCalledWith(
+    '/assistant/chat',
+    expect.objectContaining({ knowledge: true, sources: [refs[1].id] }),
+    expect.anything(),
+  )
+  mock()
+  await answer({ ...base, question: '换一篇', history })
+  expect(request.post).toHaveBeenLastCalledWith(
+    '/assistant/chat',
+    expect.objectContaining({ skip: [refs[0].id] }),
+    expect.anything(),
+  )
 })
 
 it('keeps station navigation local and follows the previous destination', async () => {
@@ -40,14 +73,13 @@ it('keeps station navigation local and follows the previous destination', async 
   expect(request.post).not.toHaveBeenCalled()
 })
 
-it('uses the current article without incrementing its views and falls back on model failure', async () => {
+it('uses the current article ID and reports service failure without bypassing exclusions', async () => {
   const current = articles[3]
   const local = await answer({ ...base, current, question: '摘一句话' })
   expect(current.content).toContain(local.answer.slice(1, -1))
   vi.mocked(request.post).mockRejectedValueOnce(new Error('unavailable'))
   const result = await answer({ ...base, question: '总结这篇', current, ai: true })
-  expect(result.answer).toBe(current.summary)
-  expect(result.fallback).toBe(true)
+  expect(result.answer).toContain('暂时不可用')
   expect(request.post).toHaveBeenCalledWith(
     '/assistant/chat',
     expect.objectContaining({ sources: [current.id] }),
@@ -80,6 +112,7 @@ it('sends only the last two turns and public article IDs to the configured servi
     {
       question: '总结这篇',
       stream: true,
+      knowledge: true,
       island: false,
       sources: [articles[0].id],
       history: history.slice(1),

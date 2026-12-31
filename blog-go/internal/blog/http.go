@@ -90,6 +90,12 @@ func (a *App) handle(level access, fn endpoint) gin.HandlerFunc {
 			return
 		}
 		data, err := fn(r)
+		if err == nil && c.Request.Method != "GET" {
+			path := c.FullPath()
+			if path == "/api/articles" || strings.HasPrefix(path, "/api/admin/articles/") || strings.HasPrefix(path, "/api/admin/tags") || strings.HasPrefix(path, "/api/admin/categories") {
+				a.kb.invalidate()
+			}
+		}
 		if !c.Writer.Written() {
 			write(c, data, r.message, err)
 		}
@@ -145,6 +151,13 @@ func (a *App) Router() *gin.Engine {
 	api.PUT("/admin/ai/personas/:mode", a.handle(admin, savePersona))
 	api.POST("/admin/ai/test", a.handle(admin, testAI))
 	api.POST("/assistant/chat", a.handle(public, assistantChat))
+	api.GET("/admin/knowledge", a.handle(admin, kbOverview))
+	api.GET("/admin/knowledge/documents/:id", a.handle(admin, kbPreview))
+	api.POST("/admin/knowledge/documents", a.handle(admin, kbSave))
+	api.DELETE("/admin/knowledge/documents/:id", a.handle(admin, kbDelete))
+	api.PUT("/admin/knowledge/settings", a.handle(admin, kbSettings))
+	api.POST("/admin/knowledge/search", a.handle(admin, kbTest))
+	api.POST("/admin/knowledge/sync", a.handle(admin, kbSync))
 	api.GET("/articles", a.handle(public, articles))
 	api.POST("/articles", a.handle(admin, saveArticle))
 	api.GET("/articles/:id", a.handle(public, detail))

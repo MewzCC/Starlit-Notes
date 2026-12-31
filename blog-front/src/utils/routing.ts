@@ -60,6 +60,7 @@ export const urlToRoute = (query = window.location.search): Route => {
         tab === 'images' ||
         tab === 'logs' ||
         tab === 'ai' ||
+        tab === 'knowledge' ||
         tab === 'tags' ||
         tab === 'categories' ||
         tab === 'review' ||

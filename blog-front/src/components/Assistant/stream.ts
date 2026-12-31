@@ -1,9 +1,11 @@
+import type { Reference } from '../../api/knowledge'
 // The Go endpoint sends one JSON object per SSE data line. Keep both
 // incomplete UTF-8 characters and incomplete lines across network reads.
 export async function readChatStream(
   stream: ReadableStream<Uint8Array>,
   signal: AbortSignal,
   onText: (text: string) => void,
+  onReferences?: (refs: Reference[]) => void,
 ) {
   const reader = stream.getReader()
   const decoder = new TextDecoder()
@@ -25,6 +27,10 @@ export async function readChatStream(
         const payload = line.slice(5).trim()
         if (payload === '[DONE]' && text.trim()) return text
         const event = JSON.parse(payload)
+        if (Array.isArray(event.references)) {
+          onReferences?.(event.references)
+          continue
+        }
         if (event.error || typeof event.text !== 'string') throw new Error('回答中断')
         text += event.text
         onText(text)

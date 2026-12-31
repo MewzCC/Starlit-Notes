@@ -42,9 +42,19 @@ export type ArticlePageProps = {
   onNavigate: (route: Route) => void
 }
 
+function sourceLines() {
+  return (tree: import('hast').Root) => {
+    for (const node of tree.children) {
+      if (node.type === 'element' && node.position)
+        node.properties['data-source-line'] = node.position.start.line
+    }
+  }
+}
 function withoutDuplicateTitle({ title, content }: ArticleDetail) {
   const first = content.match(/^\s*#\s+([^\n]+)\n?/)
-  return first && first[1].trim() === title.trim() ? content.slice(first[0].length) : content
+  return first && first[1].trim() === title.trim()
+    ? first[0].replace(/[^\n]/g, '') + content.slice(first[0].length)
+    : content
 }
 
 // Prefer a natural line break after Chinese punctuation on longer titles.
@@ -176,6 +186,26 @@ export default function ArticlePage({
       observer.disconnect()
     }
   }, [hasArticle, id, note])
+  const citation = useOpenNote((state) => state.citation)
+  useEffect(() => {
+    if (!citation || citation.id !== article?.id || !body.current) return
+    const nodes = Array.from(body.current.querySelectorAll<HTMLElement>('[data-source-line]'))
+    const target =
+      nodes.filter((node) => Number(node.dataset.sourceLine) <= citation.line).at(-1) ?? nodes[0]
+    const frame = requestAnimationFrame(() => {
+      target?.scrollIntoView({ block: 'center' })
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
+        target?.animate(
+          [
+            { backgroundColor: getComputedStyle(target).getPropertyValue('--accent-soft') },
+            { backgroundColor: 'transparent' },
+          ],
+          2500,
+        )
+      useOpenNote.setState({ citation: undefined })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [article, citation])
 
   const handleLike = async () => {
     const { data } = await likeArticle(id)
@@ -280,7 +310,7 @@ export default function ArticlePage({
     <div ref={body} className="articleContent journalMarkdown">
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
-        rehypePlugins={[rehypeHighlight]}
+        rehypePlugins={[rehypeHighlight, sourceLines]}
         components={{
           img: ({ src, alt, title }) =>
             src ? (

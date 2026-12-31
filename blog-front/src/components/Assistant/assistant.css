@@ -923,3 +923,40 @@
     opacity: 0;
   }
 }
+.blogBot .bot-sources {
+  border-top: 1px solid var(--bot-line);
+  margin-top: 10px;
+  padding-top: 7px;
+  overflow-wrap: anywhere;
+}
+.blogBot .bot-sources details {
+  font-size: 13px;
+  border-radius: 9px;
+  background: var(--bot-soft);
+  padding: 8px 10px;
+  margin-top: 6px;
+  min-width: 0;
+}
+.blogBot .bot-sources summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+.blogBot .bot-sources details div {
+  margin: 6px 0;
+  white-space: pre-wrap;
+  max-height: 190px;
+  overflow: auto;
+}
+.blogBot .bot-sources button,
+.blogBot .bot-cite {
+  font-weight: 600;
+  gap: 6px;
+  color: var(--bot-primary);
+}
+.blogBot[data-night='true'] :is(.bot-cite, .bot-sources button) {
+  color: var(--bot-ink);
+  text-decoration: underline;
+}
+.blogBot .bot-cite {
+  padding: 0 3px;
+}

@@ -186,6 +186,7 @@ func LoadConfig() (Config, error) {
 }
 
 type App struct {
+	kb            knowledgeBase
 	islandWeather weatherCache
 	cfg           Config
 	db            *gorm.DB
@@ -232,10 +233,12 @@ func Open(cfg Config) (*App, error) {
 		return nil, err
 	}
 	a.geo.start(cfg)
+	a.kb.start(a.db)
 	return a, nil
 }
 
 func (a *App) Close() {
+	a.kb.stop()
 	a.geo.stop()
 	a.cache.Close()
 	if pool, err := a.db.DB(); err == nil {

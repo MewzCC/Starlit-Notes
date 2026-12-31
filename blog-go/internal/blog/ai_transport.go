@@ -197,7 +197,7 @@ func (cfg assistantConfig) complete(ctx context.Context, messages []chatMessage)
 
 // Do not commit the SSE headers until the first token. Early failures still use
 // the standard API error envelope; late failures keep the visible partial answer.
-func streamChat(r *request, cfg assistantConfig, messages []chatMessage) error {
+func streamChat(r *request, cfg assistantConfig, messages []chatMessage, hits []kbHit, local string) error {
 	send := func(data string) error {
 		if !r.Writer.Written() {
 			r.Header("Content-Type", "text/event-stream; charset=utf-8")
@@ -210,7 +210,20 @@ func streamChat(r *request, cfg assistantConfig, messages []chatMessage) error {
 		r.Writer.Flush()
 		return nil
 	}
-	_, err := cfg.generate(r.ctx, messages, true, func(text string) error { return send(jsonString(map[string]string{"text": text})) })
+	emit := func(text string) error {
+		if !r.Writer.Written() && len(hits) > 0 {
+			if err := send(jsonString(map[string]any{"references": hits})); err != nil {
+				return err
+			}
+		}
+		return send(jsonString(map[string]string{"text": text}))
+	}
+	var err error
+	if local != "" {
+		err = emit(local)
+	} else {
+		_, err = cfg.generate(r.ctx, messages, true, emit)
+	}
 	if err != nil {
 		if !r.Writer.Written() {
 			return err

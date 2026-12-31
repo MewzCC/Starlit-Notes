@@ -1,0 +1,184 @@
+.kb .deskHeading,
+.kb .deskHeading > div + div,
+.kb footer {
+  flex-wrap: wrap;
+}
+.kb .kbStats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: var(--gap);
+}
+.kbStats strong {
+  display: block;
+  font-size: clamp(23px, 3cqi, 32px);
+  line-height: 1.25;
+  margin-top: 5px;
+}
+.kb nav {
+  display: flex;
+  gap: clamp(8px, 3cqi, 30px);
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 20px;
+}
+.kb nav button {
+  font-weight: 600;
+  border-bottom: 3px solid transparent;
+  padding: 0 0 12px;
+}
+.kb nav button[aria-pressed='true'] {
+  color: var(--primary-color);
+  border-bottom-color: currentColor;
+}
+.kb .kbBar,
+.kbRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  justify-content: space-between;
+}
+.kb .kbBar {
+  margin-bottom: 10px;
+}
+.kb .kbBar input {
+  flex: 1;
+}
+.kbRow {
+  border-bottom: 1px solid var(--line);
+  padding: 16px 0;
+}
+.kbRow > div:first-child {
+  min-width: 0;
+}
+.kbRow > div + div {
+  display: flex;
+  flex-shrink: 0;
+}
+.kbRow strong {
+  font-size: 15px;
+  font-weight: 550;
+}
+.kbRow small,
+.kbExcerpt small {
+  display: block;
+  margin-top: 5px;
+}
+.kb :is(.kbRow, footer) button:not(.deskPrimary) {
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: 9px;
+}
+.kbRow button:first-child {
+  color: var(--primary-color);
+}
+.kb .deskPanel footer {
+  margin-top: 16px;
+}
+.kb :is(.kbRow, .kbForm, .kbExcerpt, [role='alert']) {
+  overflow-wrap: anywhere;
+}
+.kb [role='alert'] {
+  color: var(--chart-red);
+  margin-block: 12px;
+}
+.kb .deskDialog {
+  width: min(680px, 92vw);
+}
+.kb .deskDialog header {
+  margin-bottom: 16px;
+}
+.kbForm,
+.kbForm label {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.kbForm label {
+  gap: 6px;
+}
+.kbForm label.kbCheck {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  cursor: pointer;
+}
+.kbForm .kbCheck input {
+  accent-color: var(--accent);
+  width: 17px;
+  height: 17px;
+}
+.kbFields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(115px, 100%), 1fr));
+  gap: 12px;
+}
+.kb :is(input:not([type='checkbox']), textarea, select) {
+  display: block;
+  background: var(--admin-card-bg);
+  color: inherit;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 9px 12px;
+  font: inherit;
+  min-height: 42px;
+  resize: vertical;
+}
+.kbForm label :is(input:not([type='checkbox']), textarea, select) {
+  width: 100%;
+}
+.kb .deskPrimary {
+  min-height: 42px;
+  border-radius: 10px;
+}
+.kbExcerpt {
+  border-top: 1px solid var(--line);
+  margin-top: 14px;
+  padding-top: 14px;
+}
+.kbExcerpt div {
+  white-space: pre-wrap;
+  line-height: 1.8;
+  margin-top: 6px;
+}
+@container (max-width:560px) {
+  .kb .kbStats {
+    grid-template-columns: 1fr 1fr;
+  }
+  .kbRow,
+  .kb .deskHeading {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .kbRow > div + div {
+    justify-content: flex-end;
+  }
+  .kb .deskHeading > div + div {
+    justify-content: start;
+    gap: 6px;
+  }
+  .kb .deskHeading button {
+    padding: 0 9px;
+    font-size: 13px;
+  }
+  .kb .deskPanel {
+    padding: 14px;
+  }
+  .kb .kbBar {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .kb .kbBar input {
+    min-width: 100px;
+  }
+  .kb .kbBar select {
+    max-width: 48%;
+  }
+  .kb nav {
+    justify-content: space-between;
+    font-size: 13px;
+  }
+  .kb .deskDialog section {
+    padding: 16px;
+  }
+}

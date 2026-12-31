@@ -10,12 +10,14 @@ import {
   FolderOpenOutlined,
   TagsOutlined,
   RobotOutlined,
+  ReadOutlined,
   HistoryOutlined,
   SearchOutlined,
   TeamOutlined,
 } from '@ant-design/icons'
 import NoteTheme from '../../components/Layout/NoteTheme'
 import AISettings from './components/AISettings'
+import KnowledgeCenter from './components/KnowledgeCenter'
 import MetadataTab from './components/MetadataTab'
 import SettingsTab from './components/SettingsTab'
 import ArticleReviewTab from './components/ArticleReviewTab'
@@ -89,6 +91,7 @@ export default function AdminPage({
                 label: '标签管理',
               },
               { key: 'ai', icon: <RobotOutlined />, label: 'AI 配置' },
+              { key: 'knowledge', icon: <ReadOutlined />, label: '知识库' },
               { key: 'logs', icon: <HistoryOutlined />, label: '日志管理' },
               { key: 'seo', icon: <SearchOutlined />, label: 'SEO 管理' },
               { key: 'holidays', icon: <GiftOutlined />, label: '节日管理' },
@@ -108,6 +111,8 @@ export default function AdminPage({
             <UserManager />
           ) : tab === 'logs' ? (
             <OperationLogs />
+          ) : tab === 'knowledge' ? (
+            <KnowledgeCenter />
           ) : tab === 'ai' ? (
             <AISettings onSaved={onAIChange} />
           ) : tab === 'tags' || tab === 'categories' ? (
